@@ -19,4 +19,6 @@
     <string name="lilaunch_remove_from_home">Vom Home-Bildschirm entfernen</string>
     <string name="lilaunch_remove_folder_message">Die Apps in diesem Ordner bleiben in der App-Übersicht.</string>
     <string name="lilaunch_folder_untitled">Ordner</string>
+    <string name="lilaunch_wallpaper_scrolling_label">Hintergrund beim Blättern bewegen</string>
+    <string name="lilaunch_wallpaper_scrolling_description">Aus: Der Hintergrund steht zwischen den Seiten still wie beim iPhone.</string>
 </resources>

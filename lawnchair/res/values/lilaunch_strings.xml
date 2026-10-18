@@ -20,4 +20,6 @@
     <string name="lilaunch_remove_from_home">Remove from Home Screen</string>
     <string name="lilaunch_remove_folder_message">The apps in this folder stay in All Apps.</string>
     <string name="lilaunch_folder_untitled">Folder</string>
+    <string name="lilaunch_wallpaper_scrolling_label">Move Wallpaper When Swiping</string>
+    <string name="lilaunch_wallpaper_scrolling_description">Off: the wallpaper stays still between pages, as on iPhone.</string>
 </resources>

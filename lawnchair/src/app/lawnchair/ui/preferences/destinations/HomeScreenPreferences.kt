@@ -135,7 +135,8 @@ fun HomeScreenPreferences(
         PreferenceGroup(heading = stringResource(id = R.string.wallpaper)) {
             SwitchPreference(
                 prefs.wallpaperScrolling.getAdapter(),
-                label = stringResource(id = R.string.wallpaper_scrolling_label),
+                label = stringResource(id = R.string.lilaunch_wallpaper_scrolling_label),
+                description = stringResource(id = R.string.lilaunch_wallpaper_scrolling_description),
             )
             ExpandAndShrink(visible = Utilities.ATLEAST_R) {
                 SwitchPreference(
