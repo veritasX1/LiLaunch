@@ -2750,6 +2750,15 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     /**
+     * LiLaunch: Unschärfe hinter dem geöffneten Ordner wie iOS 18.
+     *
+     * @param progress 0 = Ordner zu, 1 = Ordner offen.
+     */
+    public void setFolderBlurProgress(float progress) {
+        // No-Op
+    }
+
+    /**
      * Animates Launcher elements during a transition to the Widgets pages.
      *
      * @param progress Transition progress from 0 to 1; where 0 => home and 1 => widgets.

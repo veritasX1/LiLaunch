@@ -72,7 +72,8 @@ public class BaseDepthController {
 
     private static final int DEPTH_INDEX_STATE_TRANSITION = 0;
     private static final int DEPTH_INDEX_WIDGET = 1;
-    private static final int DEPTH_INDEX_COUNT = 2;
+    private static final int DEPTH_INDEX_FOLDER = 2;
+    private static final int DEPTH_INDEX_COUNT = 3;
 
     // b/291401432
     private static final String TAG = "BaseDepthController";
@@ -82,6 +83,8 @@ public class BaseDepthController {
     public final MultiProperty stateDepth;
     /** Property to set the depth for widget picker. */
     public final MultiProperty widgetDepth;
+    /** LiLaunch: Tiefe für den geöffneten Ordner – Startbildschirm unscharf wie iOS 18. */
+    public final MultiProperty folderDepth;
 
     /**
      * Blur radius when completely zoomed out, in pixels.
@@ -145,6 +148,7 @@ public class BaseDepthController {
                 new MultiPropertyFactory<>(this, DEPTH, DEPTH_INDEX_COUNT, Float::max);
         stateDepth = depthProperty.get(DEPTH_INDEX_STATE_TRANSITION);
         widgetDepth = depthProperty.get(DEPTH_INDEX_WIDGET);
+        folderDepth = depthProperty.get(DEPTH_INDEX_FOLDER);
 //        mEarlyWakeupInfo.token = new Binder();
 //        mEarlyWakeupInfo.trace = BaseDepthController.class.getName();
     }
@@ -348,8 +352,15 @@ public class BaseDepthController {
         // is settled. Always clear once we are on NORMAL with no active transition, or depth is 0.
         if (!Flags.allAppsBlur()
                 || mDepth <= 0f
-                || mCurrentBlur <= 0
-                || (settledState == LauncherState.NORMAL && !stateManager.isInTransition())) {
+                || mCurrentBlur <= 0) {
+            clearWorkspaceRenderEffects();
+            return false;
+        }
+
+        // LiLaunch: Ein geöffneter Ordner macht Startseite und Dock unscharf, auch auf NORMAL.
+        boolean folderBlur = folderDepth.getValue() > 0f;
+        if (!folderBlur
+                && settledState == LauncherState.NORMAL && !stateManager.isInTransition()) {
             clearWorkspaceRenderEffects();
             return false;
         }
@@ -357,7 +368,8 @@ public class BaseDepthController {
         LauncherState targetState = stateManager.getTargetState() != null
                 ? stateManager.getTargetState() : settledState;
         // Only blur workspace if the current state wants to blur based on the target state.
-        if (!stateManager.getCurrentStableState().shouldBlurWorkspace(targetState)) {
+        if (!folderBlur
+                && !stateManager.getCurrentStableState().shouldBlurWorkspace(targetState)) {
             clearWorkspaceRenderEffects();
             return false;
         }

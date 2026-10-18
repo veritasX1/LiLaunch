@@ -1025,6 +1025,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
+    public void setFolderBlurProgress(float progress) {
+        getDepthController().folderDepth.setValue(Utilities.boundToRange(progress, 0f, 1f));
+    }
+
+    @Override
     public void onWidgetsTransition(float progress) {
         super.onWidgetsTransition(progress);
         onTaskbarInAppDisplayProgressUpdate(progress, WIDGETS_PAGE_PROGRESS_INDEX);

@@ -30,6 +30,7 @@ import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_A
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_PIXELS
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
 import com.android.launcher3.BubbleTextView
+import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAnimUtils
 import com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY
 import com.android.launcher3.LauncherState
@@ -335,7 +336,8 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             val scrimView = launcher.scrimView
             val workspace = launcher.workspace
             val hotseat = launcher.hotseat
-            val finalScrimAlpha = if (isDarkTheme(context)) 0.32f else 0.2f
+            // LiLaunch: wie iOS 18 deutlich abgedunkelt; die Unschärfe kommt über folderBlur
+            val finalScrimAlpha = if (isDarkTheme(context)) 0.4f else 0.25f
             scrimView.setBackgroundColor(Color.BLACK)
             playSpringAnimation(
                 context = context,
@@ -376,6 +378,19 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 property = SCALE_PROPERTY,
                 view = hotseat,
             )
+            playSpringAnimation(
+                context = context,
+                animatorSet = animatorSet,
+                isOpening = isOpening,
+                startDelay = 0,
+                stiffness = STIFFNESS_LAUNCHER_SCRIM,
+                damping = DAMPING_LAUNCHER_SCRIM,
+                startValue = 0f,
+                endValue = 1f,
+                minVisibleChange = MIN_VISIBLE_CHANGE_ALPHA,
+                property = folderBlurProperty(launcher),
+                view = scrimView,
+            )
             animatorSet.addListener(FolderScrimAnimationListener(scrimView, isOpening, launcher))
         }
 
@@ -384,6 +399,19 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
          * icon itself, while in others it is contained within the view and only serves to store the
          * title text.
          */
+        /** LiLaunch: führt den Fortschritt der Ordner-Unschärfe (0 zu, 1 offen) an den Launcher. */
+        private fun folderBlurProperty(launcher: Launcher): FloatProperty<View> =
+            object : FloatProperty<View>("folderBlur") {
+                private var progress = 0f
+
+                override fun setValue(view: View, value: Float) {
+                    progress = value
+                    launcher.setFolderBlurProgress(value)
+                }
+
+                override fun get(view: View): Float = progress
+            }
+
         private fun getBubbleTextView(v: View): BubbleTextView {
             return if (v is AppPairIcon) v.titleTextView else (v as BubbleTextView)
         }
