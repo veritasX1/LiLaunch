@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="lilaunch_based_on">Beruht auf Lawnchair %1$s vom Lawnchair-Team, Apache-Lizenz 2.0</string>
+    <string name="lilaunch_based_on">GNU GPL Version 3 oder später. Beruht auf Lawnchair %1$s vom Lawnchair-Team (Apache-Lizenz 2.0, einzelne Teile GPLv3).</string>
 </resources>

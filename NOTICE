@@ -1,0 +1,27 @@
+LiLaunch
+Copyright 2026 LiSoftware (LiSoftware)
+
+LiLaunch ist ein Startbildschirm (Launcher) für Android im Stil von iOS 18.
+Das Programm als Ganzes steht unter der GNU General Public License Version 3
+oder (nach Wahl) einer späteren Version, siehe COPYING.
+
+LiLaunch beruht auf Lawnchair (https://github.com/LawnchairLauncher/lawnchair),
+Stand 16-dev 6b426467a0 vom 18.10.2026:
+
+  Lawnchair
+  Copyright (c) 2024, Lawnchair
+  Lizenz: Apache License 2.0, siehe LICENSE.txt
+  Einzelne Lawnchair-Dateien stehen unter der GNU General Public License
+  Version 3 oder später (u. a. Flowerpot, FontCache, GoogleFontsListing,
+  Symbolformen von paphonb@xda); ihre Köpfe nennen die Lizenz.
+
+Lawnchair beruht auf Launcher3 aus dem Android Open Source Project:
+
+  Copyright (c) 2005-2008, The Android Open Source Project
+  Lizenz: Apache License 2.0, siehe LICENSE.txt
+
+Das Unterprojekt platform_frameworks_libs_systemui stammt aus dem Android Open
+Source Project in der Fassung von Lawnchair (Apache License 2.0).
+
+Die Urheber- und Lizenzvermerke in den einzelnen Dateien bleiben erhalten.
+Von LiLaunch geänderte Dateien tragen einen zusätzlichen Vermerk.
