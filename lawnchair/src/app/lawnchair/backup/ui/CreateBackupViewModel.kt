@@ -39,7 +39,8 @@ class CreateBackupViewModel(
 
     val backupContents = savedStateHandle.getStateFlow(
         "contents",
-        LawnchairBackup.INCLUDE_LAYOUT_AND_SETTINGS or LawnchairBackup.INCLUDE_WALLPAPER,
+        // LiLaunch: ohne Speicherzugriff kann LiLaunch das Hintergrundbild nicht lesen, also nur Layout und Einstellungen
+        LawnchairBackup.INCLUDE_LAYOUT_AND_SETTINGS,
     )
 
     init {

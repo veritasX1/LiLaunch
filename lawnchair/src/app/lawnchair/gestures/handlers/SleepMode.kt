@@ -11,9 +11,6 @@ enum class SleepMode(
     AUTO(
         labelResourceId = R.string.sleep_mode_auto,
     ),
-    ROOT(
-        labelResourceId = R.string.sleep_mode_root,
-    ),
     ACCESSIBILITY(
         labelResourceId = R.string.sleep_mode_accessibility,
     ),

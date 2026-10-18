@@ -2,4 +2,9 @@
 <!-- LiLaunch: eigene Texte in einer eigenen Datei, damit Lawnchairs strings.xml beim Abgleich unberührt bleibt -->
 <resources>
     <string name="lilaunch_based_on">GNU GPL version 3 or later. Based on Lawnchair %1$s by the Lawnchair team (Apache License 2.0, some parts GPLv3).</string>
+    <string name="lilaunch_file_search_folders">Folders</string>
+    <string name="lilaunch_file_search_folders_description">LiLaunch only searches the folders you add here. It cannot see any other files.</string>
+    <string name="lilaunch_file_search_folder_add">Add folder…</string>
+    <string name="lilaunch_file_search_folder_remove_hint">Tap to remove</string>
+    <string name="lilaunch_file_search_folder_remove_confirm">Remove “%1$s”? LiLaunch gives the access back to Android and no longer searches this folder.</string>
 </resources>

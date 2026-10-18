@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lilaunch_based_on">GNU GPL Version 3 oder später. Beruht auf Lawnchair %1$s vom Lawnchair-Team (Apache-Lizenz 2.0, einzelne Teile GPLv3).</string>
+    <string name="lilaunch_file_search_folders">Ordner</string>
+    <string name="lilaunch_file_search_folders_description">LiLaunch durchsucht nur die Ordner, die du hier hinzufügst. Andere Dateien sieht LiLaunch nicht.</string>
+    <string name="lilaunch_file_search_folder_add">Ordner hinzufügen …</string>
+    <string name="lilaunch_file_search_folder_remove_hint">Tippen zum Entfernen</string>
+    <string name="lilaunch_file_search_folder_remove_confirm">„%1$s“ entfernen? LiLaunch gibt den Zugriff an Android zurück und durchsucht den Ordner nicht mehr.</string>
 </resources>

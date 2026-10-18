@@ -30,7 +30,6 @@ import app.lawnchair.util.requireSystemService
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
-import com.topjohnwu.superuser.Shell
 import kotlinx.coroutines.flow.first
 
 class SleepGestureHandler(context: Context) : GestureHandler(context) {
@@ -39,7 +38,6 @@ class SleepGestureHandler(context: Context) : GestureHandler(context) {
         val pref = PreferenceManager2.getInstance(context).sleepMode.get().first()
         val method = when (pref) {
             SleepMode.AUTO -> methods.first { it.isSupported() }
-            SleepMode.ROOT -> methods.filterIsInstance<SleepMethodRoot>().first()
             SleepMode.ACCESSIBILITY -> methods.filterIsInstance<SleepMethodPieAccessibility>().first()
             SleepMode.DEVICE_ADMIN -> methods.filterIsInstance<SleepMethodDeviceAdmin>().first()
         }
@@ -53,7 +51,6 @@ class SleepGestureHandler(context: Context) : GestureHandler(context) {
     }
 
     private val methods = listOf(
-        SleepMethodRoot(context),
         SleepMethodPieAccessibility(context),
         SleepMethodDeviceAdmin(context),
     )
@@ -64,14 +61,7 @@ class SleepGestureHandler(context: Context) : GestureHandler(context) {
     }
 }
 
-class SleepMethodRoot(context: Context) : SleepGestureHandler.SleepMethod(context) {
-
-    override suspend fun isSupported() = Shell.getShell().isRoot
-
-    override suspend fun sleep(launcher: LawnchairLauncher) {
-        Shell.cmd("input keyevent 26").exec()
-    }
-}
+// LiLaunch: kein Ausschalten über Root (libsu), nur Bedienungshilfe oder Geräteadministrator
 
 class SleepMethodPieAccessibility(context: Context) : SleepGestureHandler.SleepMethod(context) {
     override suspend fun isSupported() = Utilities.ATLEAST_P

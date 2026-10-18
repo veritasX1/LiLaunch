@@ -2,6 +2,7 @@ package app.lawnchair.ui.preferences.components.search
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,7 +25,7 @@ import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.controls.TwoTargetSwitchPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.navigation.SearchProviderPreference
-import app.lawnchair.util.FileAccessManager
+import app.lawnchair.search.algorithms.engine.provider.FileSearchFolders
 import com.android.launcher3.R
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
@@ -184,7 +185,9 @@ private fun LocalSearchSettings(
         },
     )
     val filesAdapter = prefs.searchResultFilesToggle.getAdapter()
-    val filesEnabled = remember { FileAccessManager.getInstance(context) }.hasAnyPermission.collectAsStateWithLifecycle().value
+    // LiLaunch: Dateisuche nur mit selbst freigegebenen Ordnern
+    LaunchedEffect(Unit) { FileSearchFolders.refresh(context) }
+    val filesEnabled = FileSearchFolders.folders.collectAsStateWithLifecycle().value.isNotEmpty()
     TwoTargetSwitchPreference(
         checked = filesEnabled && filesAdapter.state.value,
         onCheckedChange = filesAdapter::onChange,

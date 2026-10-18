@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 18.10.2026, LiLaunch 0.1.0, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 18.10.2026, LiLaunch 0.1.1, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, Prüfung durch Michelle 🔵 steht aus. Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -10,8 +10,10 @@ des Repos wird dieser Bericht fertiggestellt.
   lässt sie also keine Verbindung aufbauen.
 - **Keine Tracker, keine Werbung, keine Analyse-Dienste, keine KI-Modelle.**
 - Alles, was LiLaunch über deine Apps, Kontakte oder Dateien erfährt, bleibt auf dem Gerät.
-- Zugriffe auf Kontakte, Dateien, Benachrichtigungen, Nutzungsstatistik und Bedienungshilfen
-  gibt es nur, wenn du sie ausdrücklich einschaltest.
+- Zugriffe auf Kontakte, Benachrichtigungen, Nutzungsstatistik und Bedienungshilfen gibt es nur,
+  wenn du sie ausdrücklich einschaltest. Auf Dateien greift LiLaunch nur in Ordnern zu, die du
+  selbst freigibst.
+- Jede APK wird vor der Übergabe mit `tools/apk-pruefen.py` geprüft.
 
 ## Was gegenüber Lawnchair ausgebaut ist
 
@@ -22,7 +24,10 @@ des Repos wird dieser Bericht fertiggestellt.
 | Updater für Testfassungen, Mitwirkende | api.github.com, lädt APK-Dateien | entfernt |
 | Suchvorschläge | Google, DuckDuckGo, Startpage, Kagi oder eigener Anbieter (jeder getippte Suchbegriff) | entfernt; ab Werk aus |
 | Google-Schriften | Google-Play-Dienste (Schriftname) | entfernt |
-| Bibliotheken retrofit/okhttp | – | retrofit entfernt; okhttp nur noch als Teil des Bildladers coil, ohne Internet-Berechtigung wirkungslos |
+| Bibliotheken retrofit, okhttp, coil | – | entfernt; im APK sind keine okhttp-, retrofit- oder coil-Klassen mehr |
+| Root-Hilfe libsu (Ausschalten, Bildschirmfoto über Root) | – | entfernt |
+| Dateisuche über alle Dateien, Fotos/Videos und Musik | – (lokal, aber Vollzugriff) | ersetzt: nur selbst freigegebene Ordner, siehe unten |
+| Hintergrundbild in Sicherungen | – (lokal, braucht Vollzugriff) | entfernt; Sicherungen enthalten Layout und Einstellungen |
 
 Weiter vorhanden, aber ohne Netz durch LiLaunch:
 
@@ -46,6 +51,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Hintergrundbild setzen (`SET_WALLPAPER`, `SET_WALLPAPER_HINTS`) | Hintergrund ändern |
 | Vibrieren (`VIBRATE`) | Rückmeldung beim Ziehen, Wackelmodus |
 | Taschenlampe (`FLASHLIGHT`) | Taschenlampen-Aktion im Smartspace (Lawnchair) |
+| Statusleiste aufklappen (`EXPAND_STATUS_BAR`) | Geste „Nach unten wischen“ öffnet die Benachrichtigungen |
 | Nach dem Start (`RECEIVE_BOOT_COMPLETED`) | aus Launcher3, wird geprüft |
 | Apps deinstallieren anfragen (`REQUEST_DELETE_PACKAGES`) | „App entfernen“ – Android fragt jedes Mal nach |
 
@@ -54,7 +60,8 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Berechtigung | Wofür | Wann gefragt |
 |---|---|---|
 | Kontakte (`READ_CONTACTS`) | Kontakte in der Suche | erst wenn du „Personen“ in der Suche einschaltest |
-| Fotos, Videos, Audio (`READ_MEDIA_*`) und Zugriff auf alle Dateien (`MANAGE_EXTERNAL_STORAGE`) | Dateisuche | erst wenn du die Dateisuche einschaltest |
+| Ordner für die Dateisuche (Systemauswahl, keine Berechtigung) | Dateisuche nach Dateinamen | nur Ordner, die du unter Suche › Dateien selbst hinzufügst; „Entfernen“ gibt die Freigabe an Android zurück |
+| Private Bereiche (`ACCESS_HIDDEN_PROFILES`) | privaten Bereich von Android 15 anzeigen | Android gibt sie nur, solange LiLaunch Standard-Startbildschirm ist |
 | Benachrichtigungen anzeigen (`POST_NOTIFICATIONS`) | Hinweis nach einem Absturz mit Fehlerbericht | Android fragt beim ersten Mal |
 | Nutzungsstatistik (`PACKAGE_USAGE_STATS`) | App-Vorschläge nach Häufigkeit | Sonderzugriff in den Android-Einstellungen |
 | Benachrichtigungszugriff (Dienst `NotificationListener`) | Punkte bzw. Zahlen an Symbolen | Sonderzugriff in den Android-Einstellungen |
@@ -66,15 +73,17 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 Diese Einträge erbt LiLaunch aus Launcher3 und Lawnchair. Android gibt sie nur Apps, die mit
 dem Schlüssel des Systems signiert sind, oder sie sind veraltet. LiLaunch kann sie also nicht nutzen:
 
-`ACCESS_HIDDEN_PROFILES(_FULL)`, `ACCESS_RESTRICTED_SETTINGS`, `ALLOW_SLIPPERY_TOUCHES`,
+`ACCESS_HIDDEN_PROFILES_FULL`, `ACCESS_RESTRICTED_SETTINGS`, `ALLOW_SLIPPERY_TOUCHES`,
 `BROADCAST_CLOSE_SYSTEM_DIALOGS`, `CAPTURE_BLACKOUT_CONTENT`, `CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS`,
 `FORCE_STOP_PACKAGES`, `INTERACT_ACROSS_USERS(_FULL)`, `INTERNAL_SYSTEM_WINDOW`, `MANAGE_ACCESSIBILITY`,
 `MANAGE_ACTIVITY_TASKS`, `MANAGE_KEY_GESTURES`, `MANAGE_USERS`, `MONITOR_INPUT`, `READ_DEVICE_CONFIG`,
 `READ_FRAME_BUFFER`, `REMOVE_TASKS`, `ROTATE_SURFACE_FLINGER`, `SET_ORIENTATION`, `START_TASKS_FROM_RECENTS`,
 `STATUS_BAR`, `STATUS_BAR_SERVICE`, `STOP_APP_SWITCHES`, `SUSPEND_APPS`, `SYSTEM_APPLICATION_OVERLAY`,
 `WAKEUP_SURFACE_FLINGER`, `WRITE_SECURE_SETTINGS` (nur per adb von Hand),
-`READ/WRITE_HISTORY_BOOKMARKS` (seit Android 6 ohne Wirkung), `READ/WRITE_EXTERNAL_STORAGE` (alt),
-`CALL_PHONE` (im LiLaunch-Code ungenutzt, wird geprüft).
+`READ/WRITE_HISTORY_BOOKMARKS` (seit Android 6 ohne Wirkung).
+
+Ausdrücklich entfernt: `INTERNET`, `CALL_PHONE`, `FOREGROUND_SERVICE(_DATA_SYNC)`, `READ_MEDIA_*`,
+`READ/WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE`.
 
 Offen: Berechtigungen, die LiLaunch nicht braucht, später aus dem Manifest nehmen, damit die
 Liste im App-Info-Bildschirm kürzer und ehrlicher wird.
@@ -83,10 +92,10 @@ Liste im App-Info-Bildschirm kürzer und ehrlicher wird.
 
 Keine Tracker, Werbe- oder Analyse-Bibliotheken, keine Google-Play-Dienste. Eingebunden
 sind AndroidX und Jetpack Compose (Google, Apache 2.0), Kotlin-Bibliotheken, Material Components,
-Guava, Dagger/Hilt, Room, Lottie (Animationen), coil (Bildlader, lädt nur lokale Bilder),
-FuzzyWuzzy (unscharfe Suche), HokoBlur (Unschärfe), Reorderable, libsu (Root-Hilfe, wird
-geprüft), Smartspacer-SDK (spricht nur mit der App Smartspacer, falls installiert) und
-LeakCanary (nur in Debug-Fassungen, sucht Speicherlecks).
+Guava, Dagger/Hilt, Room, Lottie (Animationen), FuzzyWuzzy (unscharfe Suche), HokoBlur
+(Unschärfe), Reorderable, Smartspacer-SDK (spricht nur mit der App Smartspacer, falls
+installiert) und LeakCanary (nur in Debug-Fassungen, sucht Speicherlecks; dass es in der
+Release-Fassung fehlt, prüft `tools/apk-pruefen.py <apk> release`).
 
 ## Lizenz
 

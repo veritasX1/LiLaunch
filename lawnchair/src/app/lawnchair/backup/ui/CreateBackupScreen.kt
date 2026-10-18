@@ -158,19 +158,7 @@ fun CreateBackupScreen(
                 mask = LawnchairBackup.INCLUDE_LAYOUT_AND_SETTINGS,
                 label = stringResource(id = R.string.backup_content_layout_and_settings),
             )
-            FlagSwitchPreference(
-                flags = contents,
-                setFlags = {
-                    if (it.hasFlag(LawnchairBackup.INCLUDE_WALLPAPER) && !hasWallpaperPermission) {
-                        showPermissionDialog = true
-                    } else {
-                        viewModel.setBackupContents(it)
-                    }
-                },
-                mask = LawnchairBackup.INCLUDE_WALLPAPER,
-                label = stringResource(id = R.string.backup_content_wallpaper),
-                enabled = !hasLiveWallpaper,
-            )
+            // LiLaunch: kein Mitsichern des Hintergrundbilds (bräuchte Zugriff auf alle Dateien oder Medien)
         }
         Box(
             modifier = Modifier

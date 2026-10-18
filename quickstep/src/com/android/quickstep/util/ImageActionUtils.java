@@ -61,7 +61,6 @@ import java.io.IOException;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
-import com.topjohnwu.superuser.Shell;
 import app.lawnchair.compatlib.utils.BitmapUtil;
 
 /**
@@ -99,7 +98,8 @@ public class ImageActionUtils {
 //                systemUiProxy.handleImageBundleAsScreenshot(BitmapUtil.hardwareBitmapToBundle(screenshot),
 //                        screenshotBounds, visibleInsets, task);
             } catch (Throwable ee) {
-                Shell.cmd("input keyevent 120").exec();
+                // LiLaunch: kein Bildschirmfoto über Root (libsu)
+                Log.w(TAG, "takeScreenshot failed", ee);
             }
         }
     }

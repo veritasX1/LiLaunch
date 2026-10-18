@@ -288,10 +288,15 @@ class SearchTargetFactory(
 
     fun createFilesTarget(info: IFileInfo): SearchTargetCompat {
         val fileUri = when (info) {
-            is FileInfo -> Uri.withAppendedPath(
-                MediaStore.Files.getContentUri("external"),
-                info.fileId,
-            )
+            // LiLaunch: Treffer aus freigegebenen Ordnern tragen ihre Dokument-Adresse als Pfad
+            is FileInfo -> if (info.path.startsWith("content://")) {
+                Uri.parse(info.path)
+            } else {
+                Uri.withAppendedPath(
+                    MediaStore.Files.getContentUri("external"),
+                    info.fileId,
+                )
+            }
 
             is FolderInfo -> File(info.path).file2Uri()
         }
@@ -414,7 +419,7 @@ object FilesTarget {
     ): Icon {
         val fileInfo = info as? FileInfo
         return if (fileInfo?.isImageType == true) {
-            decodeThumbnailIcon(fileInfo.path)
+            (if (fileInfo.path.startsWith("content://")) loadDocumentThumbnail(context, fileInfo.path) else decodeThumbnailIcon(fileInfo.path))
                 ?: Icon.createWithBitmap(createFilePreviewFallbackBitmap(context, fileInfo.iconRes))
         } else {
             val bitmap = createFilePreviewFallbackBitmap(
@@ -423,6 +428,19 @@ object FilesTarget {
             )
             Icon.createWithBitmap(bitmap)
         }
+    }
+
+    // LiLaunch: Vorschau für Dateien aus freigegebenen Ordnern über den Dokumentanbieter
+    private fun loadDocumentThumbnail(context: Context, uri: String): Icon? = try {
+        Icon.createWithBitmap(
+            context.contentResolver.loadThumbnail(
+                Uri.parse(uri),
+                android.util.Size(MAX_PREVIEW_SIZE_PX, MAX_PREVIEW_SIZE_PX),
+                null,
+            ),
+        )
+    } catch (_: Exception) {
+        null
     }
 
     private fun decodeThumbnailIcon(path: String): Icon? {

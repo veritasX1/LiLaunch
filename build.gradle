@@ -143,7 +143,7 @@ final def version = "16"
 final def releaseName = "Beta 1"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 // LiLaunch: eigene Version; versionCode = Lawnchair-Schema, die letzten zwei Stellen zählen LiLaunch-Fassungen
-final def liLaunchVersionName = "0.1.0"
+final def liLaunchVersionName = "0.1.1"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
 final def quickstepMinSdk = "35"
@@ -156,7 +156,7 @@ android {
          * Lawnchair Launcher 16.0 Beta 1.0
          * see https://docs.lawnchair.app/developers/standards/development-workflow#versioning-scheme
          */
-        versionCode 16_00_02_01_01
+        versionCode 16_00_02_01_02
         versionName liLaunchVersionName
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""
@@ -463,7 +463,6 @@ dependencies {
     implementation libs.google.material
     implementation libs.material.motion.compose
     implementation libs.kdrag0n.colorkt
-    implementation libs.coil.compose
     implementation libs.xdrop.fuzzywuzzy
 
     implementation libs.bundles.opto
@@ -473,7 +472,6 @@ dependencies {
     implementation libs.bundles.room
     ksp libs.room.compiler
 
-    implementation libs.libsu.service
 
     implementation libs.airbnb.lottie
 
