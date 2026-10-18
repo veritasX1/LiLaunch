@@ -240,7 +240,9 @@ public class WallpaperOffsetInterpolator {
         private final Interpolator mInterpolator;
         private final WallpaperManager mWM;
 
-        private float mCurrentOffset = 0.5f; // to force an initial update
+        // LiLaunch: -1 statt 0.5 erzwingt die erste Übergabe auch dann, wenn das Ziel 0.5 ist
+        // (stillstehender Hintergrund in der Bildmitte)
+        private float mCurrentOffset = -1f; // to force an initial update
         private boolean mAnimating;
         private long mAnimationStartTime;
         private float mAnimationStartOffset;
@@ -264,7 +266,8 @@ public class WallpaperOffsetInterpolator {
             switch (msg.what) {
                 case MSG_START_ANIMATION: {
                     mAnimating = true;
-                    mAnimationStartOffset = mCurrentOffset;
+                    mAnimationStartOffset = mCurrentOffset < 0
+                            ? ((float) msg.arg1) / msg.arg2 : mCurrentOffset;
                     mAnimationStartTime = msg.getWhen();
                     // Follow through
                 }
