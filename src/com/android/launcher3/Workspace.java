@@ -265,6 +265,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private boolean mUnlockWallpaperFromDefaultPageOnLayout;
 
     public static final int REORDER_TIMEOUT = 650;
+    /** LiLaunch: Randbreite, in der ein gezogenes Symbol die Seite wechselt. */
+    private static final int LILAUNCH_PAGE_EDGE_DP = 24;
+    private static final int LILAUNCH_PAGE_FLIP_DELAY_MS = 500;
+    private final Alarm mPageEdgeAlarm = new Alarm();
+    private int mPageEdgeDirection = 0;
     protected final Alarm mReorderAlarm = new Alarm();
     private PreviewBackground mFolderCreateBg;
     /** The underlying view that we are dragging something over. */
@@ -574,6 +579,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     @Override
     public void onDragEnd() {
+        // LiLaunch: Randblättern beenden
+        mPageEdgeDirection = 0;
+        mPageEdgeAlarm.cancelAlarm();
         if (ENFORCE_DRAG_EVENT_ORDER) {
             enforceDragParity("onDragEnd", 0, 0);
         }
@@ -1952,7 +1960,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         if (child instanceof BubbleTextView) {
             BubbleTextView btv = (BubbleTextView) child;
-            if (!dragOptions.isAccessibleDrag) {
+            // LiLaunch: im Wackelmodus zieht man wie bei iOS sofort, ohne das Kontextmenü
+            boolean jiggling = mLauncher instanceof app.lawnchair.LawnchairLauncher
+                    && ((app.lawnchair.LawnchairLauncher) mLauncher).getJiggleMode().isActive();
+            if (!dragOptions.isAccessibleDrag && !jiggling) {
                 dragOptions.preDragCondition = btv.startLongPressAction();
             }
             if (btv.isDisplaySearchResult()) {
@@ -2536,6 +2547,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     @Override
     public void onDragExit(DragObject d) {
+        // LiLaunch: Randblättern beenden
+        mPageEdgeDirection = 0;
+        mPageEdgeAlarm.cancelAlarm();
         if (ENFORCE_DRAG_EVENT_ORDER) {
             enforceDragParity("onDragExit", -1, 0);
         }
@@ -2701,6 +2715,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // Ensure that we have proper spans for the item that we are dropping
         if (item.spanX < 0 || item.spanY < 0) throw new RuntimeException("Improper spans found");
         mDragViewVisualCenter = d.getVisualCenter(mDragViewVisualCenter);
+        updatePageEdgeFlip(d);
 
         final View child = (mDragInfo == null) ? null : mDragInfo.cell;
         if (setDropLayoutForDragObject(d, mDragViewVisualCenter[0], mDragViewVisualCenter[1])) {
@@ -2750,6 +2765,37 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 }
             }
         }
+    }
+
+    /**
+     * LiLaunch: Die Seite bleibt beim Ziehen groß (SpringLoadedState), Nachbarseiten sind nicht zu
+     * sehen. Wie iOS blättert ein Symbol, das am Bildschirmrand verweilt, auf die Nachbarseite –
+     * solange es dort bleibt, alle {@link #LILAUNCH_PAGE_FLIP_DELAY_MS} weiter.
+     */
+    private void updatePageEdgeFlip(DragObject d) {
+        int edge = Utilities.dpToPx(LILAUNCH_PAGE_EDGE_DP);
+        int direction = 0;
+        if (d.x < edge) {
+            direction = mIsRtl ? 1 : -1;
+        } else if (d.x > getWidth() - edge) {
+            direction = mIsRtl ? -1 : 1;
+        }
+        if (direction == 0 || mLauncher.isHotseatLayout(mDragTargetLayout)) {
+            mPageEdgeDirection = 0;
+            mPageEdgeAlarm.cancelAlarm();
+            return;
+        }
+        if (direction == mPageEdgeDirection && mPageEdgeAlarm.alarmPending()) return;
+        mPageEdgeDirection = direction;
+        mPageEdgeAlarm.setOnAlarmListener(alarm -> {
+            int target = getNextPage() + mPageEdgeDirection;
+            if (mPageEdgeDirection != 0 && target >= 0 && target < getPageCount()) {
+                snapToPage(target);
+                // Weiter blättern, falls der Finger am Rand bleibt
+                mPageEdgeAlarm.setAlarm(LILAUNCH_PAGE_FLIP_DELAY_MS);
+            }
+        });
+        mPageEdgeAlarm.setAlarm(LILAUNCH_PAGE_FLIP_DELAY_MS);
     }
 
     protected void manageReorderOnDragOver(DragObject d, float targetCellDistance,

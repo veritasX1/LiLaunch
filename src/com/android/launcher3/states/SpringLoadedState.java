@@ -37,6 +37,8 @@ public class SpringLoadedState extends LauncherState {
 
     public static final float DEPTH_15_PERCENT = 0.15f;
 
+    private static final boolean LILAUNCH_KEEP_FULL_SIZE = true;
+
     public SpringLoadedState(int id) {
         super(id, LAUNCHER_STATE_HOME, STATE_FLAGS);
     }
@@ -48,6 +50,11 @@ public class SpringLoadedState extends LauncherState {
 
     @Override
     public ScaleAndTranslation getWorkspaceScaleAndTranslation(Launcher launcher) {
+        // LiLaunch: wie iOS 18 bleibt die Seite beim Ziehen in voller Größe. Verkleinert lag der
+        // Finger in Seitenkoordinaten tiefer als das sichtbare Ziel – waagerecht entstand kein Ordner.
+        if (LILAUNCH_KEEP_FULL_SIZE) {
+            return new ScaleAndTranslation(1, 0, 0);
+        }
         DeviceProfile grid = launcher.getDeviceProfile();
         Workspace<?> ws = launcher.getWorkspace();
         if (ws.getChildCount() == 0) {
@@ -66,6 +73,10 @@ public class SpringLoadedState extends LauncherState {
 
     @Override
     protected float getDepthUnchecked(Context context) {
+        if (LILAUNCH_KEEP_FULL_SIZE) {
+            // LiLaunch: Hintergrundbild bleibt beim Ziehen unverändert
+            return 0f;
+        }
         if (enableScalingRevealHomeAnimation()) {
             return DEPTH_15_PERCENT;
         } else {
@@ -80,6 +91,7 @@ public class SpringLoadedState extends LauncherState {
 
     @Override
     public float getWorkspaceBackgroundAlpha(Launcher launcher) {
-        return 0.2f;
+        // LiLaunch: ohne Verkleinerung keine Seitenkarten
+        return LILAUNCH_KEEP_FULL_SIZE ? 0f : 0.2f;
     }
 }
