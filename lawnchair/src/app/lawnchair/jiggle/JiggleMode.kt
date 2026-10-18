@@ -73,7 +73,17 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
 
     private val stateListener = object : StateManager.StateListener<LauncherState> {
         override fun onStateTransitionStart(toState: LauncherState) {
-            if (toState != LauncherState.NORMAL) exit()
+            // Beim Ziehen eines Symbols geht der Launcher kurz in SPRING_LOADED – wie iOS bleibt der
+            // Wackelmodus dabei bestehen, nur die Leiste weicht den Ablageflächen „Entfernen“ usw.
+            when (toState) {
+                LauncherState.SPRING_LOADED -> bar?.visibility = View.INVISIBLE
+                LauncherState.NORMAL -> {
+                    bar?.visibility = View.VISIBLE
+                    // Abgelegte Symbole sind neue Views; ohne Animation (siehe startWiggle) sonst ohne „–“
+                    if (isActive) updateBadges()
+                }
+                else -> exit()
+            }
         }
     }
 
