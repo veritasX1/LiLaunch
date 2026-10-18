@@ -65,10 +65,12 @@
     <string name="config_default_qsb_search_provider_id" translatable="false">google</string>
 
     <!-- Which icon shape for application to use by default -->
-    <string name="config_default_icon_shape" translatable="false">system</string>
+    <!-- LiLaunch: abgerundetes Quadrat wie iOS 18 -->
+    <string name="config_default_icon_shape" translatable="false">cupertino</string>
 
     <!-- Which icon shape for folder to use by default -->
-    <string name="config_default_folder_shape" translatable="false">system</string>
+    <!-- LiLaunch: Ordner in derselben Form wie die Symbole -->
+    <string name="config_default_folder_shape" translatable="false">cupertino</string>
 
     <!-- Which calendar to use on smartspace by default -->
     <string name="config_default_smart_space_calendar" translatable="false">gregorian</string>
@@ -97,7 +99,8 @@
     <string name="config_default_prediction_mode" translatable="false">lawnchair</string>
 
     <!-- which hotseat mode to use by default -->
-    <string name="config_default_hotseat_mode" translatable="false">lawnchair</string>
+    <!-- LiLaunch: Dock ohne Suchleiste wie iOS 18 -->
+    <string name="config_default_hotseat_mode" translatable="false">disabled</string>
 
     <!-- which web search provider to use by default -->
     <string name="config_default_web_suggestion_provider" translatable="false">duckduckgo</string>
