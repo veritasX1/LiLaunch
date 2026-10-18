@@ -111,6 +111,7 @@ public class QuickstepModelDelegate extends ModelDelegate {
     private final PredictedItemFactory.Factory mItemParserFactory;
     private final AppEventProducer mAppEventProducer;
 
+    private static final boolean REGISTER_SNAPSHOT_LOGGING = false;
     private final Object mStatsManager;
 
     protected boolean mActive = false;
@@ -217,6 +218,10 @@ public class QuickstepModelDelegate extends ModelDelegate {
      * Registers a callback to log launcher workspace layout using Statsd pulled atom.
      */
     private void registerSnapshotLoggingCallback() {
+        // LiLaunch: keine Belegung des Startbildschirms an die System-Statistik (statsd) melden
+        if (!REGISTER_SNAPSHOT_LOGGING) {
+            return;
+        }
         if (mStatsManager == null || !LawnchairQuickstepCompat.ATLEAST_R) {
             Log.d(TAG, "Skipping snapshot logging");
             return;

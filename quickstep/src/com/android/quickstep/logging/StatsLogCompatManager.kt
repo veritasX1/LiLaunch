@@ -328,7 +328,7 @@ class StatsLogCompatManager private constructor(context: Context) : StatsLogMana
 
             val features = mFeatures ?: getFeatures(atomInfo)
 
-            if (!Utilities.ATLEAST_R) return
+            if (!Utilities.ATLEAST_R || !WRITE_TO_STATSD) return
 
             SysUiStatsLog.write(
                 SysUiStatsLog.LAUNCHER_EVENT,
@@ -432,7 +432,7 @@ class StatsLogCompatManager private constructor(context: Context) : StatsLogMana
                 Log.d(LATENCY_TAG, "InstanceId=$mInstanceId $name=${mLatencyInMillis}ms")
             }
 
-            if (!Utilities.ATLEAST_R) return
+            if (!Utilities.ATLEAST_R || !WRITE_TO_STATSD) return
 
             SysUiStatsLog.write(
                 SysUiStatsLog.LAUNCHER_LATENCY,
@@ -496,7 +496,7 @@ class StatsLogCompatManager private constructor(context: Context) : StatsLogMana
                 )
             }
 
-            if (!Utilities.ATLEAST_R) return
+            if (!Utilities.ATLEAST_R || !WRITE_TO_STATSD) return
 
             SysUiStatsLog.write(
                 SysUiStatsLog.LAUNCHER_IMPRESSION_EVENT_V2,
@@ -522,6 +522,12 @@ class StatsLogCompatManager private constructor(context: Context) : StatsLogMana
         private const val LATENCY_TAG = "StatsLatencyLog"
         private const val IMPRESSION_TAG = "StatsImpressionLog"
         private val IS_VERBOSE = Utilities.isPropertyEnabled(LogConfig.STATSLOG)
+
+        /**
+         * LiLaunch: keine Nutzungsereignisse an die System-Statistik (statsd) schreiben. Die
+         * Weitergabe an [LOGS_CONSUMER] (lokale App-Vorschläge) bleibt.
+         */
+        private const val WRITE_TO_STATSD = false
         private val DEBUG = !Utilities.isRunningInTestHarness()
         private val DEFAULT_INSTANCE_ID: InstanceId = InstanceId.fakeInstanceId(0)
 
@@ -555,7 +561,7 @@ class StatsLogCompatManager private constructor(context: Context) : StatsLogMana
                 return
             }
 
-            if (!Utilities.ATLEAST_R) return
+            if (!Utilities.ATLEAST_R || !WRITE_TO_STATSD) return
 
             SysUiStatsLog.write(
                 SysUiStatsLog.LAUNCHER_SNAPSHOT,

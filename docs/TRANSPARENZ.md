@@ -28,6 +28,7 @@ des Repos wird dieser Bericht fertiggestellt.
 | Root-Hilfe libsu (Ausschalten, Bildschirmfoto über Root) | – | entfernt |
 | Dateisuche über alle Dateien, Fotos/Videos und Musik | – (lokal, aber Vollzugriff) | ersetzt: nur selbst freigegebene Ordner, siehe unten |
 | Hintergrundbild in Sicherungen | – (lokal, braucht Vollzugriff) | entfernt; Sicherungen enthalten Layout und Einstellungen |
+| Launcher-Statistik an das System (statsd: Belegung des Startbildschirms, Tipp-, Lade- und Anzeige-Ereignisse) | an Androids Statistikdienst auf dem Gerät; ob und wohin das System sie weitergibt, entscheidet der Gerätehersteller | entfernt (0.2.13): LiLaunch meldet sich nicht mehr an und schreibt keine Ereignisse; die lokale Weitergabe an die App-Vorschläge bleibt |
 
 Weiter vorhanden, aber ohne Netz durch LiLaunch:
 
@@ -35,6 +36,10 @@ Weiter vorhanden, aber ohne Netz durch LiLaunch:
   Browser mit dem Suchbegriff. Dann sieht der Suchanbieter den Begriff, LiLaunch selbst sendet nichts.
 - **Google-Feed links vom Startbildschirm** (ab Werk aus): funktioniert nur mit einer
   zusätzlich installierten Brücken-App. Wird in Phase 2 durch die Heute-Ansicht ersetzt.
+
+Nur in Testfassungen (Debug-Build, nie in der Release-Fassung): zwei Empfänger für Befehle
+über `adb` (`DEBUG_BADGE` Beispielzahlen an Symbolen, `DEBUG_FOLDER` Teile der Ordner-Unschärfe
+abschalten). Sie lesen keine Mitteilungen und senden nichts.
 
 ## Berechtigungen
 
