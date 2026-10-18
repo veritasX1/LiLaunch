@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiLaunch: eigene Texte in einer eigenen Datei, damit Lawnchairs strings.xml beim Abgleich unberührt bleibt -->
+<resources>
+    <string name="lilaunch_based_on">Based on Lawnchair %1$s by the Lawnchair team, Apache License 2.0</string>
+</resources>

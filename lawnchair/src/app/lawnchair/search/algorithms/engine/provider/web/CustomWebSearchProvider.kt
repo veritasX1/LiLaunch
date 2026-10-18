@@ -2,24 +2,16 @@ package app.lawnchair.search.algorithms.engine.provider.web
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.R
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONArray
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * A WebSearchProvider that uses user-defined URLs for searching and suggestions.
  */
 object CustomWebSearchProvider : WebSearchProvider {
-    private const val TAG = "CustomWebSearchProvider"
-
     override val id: String = "custom"
 
     /**
@@ -42,7 +34,6 @@ object CustomWebSearchProvider : WebSearchProvider {
     private var searchUrlTemplate: String = ""
     private var suggestionsUrlTemplate: String = ""
     private var displayName: String = ""
-    private val okHttpClient = OkHttpClient()
 
     fun getDisplayName(): String = displayName
 
@@ -54,33 +45,8 @@ object CustomWebSearchProvider : WebSearchProvider {
         return this
     }
 
-    override fun getSuggestions(query: String): Flow<List<String>> = flow {
-        if (query.isBlank() || suggestionsUrlTemplate.isBlank()) {
-            emit(emptyList())
-            return@flow
-        }
-
-        try {
-            val encodedQuery = Uri.encode(query)
-            val url = suggestionsUrlTemplate.replace("%s", encodedQuery)
-
-            val request = Request.Builder().url(url).build()
-            okHttpClient.newCall(request).execute().use { response ->
-                if (response.isSuccessful) {
-                    val responseBody = response.body.string()
-                    // We assume a standard OpenSearch format, as it's the most common.
-                    val suggestions = parseOpenSearchResponse(responseBody)
-                    emit(suggestions)
-                } else {
-                    Log.w(TAG, "Failed to retrieve suggestions: ${response.code}")
-                    emit(emptyList())
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during suggestion retrieval", e)
-            emit(emptyList())
-        }
-    }.flowOn(Dispatchers.IO)
+    // LiLaunch: keine Vorschläge aus dem Netz, auch nicht von eigenen Anbietern
+    override fun getSuggestions(query: String): Flow<List<String>> = flowOf(emptyList())
 
     override fun getSearchUrl(query: String): String {
         if (searchUrlTemplate.isBlank()) {
@@ -89,17 +55,6 @@ object CustomWebSearchProvider : WebSearchProvider {
         }
         val encodedQuery = Uri.encode(query)
         return searchUrlTemplate.replace("%s", encodedQuery)
-    }
-
-    private fun parseOpenSearchResponse(responseBody: String): List<String> {
-        return try {
-            val jsonArray = JSONArray(responseBody)
-            val suggestionsArray = jsonArray.getJSONArray(1)
-            (0 until suggestionsArray.length()).map { suggestionsArray.getString(it) }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to parse custom provider response", e)
-            emptyList()
-        }
     }
 
     override fun toString(): String = id
