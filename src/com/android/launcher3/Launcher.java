@@ -660,6 +660,10 @@ public class Launcher extends StatefulActivity<LauncherState>
     public void onEnterAnimationComplete() {
         super.onEnterAnimationComplete();
         mRotationHelper.setCurrentTransitionRequest(REQUEST_NONE);
+        // LiLaunch: nach der Start-Transition den Hintergrund-Versatz erneut übergeben
+        if (mWorkspace != null) {
+            mWorkspace.mWallpaperOffset.resendOffset();
+        }
     }
 
     @Override

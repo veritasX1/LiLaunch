@@ -210,15 +210,18 @@ public class WallpaperOffsetInterpolator {
 
     /**
      * LiLaunch: Sendet den aktuellen Versatz erneut, auch wenn er sich nicht geändert hat.
-     * Der Wallpaper-Dienst übernimmt einen Versatz, der vor dem ersten Sichtbarwerden gesetzt
-     * wird, nicht immer – ohne zweiten Aufruf bliebe der stillstehende Hintergrund am Rand.
-     * Zur Sicherheit ein zweites Mal nach RESEND_DELAY, falls der Dienst noch nicht bereit war.
+     * Während der Start-Transition übernimmt der WindowManager den Versatz zwar für das
+     * Launcher-Fenster, gibt ihn aber nicht an das Wallpaper-Fenster weiter; einen gleichen Wert
+     * später verwirft er als unverändert. Deshalb erst einen minimal anderen Wert, dann den
+     * richtigen – sofort, nach dem Ende der Transition und zur Sicherheit noch zweimal später.
      */
     public void resendOffset() {
         mHandler.removeMessages(MSG_RESEND_OFFSET);
         Message.obtain(mHandler, MSG_RESEND_OFFSET, mWindowToken).sendToTarget();
-        mHandler.sendMessageDelayed(
-                Message.obtain(mHandler, MSG_RESEND_OFFSET, mWindowToken), RESEND_DELAY);
+        for (long delay : RESEND_DELAYS) {
+            mHandler.sendMessageDelayed(
+                    Message.obtain(mHandler, MSG_RESEND_OFFSET, mWindowToken), delay);
+        }
     }
 
     public void setWindowToken(IBinder token) {
@@ -248,7 +251,8 @@ public class WallpaperOffsetInterpolator {
     private static final int MSG_SET_NUM_PARALLAX = 4;
     private static final int MSG_JUMP_TO_FINAL = 5;
     private static final int MSG_RESEND_OFFSET = 6;
-    private static final long RESEND_DELAY = 500;
+    private static final long[] RESEND_DELAYS = {500, 1500};
+    private static final float RESEND_NUDGE = 0.001f;
 
     private static class OffsetHandler extends Handler {
 
@@ -330,9 +334,16 @@ public class WallpaperOffsetInterpolator {
                     return;
                 }
                 case MSG_RESEND_OFFSET: {
-                    if (mCurrentOffset >= 0) {
-                        setOffsetSafely(token);
+                    if (mCurrentOffset >= 0 && !mAnimating) {
+                        float nudge = mCurrentOffset >= RESEND_NUDGE
+                                ? mCurrentOffset - RESEND_NUDGE : mCurrentOffset + RESEND_NUDGE;
                         mWM.setWallpaperOffsetSteps(mOffsetX, 1.0f);
+                        try {
+                            mWM.setWallpaperOffsets(token, nudge, 0.5f);
+                        } catch (IllegalArgumentException e) {
+                            Log.e(TAG, "Error updating wallpaper offset: " + e);
+                        }
+                        setOffsetSafely(token);
                     }
                     return;
                 }
