@@ -6,4 +6,5 @@
     <string name="lilaunch_file_search_folder_add">Ordner hinzufügen …</string>
     <string name="lilaunch_file_search_folder_remove_hint">Tippen zum Entfernen</string>
     <string name="lilaunch_file_search_folder_remove_confirm">„%1$s“ entfernen? LiLaunch gibt den Zugriff an Android zurück und durchsucht den Ordner nicht mehr.</string>
+    <string name="lilaunch_debug_build_warning">Das ist eine Testfassung von LiLaunch. Sie kann Fehler und unfertige Funktionen enthalten.</string>
 </resources>

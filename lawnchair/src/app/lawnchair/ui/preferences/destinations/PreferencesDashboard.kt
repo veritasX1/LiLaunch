@@ -327,8 +327,8 @@ fun PreferencesDebugWarning(
     modifier: Modifier = Modifier,
 ) {
     WarningPreference(
-        // Don't move to strings.xml, no need to translate this warning
-        text = "You are using a development build, which may contain bugs and broken features. Use at your own risk!",
+        // LiLaunch: übersetzt, damit Tester nicht über englische Reste stolpern
+        text = stringResource(id = R.string.lilaunch_debug_build_warning),
         modifier = modifier.padding(horizontal = 16.dp),
         standalone = true,
         colors = ListItemDefaults.segmentedColors(

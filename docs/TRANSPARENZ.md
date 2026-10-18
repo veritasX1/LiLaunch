@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 18.10.2026, LiLaunch 0.1.1, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 18.10.2026, LiLaunch 0.1.2, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, Prüfung durch Michelle 🔵 steht aus. Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -54,6 +54,8 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Statusleiste aufklappen (`EXPAND_STATUS_BAR`) | Geste „Nach unten wischen“ öffnet die Benachrichtigungen |
 | Nach dem Start (`RECEIVE_BOOT_COMPLETED`) | aus Launcher3, wird geprüft |
 | Apps deinstallieren anfragen (`REQUEST_DELETE_PACKAGES`) | „App entfernen“ – Android fragt jedes Mal nach |
+| Google-Suchleiste (`com.google.android.apps.nexuslauncher.permission.QSB`) | Berechtigung der Google-App, nicht von Android: nur wenn die Google-App installiert ist, darf LiLaunch deren Suchleiste einbetten; ohne Google-App wirkungslos |
+| Smartspacer (`com.kieronquinn.app.smartspacer.permission.ACCESS_SMARTSPACER`) | Berechtigung der App Smartspacer: nur wenn Smartspacer installiert ist, darf LiLaunch deren Karten anzeigen; ohne Smartspacer wirkungslos |
 
 ### Nur auf Nachfrage oder als Sonderzugriff (ab Werk aus)
 
