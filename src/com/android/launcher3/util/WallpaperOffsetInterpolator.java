@@ -208,6 +208,19 @@ public class WallpaperOffsetInterpolator {
         Message.obtain(mHandler, MSG_JUMP_TO_FINAL, mWindowToken).sendToTarget();
     }
 
+    /**
+     * LiLaunch: Sendet den aktuellen Versatz erneut, auch wenn er sich nicht geändert hat.
+     * Der Wallpaper-Dienst übernimmt einen Versatz, der vor dem ersten Sichtbarwerden gesetzt
+     * wird, nicht immer – ohne zweiten Aufruf bliebe der stillstehende Hintergrund am Rand.
+     * Zur Sicherheit ein zweites Mal nach RESEND_DELAY, falls der Dienst noch nicht bereit war.
+     */
+    public void resendOffset() {
+        mHandler.removeMessages(MSG_RESEND_OFFSET);
+        Message.obtain(mHandler, MSG_RESEND_OFFSET, mWindowToken).sendToTarget();
+        mHandler.sendMessageDelayed(
+                Message.obtain(mHandler, MSG_RESEND_OFFSET, mWindowToken), RESEND_DELAY);
+    }
+
     public void setWindowToken(IBinder token) {
         mWindowToken = token;
         if (mWindowToken == null && mRegistered) {
@@ -234,6 +247,8 @@ public class WallpaperOffsetInterpolator {
     private static final int MSG_APPLY_OFFSET = 3;
     private static final int MSG_SET_NUM_PARALLAX = 4;
     private static final int MSG_JUMP_TO_FINAL = 5;
+    private static final int MSG_RESEND_OFFSET = 6;
+    private static final long RESEND_DELAY = 500;
 
     private static class OffsetHandler extends Handler {
 
@@ -312,6 +327,13 @@ public class WallpaperOffsetInterpolator {
                         setOffsetSafely(token);
                     }
                     mAnimating = false;
+                    return;
+                }
+                case MSG_RESEND_OFFSET: {
+                    if (mCurrentOffset >= 0) {
+                        setOffsetSafely(token);
+                        mWM.setWallpaperOffsetSteps(mOffsetX, 1.0f);
+                    }
                     return;
                 }
             }

@@ -1666,6 +1666,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         mLauncher.getStateManager().addStateListener(mAccessibilityDropListener);
     }
 
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        // LiLaunch: Versatz nach dem Sichtbarwerden erneut senden (stillstehender Hintergrund)
+        if (hasWindowFocus) {
+            mWallpaperOffset.resendOffset();
+        }
+    }
+
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mWallpaperOffset.setWindowToken(null);
