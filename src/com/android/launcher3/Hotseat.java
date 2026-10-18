@@ -27,6 +27,7 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
@@ -117,6 +118,14 @@ public class Hotseat extends FrameLayout implements Insettable {
     private final int mPageIndicatorHeight;
 
     private final ActivityContext mActivity;
+
+    // LiLaunch: schwebendes Dock wie iOS 18
+    private static final int FLOATING_DOCK_ICON_MARGIN_DP = 14;
+    private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 12;
+    private static final int FLOATING_DOCK_ICON_SHIFT_DP = 12;
+    private @Nullable GradientDrawable mFloatingDockBackground;
+    private final Rect mFloatingDockBounds = new Rect();
+    private final Rect mTempIconBounds = new Rect();
 
     PreferenceManager2 preferenceManager2;
     PreferenceManager preferenceManager;
@@ -226,6 +235,12 @@ public class Hotseat extends FrameLayout implements Insettable {
         GradientDrawable background = new GradientDrawable();
         background.setColor(finalColor);
         background.setCornerRadius(cornerRadius);
+        // LiLaunch: ohne eigene Ränder schwebt das Dock wie iOS 18 um die Symbole (siehe dispatchDraw)
+        if (insetHorizontalLeft == 0 && insetHorizontalRight == 0
+                && insetVerticalTop == 0 && insetVerticalBottom == 0) {
+            mFloatingDockBackground = background;
+            return;
+        }
         InsetDrawable bg = new InsetDrawable(background,
                 insetHorizontalLeft, insetVerticalTop, insetHorizontalRight, insetVerticalBottom);
         setBackground(bg);
@@ -427,6 +442,13 @@ public class Hotseat extends FrameLayout implements Insettable {
         }
 
         Rect padding = grid.getHotseatLayoutPadding(getContext());
+        if (mFloatingDockBackground != null && !grid.isVerticalBarLayout()) {
+            // LiLaunch: Symbole etwas tiefer, damit über ihnen Platz für die Dock-Fläche bleibt
+            int shift = Math.min(dpToPx(FLOATING_DOCK_ICON_SHIFT_DP),
+                    Math.max(0, padding.bottom - insets.bottom));
+            padding.top += shift;
+            padding.bottom -= shift;
+        }
         setPadding(padding.left, padding.top, padding.right, padding.bottom);
         setLayoutParams(lp);
         InsettableFrameLayout.dispatchInsets(this, insets);
@@ -661,4 +683,58 @@ public class Hotseat extends FrameLayout implements Insettable {
         );
     }
 
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        // LiLaunch: schwebende Dock-Fläche hinter den Symbolen
+        if (mFloatingDockBackground != null && !mHasVerticalHotseat) {
+            updateFloatingDockBounds();
+            if (!mFloatingDockBounds.isEmpty()) {
+                mFloatingDockBackground.setBounds(mFloatingDockBounds);
+                mFloatingDockBackground.setAlpha(Math.round(mIconsContainer.getAlpha() * 255));
+                mFloatingDockBackground.draw(canvas);
+            }
+        }
+        super.dispatchDraw(canvas);
+    }
+
+    /** LiLaunch: Fläche = Symbole der aktuellen Dock-Seite plus Rand, seitlich mit Abstand zum Bildschirm. */
+    private void updateFloatingDockBounds() {
+        Rect icons = null;
+        CellLayout page = getCurrentPageLayout();
+        if (page != null) {
+            ViewGroup items = page.getShortcutsAndWidgets();
+            for (int i = 0; i < items.getChildCount(); i++) {
+                View child = items.getChildAt(i);
+                if (child instanceof BubbleTextView) {
+                    ((BubbleTextView) child).getIconBounds(mTempIconBounds);
+                } else {
+                    mTempIconBounds.set(0, 0, child.getWidth(), child.getHeight());
+                }
+                offsetDescendantRectToMyCoords(child, mTempIconBounds);
+                if (icons == null) {
+                    icons = new Rect(mTempIconBounds);
+                } else {
+                    icons.union(mTempIconBounds);
+                }
+            }
+        }
+        int top;
+        int bottom;
+        if (icons != null) {
+            int margin = dpToPx(FLOATING_DOCK_ICON_MARGIN_DP);
+            top = Math.max(0, icons.top - margin);
+            bottom = Math.min(getHeight(), icons.bottom + margin);
+        } else {
+            top = getPaddingTop();
+            bottom = getHeight() - getPaddingBottom();
+        }
+        int side = dpToPx(FLOATING_DOCK_SIDE_MARGIN_DP);
+        mFloatingDockBounds.set(side, top, getWidth() - side, bottom);
+    }
+
+    private int dpToPx(int dp) {
+        return Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
+    }
 }
