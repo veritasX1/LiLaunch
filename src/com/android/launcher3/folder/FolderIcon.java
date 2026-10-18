@@ -436,21 +436,23 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         if (!mInfo.getLabelState().equals(LabelState.UNLABELED)) {
             return;
         }
+        // LiLaunch: wie iOS 18 hat jeder Ordner einen Namen – ohne Vorschlag heißt er „Ordner“
+        CharSequence newTitle;
         if (nameInfos == null || !nameInfos.hasSuggestions()) {
             StatsLogManager.newInstance(getContext()).logger()
                     .withInstanceId(instanceId)
                     .withItemInfo(mInfo)
                     .log(LAUNCHER_FOLDER_AUTO_LABELING_SKIPPED_EMPTY_SUGGESTIONS);
-            return;
-        }
-        if (!nameInfos.hasPrimary()) {
+            newTitle = getContext().getString(R.string.lilaunch_folder_untitled);
+        } else if (!nameInfos.hasPrimary()) {
             StatsLogManager.newInstance(getContext()).logger()
                     .withInstanceId(instanceId)
                     .withItemInfo(mInfo)
                     .log(LAUNCHER_FOLDER_AUTO_LABELING_SKIPPED_EMPTY_PRIMARY);
-            return;
+            newTitle = getContext().getString(R.string.lilaunch_folder_untitled);
+        } else {
+            newTitle = nameInfos.getLabels()[0];
         }
-        CharSequence newTitle = nameInfos.getLabels()[0];
         FromState fromState = mInfo.getFromLabelState();
 
         mInfo.setTitle(newTitle, mActivity.getModelWriter());
