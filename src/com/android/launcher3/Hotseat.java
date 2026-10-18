@@ -29,6 +29,8 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
@@ -63,6 +65,8 @@ import app.lawnchair.hotseat.DisabledHotseat;
 import app.lawnchair.hotseat.HotseatMode;
 import app.lawnchair.hotseat.HotseatPagedView;
 import app.lawnchair.hotseat.LawnchairHotseat;
+import app.lawnchair.icons.shape.CornerShapeCompat;
+import app.lawnchair.icons.shape.IconShape;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -123,7 +127,15 @@ public class Hotseat extends FrameLayout implements Insettable {
     private static final int FLOATING_DOCK_ICON_MARGIN_DP = 14;
     private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 12;
     private static final int FLOATING_DOCK_ICON_SHIFT_DP = 12;
+    /** Vorgabe der Dock-Ecken (dp); steht sie unverändert, richten sich die Ecken nach der Dock-Höhe. */
+    public static final float FLOATING_DOCK_DEFAULT_CORNER_DP = 44f;
+    /** iOS 18: Die Cupertino-Ecke reicht über ≈ 47 % der Dock-Höhe – fast eine Kapsel. */
+    private static final float FLOATING_DOCK_CORNER_HEIGHT_FACTOR = 0.47f;
     private @Nullable GradientDrawable mFloatingDockBackground;
+    private float mFloatingDockCornerRadius;
+    private boolean mFloatingDockCornerFollowsHeight;
+    private final Paint mFloatingDockPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path mFloatingDockPath = new Path();
     private final Rect mFloatingDockBounds = new Rect();
     private final Rect mTempIconBounds = new Rect();
 
@@ -238,6 +250,8 @@ public class Hotseat extends FrameLayout implements Insettable {
         // LiLaunch: ohne eigene Ränder schwebt das Dock wie iOS 18 um die Symbole (siehe dispatchDraw)
         if (insetHorizontalLeft == 0 && insetHorizontalRight == 0
                 && insetVerticalTop == 0 && insetVerticalBottom == 0) {
+            mFloatingDockCornerRadius = cornerRadius;
+            mFloatingDockCornerFollowsHeight = cornerRadiusDp == FLOATING_DOCK_DEFAULT_CORNER_DP;
             mFloatingDockBackground = background;
             return;
         }
@@ -690,12 +704,28 @@ public class Hotseat extends FrameLayout implements Insettable {
         if (mFloatingDockBackground != null && !mHasVerticalHotseat) {
             updateFloatingDockBounds();
             if (!mFloatingDockBounds.isEmpty()) {
-                mFloatingDockBackground.setBounds(mFloatingDockBounds);
-                mFloatingDockBackground.setAlpha(Math.round(mIconsContainer.getAlpha() * 255));
-                mFloatingDockBackground.draw(canvas);
+                drawFloatingDock(canvas);
             }
         }
         super.dispatchDraw(canvas);
+    }
+
+    /** LiLaunch: Dock-Fläche mit iOS-Ecken (Cupertino-Kurve mit weichem Übergang statt Kreisbogen). */
+    private void drawFloatingDock(Canvas canvas) {
+        Rect b = mFloatingDockBounds;
+        float corner = mFloatingDockCornerFollowsHeight
+                ? b.height() * FLOATING_DOCK_CORNER_HEIGHT_FACTOR
+                : mFloatingDockCornerRadius;
+        corner = Math.min(corner, Math.min(b.width(), b.height()) / 2f);
+        mFloatingDockPath.reset();
+        CornerShapeCompat.INSTANCE.addToPath(IconShape.Cupertino.INSTANCE, mFloatingDockPath,
+                b.left, b.top, b.right, b.bottom, corner);
+        mFloatingDockPath.close();
+        int color = mFloatingDockBackground.getColor() != null
+                ? mFloatingDockBackground.getColor().getDefaultColor() : Color.TRANSPARENT;
+        mFloatingDockPaint.setColor(color);
+        mFloatingDockPaint.setAlpha(Math.round(Color.alpha(color) * mIconsContainer.getAlpha()));
+        canvas.drawPath(mFloatingDockPath, mFloatingDockPaint);
     }
 
     /** LiLaunch: Fläche = Symbole der aktuellen Dock-Seite plus Rand, seitlich mit Abstand zum Bildschirm. */

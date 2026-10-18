@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="lilaunch_dock_material">#252527</color>
+    <!-- 60 % deckend ergibt auf Schwarz ≈ #242424 wie iOS 18 (Michelle, Referenzbild 18.10.) -->
+    <color name="lilaunch_dock_material">#3C3C3E</color>
     <color name="lilaunch_jiggle_text">#FFFFFF</color>
     <color name="lilaunch_jiggle_badge">#48484A</color>
 </resources>

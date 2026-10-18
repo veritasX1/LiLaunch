@@ -55,6 +55,7 @@ import app.lawnchair.ui.preferences.data.liveinfo.LiveInformationManager
 import app.lawnchair.util.kotlinxJson
 import app.lawnchair.views.overlay.FullScreenOverlayMode
 import com.android.launcher3.BuildConfig
+import com.android.launcher3.Hotseat
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.InvariantDeviceProfile.INDEX_DEFAULT
 import com.android.launcher3.LauncherAppState
@@ -221,8 +222,8 @@ class PreferenceManager2 @Inject constructor(
 
     val hotseatBackgroundCornerRadius = preference(
         key = floatPreferencesKey(name = "hotseat_bg_corner_radius"),
-        defaultValue = context.resources.getDimension(R.dimen.bg_round_rect_radius) /
-            context.resources.displayMetrics.density, // This should hopefully match corner of all devices
+        // LiLaunch: Dock-Ecken wie iOS 18; die Vorgabe folgt in Hotseat der Dock-Höhe (≈ 0,47 × h)
+        defaultValue = Hotseat.FLOATING_DOCK_DEFAULT_CORNER_DP,
         onSet = { reloadHelper.recreate() },
     )
 
