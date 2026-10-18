@@ -1025,6 +1025,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
+    public void clearDepthBlurTargets() {
+        // LiLaunch: über den DepthController, damit er weiß, dass nichts mehr gesetzt ist
+        getDepthController().resetWorkspaceRenderEffects();
+    }
+
+    @Override
     public void setFolderBlurProgress(float progress) {
         getDepthController().folderDepth.setValue(Utilities.boundToRange(progress, 0f, 1f));
     }

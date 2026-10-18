@@ -59,7 +59,7 @@ class FolderScrimAnimationListener(
         SCALE_PROPERTY.set(launcher.hotseat, 1f)
         launcher.setFolderBlurProgress(0f)
         if (Utilities.ATLEAST_S && launcher.stateManager.state.getDepth(launcher) == 0f) {
-            launcher.depthBlurTargets.forEach { it.setRenderEffect(null) }
+            launcher.clearDepthBlurTargets()
         }
     }
 }

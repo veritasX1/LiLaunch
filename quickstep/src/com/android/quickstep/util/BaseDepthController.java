@@ -123,6 +123,14 @@ public class BaseDepthController {
     protected boolean mWaitingOnSurfaceValidity;
 
     private SurfaceControl mBlurSurface = null;
+
+    // LiLaunch: zuletzt gesendeter Zoom und Unschärfe von Startseite/Dock, damit pro Bild nur
+    // bei Änderung gearbeitet wird (-1 = noch nichts gesendet, 0 = keine Unschärfe gesetzt)
+    private float mLastZoomDepth = -1f;
+    private int mWorkspaceBlurRadius = -1;
+    private SurfaceControl mAppliedBlurSurface;
+    private int mAppliedBlur = -1;
+    private boolean mAppliedOpaque;
     /**
      * Info for early wakeup requests to SurfaceFlinger.
      */
@@ -204,16 +212,20 @@ public class BaseDepthController {
     private void applyDepthAndBlurInternal(SurfaceControl.Transaction transaction,
             boolean applyImmediately, boolean skipSimilarBlur) {
         float depth = mDepth;
+        // LiLaunch: Der Ordner macht nur unscharf und zoomt das Hintergrundbild nicht (iOS 18).
+        // Den Zoom nur bei Änderung senden – jeder Aufruf ist ein Binder-Aufruf im UI-Thread.
+        float zoomDepth = Math.max(stateDepth.getValue(), widgetDepth.getValue());
         IBinder windowToken = mLauncher.getRootView().getWindowToken();
-        if (windowToken != null && Utilities.ATLEAST_R) {
+        if (windowToken != null && Utilities.ATLEAST_R && zoomDepth != mLastZoomDepth) {
+            mLastZoomDepth = zoomDepth;
             if (enableScalingRevealHomeAnimation()) {
-                mWallpaperManager.setWallpaperZoomOut(windowToken, depth);
+                mWallpaperManager.setWallpaperZoomOut(windowToken, zoomDepth);
             } else {
                 // The API's full zoom-out is three times larger than the zoom-out we apply
                 // to the
                 // icons. To keep the two consistent throughout the animation while keeping
                 // Launcher's concept of full depth unchanged, we divide the depth by 3 here.
-                mWallpaperManager.setWallpaperZoomOut(windowToken, depth / 3);
+                mWallpaperManager.setWallpaperZoomOut(windowToken, zoomDepth / 3);
             }
         }
 
@@ -267,6 +279,12 @@ public class BaseDepthController {
                     + previousBlur + " delta: " + delta + " surface: " + blurSurface);
             return;
         }
+        // LiLaunch: nichts senden, wenn Unschärfe und Deckkraft schon so auf dieser Fläche liegen
+        // (z. B. 0 während einer Ordner-Animation ohne System-Unschärfe)
+        if (blurSurface == mAppliedBlurSurface && mCurrentBlur == mAppliedBlur
+                && isSurfaceOpaque == mAppliedOpaque && !mInEarlyWakeUp) {
+            return;
+        }
 
         Log.v(TAG, "Applying blur: " + mCurrentBlur + " to " + blurSurface);
 
@@ -280,6 +298,9 @@ public class BaseDepthController {
             }
             finalTransaction.setBackgroundBlurRadius(blurSurface, mCurrentBlur)
                     .setOpaque(blurSurface, isSurfaceOpaque);
+            mAppliedBlurSurface = blurSurface;
+            mAppliedBlur = mCurrentBlur;
+            mAppliedOpaque = isSurfaceOpaque;
 
             boolean wantsEarlyWakeUp = blurAmount > 0 && blurAmount < 1;
             if (wantsEarlyWakeUp && !mInEarlyWakeUp) {
@@ -374,6 +395,10 @@ public class BaseDepthController {
             return false;
         }
 
+        if (mWorkspaceBlurRadius == mCurrentBlur) {
+            return true;
+        }
+        mWorkspaceBlurRadius = mCurrentBlur;
         RenderEffect blurEffect = RenderEffect.createBlurEffect(
                 mCurrentBlur, mCurrentBlur, Shader.TileMode.DECAL);
         mLauncher.getDepthBlurTargets().forEach(target -> target.setRenderEffect(blurEffect));
@@ -384,10 +409,22 @@ public class BaseDepthController {
      * Clears {@link RenderEffect} from workspace/hotseat. Public so callers can drop a stuck
      * icon blur without going through SurfaceControl apply.
      */
+    /** LiLaunch: Unschärfe von Startseite/Dock entfernen, auch wenn sie von außen gesetzt war. */
+    public void resetWorkspaceRenderEffects() {
+        mWorkspaceBlurRadius = -1;
+        clearWorkspaceRenderEffects();
+    }
+
     public void clearWorkspaceRenderEffects() {
         if (!Utilities.ATLEAST_S) {
             return;
         }
+        // LiLaunch: Nur aufräumen, wenn etwas gesetzt war – sonst zeichnete jedes Bild einer
+        // Animation ohne Unschärfe die ganze Startseite neu (invalidate)
+        if (mWorkspaceBlurRadius == 0) {
+            return;
+        }
+        mWorkspaceBlurRadius = 0;
         mLauncher.getDepthBlurTargets().forEach(target -> {
             target.setRenderEffect(null);
             target.invalidate();
@@ -471,6 +508,8 @@ public class BaseDepthController {
     protected void setBaseSurface(SurfaceControl baseSurface) {
         if (mBaseSurface != baseSurface || mWaitingOnSurfaceValidity) {
             mBaseSurface = baseSurface;
+            // LiLaunch: neue oder wieder gültige Fläche – Unschärfe in jedem Fall neu senden
+            mAppliedBlur = -1;
             Log.d(TAG, "setSurface:\n\tmWaitingOnSurfaceValidity: " + mWaitingOnSurfaceValidity
                     + "\n\tmBaseSurface: " + mBaseSurface);
             SurfaceControl.Transaction transaction = null;

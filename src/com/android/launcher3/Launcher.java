@@ -2758,6 +2758,13 @@ public class Launcher extends StatefulActivity<LauncherState>
         // No-Op
     }
 
+    /** Removes a stuck blur from the depth blur targets (workspace/hotseat). */
+    public void clearDepthBlurTargets() {
+        if (Utilities.ATLEAST_S) {
+            getDepthBlurTargets().forEach(target -> target.setRenderEffect(null));
+        }
+    }
+
     /**
      * Animates Launcher elements during a transition to the Widgets pages.
      *

@@ -1188,9 +1188,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         // Expressive folder open/close can race with All Apps depth blur and leave icons blurred.
         if (Utilities.ATLEAST_S
                 && launcher.getStateManager().getState().getDepth(launcher) == 0f) {
-            for (View target : launcher.getDepthBlurTargets()) {
-                target.setRenderEffect(null);
-            }
+            launcher.clearDepthBlurTargets();
         }
     }
 
