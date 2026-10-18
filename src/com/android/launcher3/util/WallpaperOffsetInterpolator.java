@@ -74,9 +74,16 @@ public class WallpaperOffsetInterpolator {
     private void wallpaperOffsetForScroll(int scroll, int numScrollableScreens, final int[] out) {
         out[1] = 1;
 
+        // LiLaunch: stillstehender Hintergrund zeigt wie iOS 18 die Bildmitte
+        if (!prefs.getWallpaperScrolling().get()) {
+            out[0] = 1;
+            out[1] = 2;
+            return;
+        }
+
         // To match the default wallpaper behavior in the system, we default to either the left
         // or right edge on initialization
-        if (!prefs.getWallpaperScrolling().get() || mLockedToDefaultPage || numScrollableScreens <= 1) {
+        if (mLockedToDefaultPage || numScrollableScreens <= 1) {
             out[0] = mIsRtl ? 1 : 0;
             return;
         }
