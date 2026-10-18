@@ -38,7 +38,8 @@ public class FolderDotInfo extends DotInfo {
         if (dotToAdd == null) {
             return;
         }
-        mNumNotifications += dotToAdd.getNotificationKeys().size();
+        // LiLaunch: wie iOS 18 die Summe der Zahlen an den Apps, nicht nur die Anzahl der Mitteilungen
+        mNumNotifications += dotToAdd.getNotificationCount();
         mNumNotifications = Utilities.boundToRange(
                 mNumNotifications, MIN_COUNT, DotInfo.MAX_COUNT);
     }

@@ -39,6 +39,7 @@ import app.lawnchair.gestures.GestureController
 import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity
+import app.lawnchair.debug.DebugBadges
 import app.lawnchair.jiggle.JiggleMode
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.PreferenceManager
@@ -165,6 +166,7 @@ class LawnchairLauncher : QuickstepLauncher() {
             defaultOverlay.setEnableFeed(enable)
         }.launchIn(scope = lifecycleScope)
         launcher.stateManager.addStateListener(clearSearchStateListener)
+        debugBadges.register()
 
         preferenceManager2.showStatusBar.get().distinctUntilChanged().onEach {
             with(insetsController) {
@@ -352,6 +354,9 @@ class LawnchairLauncher : QuickstepLauncher() {
     /** LiLaunch: Wackelmodus wie iOS 18 statt Menü beim langen Drücken auf den Hintergrund. */
     val jiggleMode by lazy { JiggleMode(this) }
 
+    /** LiLaunch (nur Debug): Beispielzahlen an Symbolen per adb. */
+    private val debugBadges by lazy { DebugBadges(this) }
+
     override fun getItemOnClickListener(): View.OnClickListener {
         val quickstepListener = super.getItemOnClickListener()
         return View.OnClickListener { v ->
@@ -519,6 +524,7 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onDestroy() {
         super.onDestroy()
+        debugBadges.unregister()
         // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()
     }

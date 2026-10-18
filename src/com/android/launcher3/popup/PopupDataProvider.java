@@ -17,6 +17,7 @@
 package com.android.launcher3.popup;
 
 import android.content.ComponentName;
+import android.os.UserHandle;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
@@ -41,6 +42,7 @@ import com.android.launcher3.views.ActivityContext;
 import java.io.PrintWriter;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -172,6 +174,38 @@ public class PopupDataProvider implements NotificationListener.NotificationsChan
         Integer count = mDeepShortcutMap.get(new ComponentKey(component, info.user));
         return count == null ? 0 : count;
     }
+
+    /**
+     * LiLaunch (nur Debug): Beispielzahl für ein Paket, ohne echte Mitteilungen (siehe
+     * app.lawnchair.debug.DebugBadges). 0 entfernt sie wieder.
+     */
+    public void setDebugDotCount(String packageName, UserHandle user, int count) {
+        PackageUserKey key = new PackageUserKey(packageName, user);
+        if (count > 0) {
+            NotificationKeyData data = new NotificationKeyData(DEBUG_KEY_PREFIX + packageName);
+            data.count = count;
+            DotInfo dotInfo = new DotInfo();
+            dotInfo.addOrUpdateNotificationKey(data);
+            mPackageUserToDotInfos.put(key, dotInfo);
+        } else {
+            mPackageUserToDotInfos.remove(key);
+        }
+        updateNotificationDots(key::equals);
+    }
+
+    /** LiLaunch (nur Debug): alle Beispielzahlen entfernen. */
+    public void clearDebugDotCounts() {
+        HashSet<PackageUserKey> removed = new HashSet<>();
+        mPackageUserToDotInfos.entrySet().removeIf(entry -> {
+            boolean debug = entry.getValue().getNotificationKeys().stream()
+                    .anyMatch(k -> k.notificationKey.startsWith(DEBUG_KEY_PREFIX));
+            if (debug) removed.add(entry.getKey());
+            return debug;
+        });
+        updateNotificationDots(removed::contains);
+    }
+
+    private static final String DEBUG_KEY_PREFIX = "lilaunch-debug|";
 
     public @Nullable DotInfo getDotInfoForItem(@NonNull ItemInfo info) {
         if (!ShortcutUtil.supportsShortcuts(info)) {
