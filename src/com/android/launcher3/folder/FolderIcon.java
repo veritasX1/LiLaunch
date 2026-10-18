@@ -633,7 +633,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
             // If we are animating to the accepting state, animate the dot out.
             mDotParams.scale = Math.max(0, mDotScale - mBackground.getAcceptScaleProgress());
             mDotParams.dotColor = mBackground.getDotColor();
-            mDotRenderer.draw(canvas, mDotParams);
+            // LiLaunch: wie iOS 18 die Summe aus allen Apps im Ordner
+            mDotRenderer.draw(canvas, mDotParams, mDotInfo.getNotificationCount());
         }
     }
 

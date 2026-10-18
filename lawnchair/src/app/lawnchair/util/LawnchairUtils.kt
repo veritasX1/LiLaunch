@@ -199,13 +199,14 @@ fun getCustomFolderColor(context: Context): Int {
 /** Closed-folder preview circle color (includes preview opacity). */
 fun resolveFolderPreviewColor(context: Context): Int {
     val custom = getCustomFolderColor(context)
-    val base = if (custom != 0) {
-        custom
-    } else {
-        ColorTokens.FolderPreviewColor.resolveColor(context)
+    if (custom == 0) {
+        // LiLaunch: wie iOS 18 durchscheinend – der Hintergrund wird nur abgedunkelt (≈ 24 %)
+        return FOLDER_PREVIEW_MATERIAL
     }
-    return ColorUtils.setAlphaComponent(base, getFolderPreviewAlpha(context))
+    return ColorUtils.setAlphaComponent(custom, getFolderPreviewAlpha(context))
 }
+
+private const val FOLDER_PREVIEW_MATERIAL = 0x3D000000
 
 /**
  * Open-folder background fill color.

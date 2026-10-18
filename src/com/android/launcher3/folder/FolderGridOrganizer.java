@@ -42,8 +42,9 @@ public class FolderGridOrganizer {
     private int mCountX;
     private int mCountY;
     private boolean mDisplayingUpperLeftQuadrant = false;
-    private static final int PREVIEW_MAX_ROWS = 2;
-    private static final int PREVIEW_MAX_COLUMNS = 2;
+    // LiLaunch: 3×3-Vorschau wie iOS 18
+    private static final int PREVIEW_MAX_ROWS = 3;
+    private static final int PREVIEW_MAX_COLUMNS = 3;
 
     /**
      * Note: must call {@link #setFolderInfo(FolderInfo)} manually for verifier to work.
