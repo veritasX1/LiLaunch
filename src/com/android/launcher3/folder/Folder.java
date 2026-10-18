@@ -1359,6 +1359,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 }
                 mScrollPauseAlarm.cancelAlarm();
                 completeDragExit();
+            } else if (mIsOpen && success) {
+                // LiLaunch: wie iOS schließt der Ordner, wenn die App außerhalb abgelegt wurde
+                completeDragExit();
             }
         }
 
@@ -1538,6 +1541,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     void replaceFolderWithFinalItem() {
+        // LiLaunch: Wird die letzte App herausgezogen, ist das Fenster noch offen – mit schließen,
+        // sonst bleibt ein leeres Ordnerfenster stehen. Unterdrückt das erneute Auflösen in closeComplete.
+        if (mIsOpen && getItemCount() < MIN_ITEMS_TO_KEEP_FOLDER) {
+            mSuppressFolderDeletion = true;
+            close(false);
+        }
         mDestroyed = mLauncherDelegate.replaceFolderWithFinalItem(this);
     }
 
