@@ -1,7 +1,5 @@
 package com.android.launcher3.folder;
 
-import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
-
 public class ClippedFolderIconLayoutRule {
 
     // LiLaunch: Vorschau wie iOS 18 – festes 3×3-Raster, zeilenweise ab oben links
@@ -11,6 +9,9 @@ public class ClippedFolderIconLayoutRule {
     private static final float PREVIEW_MARGIN = 0.13f;
     private static final float PREVIEW_ITEM_SIZE = 0.22f;
     private static final float PREVIEW_GAP = 0.045f;
+    // Anteil der sichtbaren Cupertino-Form am Bildrechteck eines Symbols, am Gerät gemessen
+    // (31 px statt der 33 px, die ICON_VISIBLE_AREA_FACTOR 0,92 ergäbe)
+    private static final float PREVIEW_VISIBLE_FACTOR = 0.87f;
 
     public static final float MIN_SCALE = 0.44f;
     public static final float MAX_SCALE = 0.51f;
@@ -107,7 +108,7 @@ public class ClippedFolderIconLayoutRule {
 
     /**
      * LiLaunch: Position im 3×3-Raster der Vorschau (links oben des Symbol-Rechtecks). Das
-     * Rechteck ist größer als die sichtbare Symbolform (ICON_VISIBLE_AREA_FACTOR), daher wird
+     * Rechteck ist größer als die sichtbare Symbolform (PREVIEW_VISIBLE_FACTOR), daher wird
      * um den durchsichtigen Rand zurückversetzt.
      */
     private void getGridPosition(int row, int col, float[] result) {
@@ -134,7 +135,7 @@ public class ClippedFolderIconLayoutRule {
      */
     public float scaleForItem(int numItems, int page) {
         // LiLaunch: Mini-Symbole immer gleich groß, egal wie viele im Ordner liegen
-        return PREVIEW_ITEM_SIZE * mAvailableSpace / ICON_VISIBLE_AREA_FACTOR / mIconSize;
+        return PREVIEW_ITEM_SIZE * mAvailableSpace / PREVIEW_VISIBLE_FACTOR / mIconSize;
     }
 
     public float getIconSize() {
