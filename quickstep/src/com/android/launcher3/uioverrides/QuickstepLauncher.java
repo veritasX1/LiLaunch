@@ -1026,6 +1026,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
+    public void setFolderWindowBlurEnabled(boolean enabled) {
+        getDepthController().setFolderWindowBlurEnabled(enabled);
+    }
+
+    @Override
     public void clearDepthBlurTargets() {
         // LiLaunch: über den DepthController, damit er weiß, dass nichts mehr gesetzt ist
         getDepthController().resetWorkspaceRenderEffects();

@@ -20,6 +20,7 @@ import static android.os.Trace.TRACE_TAG_APP;
 import static com.android.launcher3.Flags.enableOverviewBackgroundWallpaperBlur;
 import static com.android.launcher3.Flags.enableScalingRevealHomeAnimation;
 
+import android.animation.ValueAnimator;
 import android.app.WallpaperManager;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
@@ -140,6 +141,10 @@ public class BaseDepthController {
     // bei Änderung gearbeitet wird (-1 = noch nichts gesendet, 0 = keine Unschärfe gesetzt)
     private float mLastZoomDepth = -1f;
     private int mWorkspaceBlurRadius = -1;
+    // LiLaunch: Anteil der Fenster-Unschärfe beim geöffneten Ordner (0 während der Animationen)
+    private float mFolderWindowBlurProgress = 0f;
+    private ValueAnimator mFolderWindowBlurAnimator;
+    private static final long FOLDER_WINDOW_BLUR_FADE_MS = 200;
     private SurfaceControl mAppliedBlurSurface;
     private int mAppliedBlur = -1;
     private boolean mAppliedOpaque;
@@ -296,8 +301,15 @@ public class BaseDepthController {
                     + previousBlur + " delta: " + delta + " surface: " + blurSurface);
             return;
         }
-        int windowBlur = folderDriven && sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY
-                ? 0 : mCurrentBlur;
+        int windowBlur = mCurrentBlur;
+        if (folderDriven) {
+            // LiLaunch: Die Fenster-Unschärfe kostet pro Bild viel Zeit (Michelle 18.10., 0.2.12
+            // Modus 2). Sie kommt daher erst, wenn der Ordner ruhig offen steht, und blendet in
+            // Stufen ein, während der Launcher nichts zeichnet.
+            int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
+            windowBlur = sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY ? 0
+                    : Math.round(mCurrentBlur * mFolderWindowBlurProgress / step) * step;
+        }
         // LiLaunch: nichts senden, wenn Unschärfe und Deckkraft schon so auf dieser Fläche liegen
         // (z. B. 0 während einer Ordner-Animation ohne System-Unschärfe)
         if (blurSurface == mAppliedBlurSurface && windowBlur == mAppliedBlur
@@ -432,6 +444,30 @@ public class BaseDepthController {
      * Clears {@link RenderEffect} from workspace/hotseat. Public so callers can drop a stuck
      * icon blur without going through SurfaceControl apply.
      */
+    /**
+     * LiLaunch: Fenster-Unschärfe für den geöffneten Ordner ein- (nach der Öffnen-Animation, kurz
+     * eingeblendet) oder sofort ausschalten (vor der Schließen-Animation).
+     */
+    public void setFolderWindowBlurEnabled(boolean enabled) {
+        if (mFolderWindowBlurAnimator != null) {
+            mFolderWindowBlurAnimator.cancel();
+            mFolderWindowBlurAnimator = null;
+        }
+        if (!enabled) {
+            mFolderWindowBlurProgress = 0f;
+            applyDepthAndBlur(null, /* applyImmediately */ false, /* skipSimilarBlur */ false);
+            return;
+        }
+        ValueAnimator animator = ValueAnimator.ofFloat(mFolderWindowBlurProgress, 1f);
+        animator.setDuration(FOLDER_WINDOW_BLUR_FADE_MS);
+        animator.addUpdateListener(a -> {
+            mFolderWindowBlurProgress = (float) a.getAnimatedValue();
+            applyDepthAndBlur(null, /* applyImmediately */ false, /* skipSimilarBlur */ false);
+        });
+        mFolderWindowBlurAnimator = animator;
+        animator.start();
+    }
+
     /** LiLaunch: true, wenn gerade der geöffnete Ordner die Tiefe bestimmt (nicht Alle Apps o. Ä.). */
     private boolean isFolderDriven() {
         float folder = folderDepth.getValue();

@@ -1183,6 +1183,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         SCALE_PROPERTY.set(launcher.getWorkspace(), 1f);
         SCALE_PROPERTY.set(launcher.getHotseat(), 1f);
+        launcher.setFolderWindowBlurEnabled(false);
         launcher.setFolderBlurProgress(0f);
         // Clear any stuck workspace/hotseat RenderEffect if we are not in a depth-blur state.
         // Expressive folder open/close can race with All Apps depth blur and leave icons blurred.

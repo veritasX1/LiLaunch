@@ -2758,6 +2758,13 @@ public class Launcher extends StatefulActivity<LauncherState>
         // No-Op
     }
 
+    /**
+     * LiLaunch: Unschärfe des Hintergrundbilds hinter dem Ordner – erst wenn er offen steht.
+     */
+    public void setFolderWindowBlurEnabled(boolean enabled) {
+        // No-Op
+    }
+
     /** Removes a stuck blur from the depth blur targets (workspace/hotseat). */
     public void clearDepthBlurTargets() {
         if (Utilities.ATLEAST_S) {

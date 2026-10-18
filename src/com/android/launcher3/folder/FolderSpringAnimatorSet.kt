@@ -400,6 +400,24 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 view = scrimView,
             )
             animatorSet.addListener(FolderScrimAnimationListener(scrimView, isOpening, launcher))
+            // LiLaunch: Fenster-Unschärfe des Hintergrundbilds nur, solange der Ordner ruhig offen ist
+            animatorSet.addListener(
+                object : AnimatorListenerAdapter() {
+                    private var cancelled = false
+
+                    override fun onAnimationStart(animation: Animator) {
+                        if (!isOpening) launcher.setFolderWindowBlurEnabled(false)
+                    }
+
+                    override fun onAnimationCancel(animation: Animator) {
+                        cancelled = true
+                    }
+
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (isOpening && !cancelled) launcher.setFolderWindowBlurEnabled(true)
+                    }
+                }
+            )
         }
 
         /**
