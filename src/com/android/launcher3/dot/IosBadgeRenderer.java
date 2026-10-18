@@ -33,7 +33,7 @@ import com.android.launcher3.icons.DotRenderer;
 
 /**
  * LiLaunch: Kennzeichen wie iOS 18 – roter Kreis mit weißer Zahl, ab zwei Ziffern eine Kapsel,
- * die volle Zahl (bis 999, siehe {@link DotInfo#MAX_COUNT}). Ohne Zahl zeichnet die
+ * die volle Zahl (bis 9999, siehe {@link DotInfo#MAX_COUNT}). Ohne Zahl zeichnet die
  * Oberklasse wie gewohnt einen Punkt.
  */
 public class IosBadgeRenderer extends DotRenderer {

@@ -28,7 +28,8 @@ import java.util.List;
  */
 public class DotInfo {
 
-    public static final int MAX_COUNT = 999;
+    // LiLaunch: iOS 18 zeigt auch vierstellige Zahlen
+    public static final int MAX_COUNT = 9999;
 
     /**
      * The keys of the notifications that this dot represents.
