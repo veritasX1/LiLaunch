@@ -106,7 +106,8 @@
     <dimen name="key_text_shadow_dy">0.5dp</dimen>
     <dimen name="key_text_shadow_radius">0.5dp</dimen>
     <dimen name="page_indicator_dot_margin">3dp</dimen>
-    <dimen name="page_indicator_dot_size">6dp</dimen>
+    <!-- LiLaunch: Seitenpunkte wie iOS 18 -->
+    <dimen name="page_indicator_dot_size">7dp</dimen>
     <dimen name="page_indicator_padding_start">2dp</dimen>
     <dimen name="page_indicator_padding_top_bottom">10dp</dimen>
     <dimen name="page_indicator_width">16dp</dimen>

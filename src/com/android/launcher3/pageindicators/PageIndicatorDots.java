@@ -16,7 +16,6 @@
 
 package com.android.launcher3.pageindicators;
 
-import static com.android.launcher3.Flags.enableLauncherVisualRefresh;
 import static com.android.launcher3.config.FeatureFlags.FOLDABLE_SINGLE_PAGE;
 
 import android.animation.Animator;
@@ -46,7 +45,6 @@ import android.view.animation.OvershootInterpolator;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
@@ -64,6 +62,12 @@ import app.lawnchair.theme.color.tokens.ColorTokens;
  * WorkspacePageIndicator. A lot of the functionality in this class is only used by one UI purpose.
  */
 public class PageIndicatorDots extends View implements Insettable, PageIndicator {
+
+    /** LiLaunch: immer runde Punkte wie iOS 18 statt der neuen Kapsel-Form von Launcher3. */
+    private static boolean enableLauncherVisualRefresh() {
+        return false;
+    }
+
     private static final float SHIFT_PER_ANIMATION = 0.5f;
     private static final float SHIFT_THRESHOLD = (enableLauncherVisualRefresh() ? 0.5f : 0.2f);
     private static final long ANIMATION_DURATION = (enableLauncherVisualRefresh() ? 200 : 150);
@@ -79,7 +83,8 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     private static final int WIDTH_MULTIPLIER = 3;
 
     private static final int PAGE_INDICATOR_ALPHA = 255;
-    private static final int DOT_ALPHA = 128;
+    // LiLaunch: inaktive Punkte gedämpfter wie iOS 18
+    private static final int DOT_ALPHA = 96;
     private static final float DOT_ALPHA_FRACTION = 0.5f;
     private static final int DOT_GAP_FACTOR = 4;
     private static final int VISIBLE_ALPHA = 255;
@@ -430,7 +435,7 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             mLastPosition = mActivePage;
             mActivePage = activePage;
 
-            if (Flags.enableLauncherVisualRefresh()) {
+            if (enableLauncherVisualRefresh()) {
                 // If the animation is a local snap, then immediately perform it. Otherwise, delay
                 // snap animation until current scroll is within 1 page of the target page.
                 if (Math.abs(mActivePage - mCurrentPosition) <= 1) {

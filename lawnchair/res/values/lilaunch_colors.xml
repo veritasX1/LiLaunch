@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiLaunch: Farben nach ~/Team/LI-GESTALTUNG.md („Material“ wie das Pop-up-Menü) -->
+<resources>
+    <color name="lilaunch_dock_material">#EDEDF0</color>
+</resources>
