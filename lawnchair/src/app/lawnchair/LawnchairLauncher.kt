@@ -346,6 +346,13 @@ class LawnchairLauncher : QuickstepLauncher() {
     /** LiLaunch: Wackelmodus wie iOS 18 statt Menü beim langen Drücken auf den Hintergrund. */
     val jiggleMode by lazy { JiggleMode(this) }
 
+    override fun getItemOnClickListener(): View.OnClickListener {
+        val quickstepListener = super.getItemOnClickListener()
+        return View.OnClickListener { v ->
+            if (!jiggleMode.onItemClick(v)) quickstepListener.onClick(v)
+        }
+    }
+
     override fun showDefaultOptions(x: Float, y: Float) {
         if (isInState(LauncherState.NORMAL)) {
             jiggleMode.enter()

@@ -12,4 +12,9 @@
     <string name="lilaunch_jiggle_add_widget">Widget hinzufügen</string>
     <string name="lilaunch_jiggle_customize">Anpassen</string>
     <string name="lilaunch_jiggle_edit_pages">Seiten bearbeiten</string>
+    <string name="lilaunch_remove_title">„%1$s“ entfernen?</string>
+    <string name="lilaunch_remove_message">Beim Entfernen vom Home-Bildschirm bleibt die App in der App-Übersicht.</string>
+    <string name="lilaunch_remove_message_home_only">Die App bleibt in der App-Übersicht.</string>
+    <string name="lilaunch_remove_delete_app">App löschen</string>
+    <string name="lilaunch_remove_from_home">Vom Home-Bildschirm entfernen</string>
 </resources>

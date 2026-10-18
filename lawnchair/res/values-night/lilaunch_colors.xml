@@ -2,4 +2,5 @@
 <resources>
     <color name="lilaunch_dock_material">#252527</color>
     <color name="lilaunch_jiggle_text">#FFFFFF</color>
+    <color name="lilaunch_jiggle_badge">#48484A</color>
 </resources>

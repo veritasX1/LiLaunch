@@ -18,7 +18,9 @@
 package app.lawnchair.jiggle
 
 import android.animation.ValueAnimator
+import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -32,24 +34,31 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.ui.popup.LawnchairShortcut
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.BubbleTextView
 import com.android.launcher3.CellLayout
 import com.android.launcher3.LauncherState
 import com.android.launcher3.LauncherState.EDIT_MODE
 import com.android.launcher3.R
+import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.views.OptionsPopupView
 import com.android.launcher3.views.OptionsPopupView.OptionItem
+import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.sin
 
 /**
  * LiLaunch: Wackelmodus wie iOS 18. Langes Drücken auf den Hintergrund lässt Symbole und Widgets
  * wackeln, oben stehen „Bearbeiten“ (Widget hinzufügen, Anpassen, Seiten bearbeiten) und „Fertig“.
+ * Apps und Ordner tragen ein „–“; Tippen auf eine App fragt wie iOS, ob sie vom Home-Bildschirm
+ * entfernt oder gelöscht werden soll.
  * Kein eigener LauncherState: der Startbildschirm bleibt in NORMAL, Ziehen funktioniert wie sonst.
  */
 class JiggleMode(private val launcher: LawnchairLauncher) {
@@ -59,6 +68,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
 
     private var animator: ValueAnimator? = null
     private var bar: View? = null
+    private val badges = WeakHashMap<View, MinusBadgeDrawable>()
+    private val tempRect = Rect()
 
     private val stateListener = object : StateManager.StateListener<LauncherState> {
         override fun onStateTransitionStart(toState: LauncherState) {
@@ -79,7 +90,19 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
         )
         showBar()
+        updateBadges()
         startWiggle()
+    }
+
+    /**
+     * Klick auf ein Symbol im Wackelmodus. Liefert true, wenn er hier behandelt wurde; Ordner öffnen
+     * sich weiter wie gewohnt.
+     */
+    fun onItemClick(view: View): Boolean {
+        if (!isActive || view is FolderIcon) return false
+        val info = view.tag as? WorkspaceItemInfo ?: return false
+        confirmRemove(view, info)
+        return true
     }
 
     fun exit() {
@@ -88,6 +111,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         animator?.cancel()
         animator = null
         forEachItemView { it.rotation = 0f }
+        for ((view, badge) in badges) view.overlay.remove(badge)
+        badges.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
         bar = null
     }
@@ -100,6 +125,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
             addUpdateListener { anim ->
+                // Neu sichtbare Seiten (Blättern) bekommen ihre Abzeichen beim nächsten Bild.
+                updateBadges()
                 val t = anim.animatedFraction
                 forEachItemView { view ->
                     // Jedes Symbol mit eigener Phase und Richtung, damit es nicht im Gleichtakt wackelt.
@@ -123,11 +150,55 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         }
     }
 
+    private fun updateBadges() {
+        forEachItemView { view ->
+            if (view !in badges && (view is BubbleTextView || view is FolderIcon)) addBadge(view)
+        }
+    }
+
+    private fun addBadge(view: View) {
+        when (view) {
+            is BubbleTextView -> view.getIconBounds(tempRect)
+            is FolderIcon -> view.getPreviewBounds(tempRect)
+            else -> return
+        }
+        val size = dp(BADGE_SIZE_DP).toInt()
+        // Mitte des Abzeichens leicht innerhalb der Symbolecke, damit es nicht abgeschnitten wird.
+        val inset = dp(BADGE_INSET_DP).toInt()
+        val left = tempRect.left + inset - size / 2
+        val top = tempRect.top + inset - size / 2
+        val badge = MinusBadgeDrawable(
+            launcher.getColor(R.color.lilaunch_jiggle_badge),
+            launcher.getColor(R.color.lilaunch_jiggle_text),
+            dp(BADGE_MINUS_DP),
+        )
+        badge.setBounds(left.coerceAtLeast(0), top.coerceAtLeast(0), left.coerceAtLeast(0) + size, top.coerceAtLeast(0) + size)
+        view.overlay.add(badge)
+        badges[view] = badge
+    }
+
+    private fun confirmRemove(view: View, info: WorkspaceItemInfo) {
+        val uninstall = LawnchairShortcut.UNINSTALL.getShortcut(launcher, info, view)
+        val builder = AlertDialog.Builder(launcher)
+            .setTitle(launcher.getString(R.string.lilaunch_remove_title, info.title))
+            .setMessage(
+                if (uninstall != null) R.string.lilaunch_remove_message else R.string.lilaunch_remove_message_home_only,
+            )
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.lilaunch_remove_from_home) { _, _ ->
+                launcher.removeItem(view, info, true, "LiLaunch: im Wackelmodus vom Home-Bildschirm entfernt")
+                badges.remove(view)?.let { view.overlay.remove(it) }
+            }
+        if (uninstall != null) {
+            builder.setPositiveButton(R.string.lilaunch_remove_delete_app) { _, _ -> uninstall.onClick(view) }
+        }
+        builder.show()
+    }
+
     private fun dp(value: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, launcher.resources.displayMetrics)
 
     private fun showBar() {
-
         val container = FrameLayout(launcher)
         val edit = pillButton(R.string.lilaunch_jiggle_edit) { showEditMenu(it) }
         val done = pillButton(R.string.lilaunch_jiggle_done) { exit() }
@@ -203,5 +274,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val BAR_SIDE_MARGIN_DP = 16f
         private const val MIN_TOUCH_DP = 34f
         private const val PILL_ALPHA = 220
+        private const val BADGE_SIZE_DP = 22f
+        private const val BADGE_INSET_DP = 4f
+        private const val BADGE_MINUS_DP = 2.2f
     }
 }
