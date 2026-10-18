@@ -26,6 +26,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.FloatProperty
 import android.util.Property
 import android.view.View
+import android.view.WindowManager
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_PIXELS
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
@@ -34,6 +35,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAnimUtils
 import com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY
 import com.android.launcher3.LauncherState
+import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.isDarkTheme
 import com.android.launcher3.anim.SpringAnimationBuilder
 import com.android.launcher3.apppairs.AppPairIcon
@@ -336,8 +338,14 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             val scrimView = launcher.scrimView
             val workspace = launcher.workspace
             val hotseat = launcher.hotseat
-            // LiLaunch: wie iOS 18 deutlich abgedunkelt; die Unschärfe kommt über folderBlur
-            val finalScrimAlpha = if (isDarkTheme(context)) 0.4f else 0.25f
+            // LiLaunch: wie iOS 18 deutlich abgedunkelt; die Unschärfe kommt über folderBlur.
+            // Ohne System-Unschärfe stärker, damit der Ordner sich trotzdem abhebt.
+            val blurOn = Utilities.ATLEAST_S &&
+                context.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+            val finalScrimAlpha = when {
+                blurOn -> if (isDarkTheme(context)) 0.4f else 0.25f
+                else -> if (isDarkTheme(context)) 0.6f else 0.45f
+            }
             scrimView.setBackgroundColor(Color.BLACK)
             playSpringAnimation(
                 context = context,
