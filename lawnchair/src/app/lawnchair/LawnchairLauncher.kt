@@ -39,6 +39,7 @@ import app.lawnchair.gestures.GestureController
 import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity
+import app.lawnchair.jiggle.JiggleMode
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
@@ -241,6 +242,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun onNewIntent(intent: Intent?) {
+        jiggleMode.exit()
         if (intent != null && intent.action == LawnchairShortcutActivity.START_ACTION) {
             val handlerString = intent.getStringExtra(LawnchairShortcutActivity.EXTRA_HANDLER)
             val config = handlerString?.let { GestureHandlerConfig.fromString(it) }
@@ -284,6 +286,10 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun onStateBack() {
+        if (jiggleMode.isActive) {
+            jiggleMode.exit()
+            return
+        }
         val searchInput = mAppsView?.searchUiManager?.editText
         val isSearching = mAppsView?.isSearching == true || searchInput?.hasFocus() == true
         if (isSearching) {
@@ -337,7 +343,14 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
     }
 
+    /** LiLaunch: Wackelmodus wie iOS 18 statt Menü beim langen Drücken auf den Hintergrund. */
+    val jiggleMode by lazy { JiggleMode(this) }
+
     override fun showDefaultOptions(x: Float, y: Float) {
+        if (isInState(LauncherState.NORMAL)) {
+            jiggleMode.enter()
+            return
+        }
         val showWallpaperCarousel = "+carousel" in preferenceManager2.launcherPopupOrder.firstCached()
 
         if (showWallpaperCarousel) {
@@ -453,6 +466,12 @@ class LawnchairLauncher : QuickstepLauncher() {
         options.launchDisplayId = if (v.display != null) v.display.displayId else Display.DEFAULT_DISPLAY
         val callback = RunnableList()
         return ActivityOptionsWrapper(options, callback)
+    }
+
+    override fun onPause() {
+        // LiLaunch: wie iOS endet der Wackelmodus, sobald man den Startbildschirm verlässt
+        jiggleMode.exit()
+        super.onPause()
     }
 
     override fun onResume() {

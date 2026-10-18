@@ -55,6 +55,7 @@ import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.TouchUtil;
 
 import app.lawnchair.LawnchairLauncher;
+import app.lawnchair.jiggle.JiggleMode;
 
 /**
  * Helper class to handle touch on empty space in workspace and show options popup on long press
@@ -255,6 +256,19 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
                 cancelLongPress();
             }
         }
+    }
+
+    @Override
+    public boolean onSingleTapConfirmed(MotionEvent event) {
+        // LiLaunch: Tippen auf den Hintergrund beendet den Wackelmodus wie iOS 18
+        if (mLauncher instanceof LawnchairLauncher) {
+            JiggleMode jiggleMode = ((LawnchairLauncher) mLauncher).getJiggleMode();
+            if (jiggleMode.isActive()) {
+                jiggleMode.exit();
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

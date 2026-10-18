@@ -8,4 +8,9 @@
     <string name="lilaunch_file_search_folder_remove_hint">Tap to remove</string>
     <string name="lilaunch_file_search_folder_remove_confirm">Remove “%1$s”? LiLaunch gives the access back to Android and no longer searches this folder.</string>
     <string name="lilaunch_debug_build_warning">You are using a test build of LiLaunch. It may contain bugs and unfinished features.</string>
+    <string name="lilaunch_jiggle_edit">Edit</string>
+    <string name="lilaunch_jiggle_done">Done</string>
+    <string name="lilaunch_jiggle_add_widget">Add Widget</string>
+    <string name="lilaunch_jiggle_customize">Customize</string>
+    <string name="lilaunch_jiggle_edit_pages">Edit Pages</string>
 </resources>

@@ -2,4 +2,5 @@
 <!-- LiLaunch: Farben nach ~/Team/LI-GESTALTUNG.md („Material“ wie das Pop-up-Menü) -->
 <resources>
     <color name="lilaunch_dock_material">#EDEDF0</color>
+    <color name="lilaunch_jiggle_text">#000000</color>
 </resources>
