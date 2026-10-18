@@ -65,6 +65,7 @@ import com.android.launcher3.deviceprofile.HotseatProfile;
 import com.android.launcher3.deviceprofile.OverviewProfile;
 import com.android.launcher3.deviceprofile.TaskbarProfile;
 import com.android.launcher3.graphics.ThemeManager;
+import com.android.launcher3.dot.IosBadgeRenderer;
 import com.android.launcher3.icons.DotRenderer;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.responsive.CalculatedCellSpec;
@@ -811,7 +812,16 @@ public class DeviceProfile {
         @NonNull ThemeManager themeManager, int size, @NonNull SparseArray<DotRenderer> cache, boolean showNotificationCount, Typeface typeface, int dotColor, int countColor) {
         DotRenderer renderer = cache.get(size);
 
-        if (renderer == null) {
+        if (renderer == null && showNotificationCount) {
+            // LiLaunch: Kennzeichen mit Zahl wie iOS 18 (roter Kreis bzw. Kapsel, weiße Zahl)
+            renderer = new IosBadgeRenderer(
+                size,
+                themeManager.getIconShape().getPath(DEFAULT_DOT_SIZE),
+                DEFAULT_DOT_SIZE,
+                dotColor,
+                countColor);
+            cache.put(size, renderer);
+        } else if (renderer == null) {
             renderer = new DotRenderer(
                 size,
                 themeManager.getIconShape().getPath(DEFAULT_DOT_SIZE),
