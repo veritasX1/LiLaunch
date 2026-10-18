@@ -65,8 +65,6 @@ import app.lawnchair.hotseat.DisabledHotseat;
 import app.lawnchair.hotseat.HotseatMode;
 import app.lawnchair.hotseat.HotseatPagedView;
 import app.lawnchair.hotseat.LawnchairHotseat;
-import app.lawnchair.icons.shape.CornerShapeCompat;
-import app.lawnchair.icons.shape.IconShape;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
@@ -131,6 +129,8 @@ public class Hotseat extends FrameLayout implements Insettable {
     public static final float FLOATING_DOCK_DEFAULT_CORNER_DP = 44f;
     /** iOS 18: Die Cupertino-Ecke reicht über ≈ 47 % der Dock-Höhe – fast eine Kapsel. */
     private static final float FLOATING_DOCK_CORNER_HEIGHT_FACTOR = 0.47f;
+    /** Abstand der Kurven-Kontrollpunkte von der Ecke, Anteil der Eckenlänge (Kreisbogen ≈ 0,45). */
+    private static final float FLOATING_DOCK_CORNER_CONTROL = 0.36f;
     private @Nullable GradientDrawable mFloatingDockBackground;
     private float mFloatingDockCornerRadius;
     private boolean mFloatingDockCornerFollowsHeight;
@@ -710,17 +710,32 @@ public class Hotseat extends FrameLayout implements Insettable {
         super.dispatchDraw(canvas);
     }
 
-    /** LiLaunch: Dock-Fläche mit iOS-Ecken (Cupertino-Kurve mit weichem Übergang statt Kreisbogen). */
+    /**
+     * LiLaunch: Dock-Fläche mit iOS-Ecken. Je Ecke eine kubische Kurve über die volle Eckenlänge;
+     * die Kontrollpunkte liegen näher an der Ecke als beim Kreisbogen (0,45), dadurch läuft die Kante
+     * weich in die Gerade aus wie Apples „continuous corner“. Lawnchairs Cupertino-Ecke nutzt nur
+     * etwa die Hälfte der übergebenen Größe (am Gerät gemessen) und taugt dafür nicht.
+     */
     private void drawFloatingDock(Canvas canvas) {
         Rect b = mFloatingDockBounds;
         float corner = mFloatingDockCornerFollowsHeight
                 ? b.height() * FLOATING_DOCK_CORNER_HEIGHT_FACTOR
                 : mFloatingDockCornerRadius;
         corner = Math.min(corner, Math.min(b.width(), b.height()) / 2f);
-        mFloatingDockPath.reset();
-        CornerShapeCompat.INSTANCE.addToPath(IconShape.Cupertino.INSTANCE, mFloatingDockPath,
-                b.left, b.top, b.right, b.bottom, corner);
-        mFloatingDockPath.close();
+        float c = corner * FLOATING_DOCK_CORNER_CONTROL;
+        float l = b.left, t = b.top, ri = b.right, bo = b.bottom;
+        Path p = mFloatingDockPath;
+        p.reset();
+        p.moveTo(l + corner, t);
+        p.lineTo(ri - corner, t);
+        p.cubicTo(ri - c, t, ri, t + c, ri, t + corner);
+        p.lineTo(ri, bo - corner);
+        p.cubicTo(ri, bo - c, ri - c, bo, ri - corner, bo);
+        p.lineTo(l + corner, bo);
+        p.cubicTo(l + c, bo, l, bo - c, l, bo - corner);
+        p.lineTo(l, t + corner);
+        p.cubicTo(l, t + c, l + c, t, l + corner, t);
+        p.close();
         int color = mFloatingDockBackground.getColor() != null
                 ? mFloatingDockBackground.getColor().getDefaultColor() : Color.TRANSPARENT;
         mFloatingDockPaint.setColor(color);
