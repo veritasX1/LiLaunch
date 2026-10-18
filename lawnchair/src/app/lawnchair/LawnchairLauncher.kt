@@ -40,6 +40,7 @@ import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity
 import app.lawnchair.debug.DebugBadges
+import app.lawnchair.debug.DebugFolder
 import app.lawnchair.jiggle.JiggleMode
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.PreferenceManager
@@ -167,6 +168,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         }.launchIn(scope = lifecycleScope)
         launcher.stateManager.addStateListener(clearSearchStateListener)
         debugBadges.register()
+        debugFolder.register()
 
         preferenceManager2.showStatusBar.get().distinctUntilChanged().onEach {
             with(insetsController) {
@@ -357,6 +359,9 @@ class LawnchairLauncher : QuickstepLauncher() {
     /** LiLaunch (nur Debug): Beispielzahlen an Symbolen per adb. */
     private val debugBadges by lazy { DebugBadges(this) }
 
+    /** LiLaunch (nur Debug): Teile der Ordner-Unschärfe per adb abschalten (Messung). */
+    private val debugFolder by lazy { DebugFolder(this) }
+
     override fun getItemOnClickListener(): View.OnClickListener {
         val quickstepListener = super.getItemOnClickListener()
         return View.OnClickListener { v ->
@@ -525,6 +530,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onDestroy() {
         super.onDestroy()
         debugBadges.unregister()
+        debugFolder.unregister()
         // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()
     }

@@ -193,6 +193,7 @@ import com.android.quickstep.fallback.window.RecentsWindowFlags;
 import com.android.quickstep.fallback.window.RecentsWindowManager;
 import com.android.quickstep.util.ActiveGestureProtoLogProxy;
 import com.android.quickstep.util.AsyncClockEventDelegate;
+import com.android.quickstep.util.BaseDepthController;
 import com.android.quickstep.util.LauncherUnfoldAnimationController;
 import com.android.quickstep.util.QuickstepOnboardingPrefs;
 import com.android.quickstep.util.SplitSelectStateController;
@@ -1032,6 +1033,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public void setFolderBlurProgress(float progress) {
+        if (BaseDepthController.sDebugFolderBlurMode == BaseDepthController.FOLDER_BLUR_OFF) {
+            progress = 0f;
+        }
         getDepthController().folderDepth.setValue(Utilities.boundToRange(progress, 0f, 1f));
     }
 

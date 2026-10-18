@@ -1,0 +1,72 @@
+/*
+ * Copyright 2026, LiSoftware
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package app.lawnchair.debug
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.util.Log
+import androidx.core.content.ContextCompat
+import com.android.launcher3.BuildConfig
+import com.android.launcher3.Launcher
+import com.android.quickstep.util.BaseDepthController
+
+/**
+ * LiLaunch (nur Debug-Build): Teile der Ordner-Unschärfe einzeln abschalten, damit sich in
+ * derselben APK messen lässt, welcher Teil Zeit kostet.
+ *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ei mode <0–3>
+ *
+ * 0 normal, 1 ohne Unschärfe (Lawnchairs Feder-Animation pur), 2 nur Fenster-Unschärfe des
+ * Hintergrundbilds, 3 nur Unschärfe von Startseite und Dock. Gilt bis zum nächsten Start.
+ */
+class DebugFolder(private val launcher: Launcher) {
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val mode = intent.getIntExtra(EXTRA_MODE, BaseDepthController.FOLDER_BLUR_NORMAL)
+                .coerceIn(BaseDepthController.FOLDER_BLUR_NORMAL, BaseDepthController.FOLDER_BLUR_WORKSPACE_ONLY)
+            BaseDepthController.sDebugFolderBlurMode = mode
+            Log.d(TAG, "Ordner-Unschärfe Modus $mode")
+        }
+    }
+
+    private var registered = false
+
+    fun register() {
+        if (!BuildConfig.DEBUG || registered) return
+        // Exportiert, damit adb (Shell) senden kann – gibt es nur im Debug-Build
+        ContextCompat.registerReceiver(
+            launcher, receiver, IntentFilter(ACTION), ContextCompat.RECEIVER_EXPORTED,
+        )
+        registered = true
+    }
+
+    fun unregister() {
+        if (!registered) return
+        launcher.unregisterReceiver(receiver)
+        registered = false
+    }
+
+    private companion object {
+        const val TAG = "LiLaunchDebugFolder"
+        const val ACTION = "io.github.veritasx1.lilaunch.DEBUG_FOLDER"
+        const val EXTRA_MODE = "mode"
+    }
+}

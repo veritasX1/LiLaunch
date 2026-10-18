@@ -75,6 +75,18 @@ public class BaseDepthController {
     private static final int DEPTH_INDEX_FOLDER = 2;
     private static final int DEPTH_INDEX_COUNT = 3;
 
+    /**
+     * LiLaunch (nur Debug, siehe app.lawnchair.debug.DebugFolder): Teile der Ordner-Unschärfe
+     * einzeln abschalten, um Leistung zu messen.
+     */
+    public static final int FOLDER_BLUR_NORMAL = 0;
+    public static final int FOLDER_BLUR_OFF = 1;
+    public static final int FOLDER_BLUR_WINDOW_ONLY = 2;
+    public static final int FOLDER_BLUR_WORKSPACE_ONLY = 3;
+    public static int sDebugFolderBlurMode = FOLDER_BLUR_NORMAL;
+    // Der Ordner ändert den Radius in so vielen Stufen statt bei jedem Bild
+    private static final int FOLDER_BLUR_STEPS = 6;
+
     // b/291401432
     private static final String TAG = "BaseDepthController";
 
@@ -243,6 +255,11 @@ public class BaseDepthController {
         int newBlur = BlurUtils.supportsBlursOnWindows() && mCrossWindowBlursEnabled
                 && !hasOpaqueBg && !mPauseBlurs
                 ? (int) (blurAmount * mMaxBlurRadius) : 0;
+        boolean folderDriven = isFolderDriven();
+        if (folderDriven) {
+            int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
+            newBlur = Math.min(mMaxBlurRadius, Math.round(newBlur / (float) step) * step);
+        }
         int delta = Math.abs(newBlur - previousBlur);
         boolean skipUpdate = skipSimilarBlur && delta < Utilities.dpToPx(1) && newBlur != 0
                 && previousBlur != 0 && blurAmount != 1f;
@@ -279,9 +296,11 @@ public class BaseDepthController {
                     + previousBlur + " delta: " + delta + " surface: " + blurSurface);
             return;
         }
+        int windowBlur = folderDriven && sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY
+                ? 0 : mCurrentBlur;
         // LiLaunch: nichts senden, wenn Unschärfe und Deckkraft schon so auf dieser Fläche liegen
         // (z. B. 0 während einer Ordner-Animation ohne System-Unschärfe)
-        if (blurSurface == mAppliedBlurSurface && mCurrentBlur == mAppliedBlur
+        if (blurSurface == mAppliedBlurSurface && windowBlur == mAppliedBlur
                 && isSurfaceOpaque == mAppliedOpaque && !mInEarlyWakeUp) {
             return;
         }
@@ -296,10 +315,10 @@ public class BaseDepthController {
             if (blurSurface == null || !blurSurface.isValid()) {
                 return;
             }
-            finalTransaction.setBackgroundBlurRadius(blurSurface, mCurrentBlur)
+            finalTransaction.setBackgroundBlurRadius(blurSurface, windowBlur)
                     .setOpaque(blurSurface, isSurfaceOpaque);
             mAppliedBlurSurface = blurSurface;
-            mAppliedBlur = mCurrentBlur;
+            mAppliedBlur = windowBlur;
             mAppliedOpaque = isSurfaceOpaque;
 
             boolean wantsEarlyWakeUp = blurAmount > 0 && blurAmount < 1;
@@ -380,6 +399,10 @@ public class BaseDepthController {
 
         // LiLaunch: Ein geöffneter Ordner macht Startseite und Dock unscharf, auch auf NORMAL.
         boolean folderBlur = folderDepth.getValue() > 0f;
+        if (folderBlur && isFolderDriven() && sDebugFolderBlurMode == FOLDER_BLUR_WINDOW_ONLY) {
+            clearWorkspaceRenderEffects();
+            return false;
+        }
         if (!folderBlur
                 && settledState == LauncherState.NORMAL && !stateManager.isInTransition()) {
             clearWorkspaceRenderEffects();
@@ -409,6 +432,12 @@ public class BaseDepthController {
      * Clears {@link RenderEffect} from workspace/hotseat. Public so callers can drop a stuck
      * icon blur without going through SurfaceControl apply.
      */
+    /** LiLaunch: true, wenn gerade der geöffnete Ordner die Tiefe bestimmt (nicht Alle Apps o. Ä.). */
+    private boolean isFolderDriven() {
+        float folder = folderDepth.getValue();
+        return folder > 0f && folder >= Math.max(stateDepth.getValue(), widgetDepth.getValue());
+    }
+
     /** LiLaunch: Unschärfe von Startseite/Dock entfernen, auch wenn sie von außen gesetzt war. */
     public void resetWorkspaceRenderEffects() {
         mWorkspaceBlurRadius = -1;
