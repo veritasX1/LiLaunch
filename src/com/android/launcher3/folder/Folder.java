@@ -152,6 +152,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         View.OnLongClickListener, DropTarget, TextView.OnEditorActionListener,
         View.OnFocusChangeListener, DragListener, ExtendedEditText.OnBackKeyListener,
         LauncherBindableItemsContainer {
+
+    /** LiLaunch: wie iOS 18 bleibt ein Ordner mit einer App bestehen und verschwindet erst leer. */
+    static final int MIN_ITEMS_TO_KEEP_FOLDER = 1;
+
     private static final String TAG = "Launcher.Folder";
     private static final boolean DEBUG = false;
 
@@ -694,7 +698,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         reapplyItemInfo();
         // In case any children didn't come across during loading, clean up the folder accordingly
         mFolderIcon.post(() -> {
-            if (getItemCount() <= 1) {
+            if (getItemCount() < MIN_ITEMS_TO_KEEP_FOLDER) {
                 replaceFolderWithFinalItem();
             }
         });
@@ -963,7 +967,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * Determines whether we should animate the folder opening.
      */
     boolean shouldAnimateOpen(List<ItemInfo> items) {
-        if (items == null || items.size() <= 1) {
+        if (items == null || items.size() < MIN_ITEMS_TO_KEEP_FOLDER) {
             Log.d(TAG, "Couldn't animate folder open because items is: " + items);
             return false;
         }
@@ -1044,7 +1048,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
 
         int size = getIconsInReadingOrder().size();
-        if (size <= 1) {
+        if (size < MIN_ITEMS_TO_KEEP_FOLDER) {
             Log.d(TAG, "Couldn't animate folder closed because there's " + size + " icons");
             closeComplete(false);
             post(this::announceAccessibilityChanges);
@@ -1124,7 +1128,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             rearrangeChildren();
             mRearrangeOnClose = false;
         }
-        if (getItemCount() <= 1) {
+        if (getItemCount() < MIN_ITEMS_TO_KEEP_FOLDER) {
             if (!mIsDragInProgress && !mSuppressFolderDeletion) {
                 replaceFolderWithFinalItem();
             } else if (mIsDragInProgress) {
@@ -1323,7 +1327,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public void onDropCompleted(final View target, final DragObject d,
             final boolean success) {
         if (success) {
-            if (getItemCount() <= 1) {
+            if (getItemCount() < MIN_ITEMS_TO_KEEP_FOLDER) {
                 mDeleteFolderOnDropCompleted = true;
             }
             if (mDeleteFolderOnDropCompleted && !mItemAddedBackToSelfViaIcon
@@ -1750,7 +1754,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             } else {
                 rearrangeChildren();
             }
-            if (getItemCount() <= 1) {
+            if (getItemCount() < MIN_ITEMS_TO_KEEP_FOLDER) {
                 if (mIsOpen) {
                     close(true);
                 } else {

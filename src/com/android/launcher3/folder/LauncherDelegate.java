@@ -69,7 +69,7 @@ public class LauncherDelegate {
             public void run() {
                 int itemCount = folder.getItemCount();
                 FolderInfo info = folder.mInfo;
-                if (itemCount <= 1) {
+                if (itemCount < Folder.MIN_ITEMS_TO_KEEP_FOLDER) {
                     View newIcon = null;
                     ItemInfo finalItem = null;
 
