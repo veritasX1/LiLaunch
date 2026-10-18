@@ -115,6 +115,11 @@ class EditModeState(id: Int) : LauncherState(id, StatsLogManager.LAUNCHER_STATE_
         return ScaleAndTranslation(1f, 0f, -offset)
     }
 
+    // LiLaunch: wie iOS 18 verschwindet das Dock beim Bearbeiten der Seiten; sonst liegen Seitenleiste
+    // und ihr Hinweis über bzw. unter dem Dock
+    override fun getVisibleElements(launcher: Launcher): Int =
+        super.getVisibleElements(launcher) and HOTSEAT_ICONS.inv()
+
     override fun getWorkspaceBackgroundAlpha(launcher: Launcher): Float {
         return 0.2f
     }
