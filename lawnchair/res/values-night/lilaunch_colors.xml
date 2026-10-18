@@ -4,4 +4,7 @@
     <color name="lilaunch_dock_material">#3C3C3E</color>
     <color name="lilaunch_jiggle_text">#FFFFFF</color>
     <color name="lilaunch_jiggle_badge">#48484A</color>
+    <!-- iOS systemBlue / systemRed (dunkel) -->
+    <color name="lilaunch_dialog_action">#0A84FF</color>
+    <color name="lilaunch_dialog_destructive">#FF453A</color>
 </resources>

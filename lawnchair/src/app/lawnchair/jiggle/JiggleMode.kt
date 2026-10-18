@@ -20,6 +20,7 @@ package app.lawnchair.jiggle
 import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
@@ -27,10 +28,12 @@ import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
@@ -43,6 +46,7 @@ import com.android.launcher3.LauncherState.EDIT_MODE
 import com.android.launcher3.R
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
+import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.SystemShortcut
@@ -69,6 +73,13 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     private var animator: ValueAnimator? = null
     private var bar: View? = null
     private val badges = WeakHashMap<View, MinusBadgeDrawable>()
+    private val touchDown = WeakHashMap<View, PointF>()
+
+    // Merkt sich, wo der Finger auf einem Symbol aufsetzt; der Klick selbst kennt keine Position.
+    private val touchRecorder = View.OnTouchListener { v, event ->
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) touchDown[v] = PointF(event.x, event.y)
+        false
+    }
     private val tempRect = Rect()
 
     private val stateListener = object : StateManager.StateListener<LauncherState> {
@@ -105,14 +116,33 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     }
 
     /**
-     * Klick auf ein Symbol im Wackelmodus. Liefert true, wenn er hier behandelt wurde; Ordner öffnen
-     * sich weiter wie gewohnt.
+     * Klick auf ein Symbol im Wackelmodus. Liefert true, wenn er hier behandelt wurde. Wie iOS 18:
+     * Das „–“ fragt nach dem Entfernen, ein Ordner öffnet sich sonst weiter, eine App tut nichts.
      */
     fun onItemClick(view: View): Boolean {
-        if (!isActive || view is FolderIcon) return false
-        val info = view.tag as? WorkspaceItemInfo ?: return false
-        confirmRemove(view, info)
-        return true
+        if (!isActive) return false
+        val onBadge = isOnBadge(view)
+        return when {
+            view is FolderIcon && onBadge -> {
+                confirmRemoveFolder(view, view.mInfo)
+                true
+            }
+            view is FolderIcon -> false
+            onBadge && view.tag is WorkspaceItemInfo -> {
+                confirmRemove(view, view.tag as WorkspaceItemInfo)
+                true
+            }
+            else -> true
+        }
+    }
+
+    /** Lag der letzte Fingeraufsatz auf dem „–“ (mit Mindest-Tippfläche)? */
+    private fun isOnBadge(view: View): Boolean {
+        val badge = badges[view] ?: return false
+        val down = touchDown[view] ?: return false
+        val slop = ((dp(MIN_TOUCH_DP) - badge.bounds.width()) / 2).coerceAtLeast(0f)
+        return down.x >= badge.bounds.left - slop && down.x <= badge.bounds.right + slop &&
+            down.y >= badge.bounds.top - slop && down.y <= badge.bounds.bottom + slop
     }
 
     fun exit() {
@@ -121,8 +151,12 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         animator?.cancel()
         animator = null
         forEachItemView { it.rotation = 0f }
-        for ((view, badge) in badges) view.overlay.remove(badge)
+        for ((view, badge) in badges) {
+            view.overlay.remove(badge)
+            view.setOnTouchListener(null)
+        }
         badges.clear()
+        touchDown.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
         bar = null
     }
@@ -184,25 +218,84 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         )
         badge.setBounds(left.coerceAtLeast(0), top.coerceAtLeast(0), left.coerceAtLeast(0) + size, top.coerceAtLeast(0) + size)
         view.overlay.add(badge)
+        view.setOnTouchListener(touchRecorder)
         badges[view] = badge
     }
 
     private fun confirmRemove(view: View, info: WorkspaceItemInfo) {
         val uninstall = LawnchairShortcut.UNINSTALL.getShortcut(launcher, info, view)
-        val builder = AlertDialog.Builder(launcher)
-            .setTitle(launcher.getString(R.string.lilaunch_remove_title, info.title))
-            .setMessage(
-                if (uninstall != null) R.string.lilaunch_remove_message else R.string.lilaunch_remove_message_home_only,
-            )
-            .setNegativeButton(android.R.string.cancel, null)
-            .setNeutralButton(R.string.lilaunch_remove_from_home) { _, _ ->
-                launcher.removeItem(view, info, true, "LiLaunch: im Wackelmodus vom Home-Bildschirm entfernt")
-                badges.remove(view)?.let { view.overlay.remove(it) }
-            }
+        val actions = ArrayList<DialogAction>()
         if (uninstall != null) {
-            builder.setPositiveButton(R.string.lilaunch_remove_delete_app) { _, _ -> uninstall.onClick(view) }
+            actions += DialogAction(R.string.lilaunch_remove_delete_app, destructive = true) { uninstall.onClick(view) }
         }
-        builder.show()
+        actions += DialogAction(R.string.lilaunch_remove_from_home) {
+            launcher.removeItem(view, info, true, "LiLaunch: im Wackelmodus vom Home-Bildschirm entfernt")
+            badges.remove(view)?.let { view.overlay.remove(it) }
+        }
+        showRemoveDialog(
+            launcher.getString(R.string.lilaunch_remove_title, info.title),
+            launcher.getString(
+                if (uninstall != null) R.string.lilaunch_remove_message else R.string.lilaunch_remove_message_home_only,
+            ),
+            actions,
+        )
+    }
+
+    private fun confirmRemoveFolder(view: FolderIcon, info: FolderInfo) {
+        val title = info.title?.takeIf { it.isNotBlank() } ?: launcher.getString(R.string.lilaunch_folder_untitled)
+        showRemoveDialog(
+            launcher.getString(R.string.lilaunch_remove_title, title),
+            launcher.getString(R.string.lilaunch_remove_folder_message),
+            listOf(
+                DialogAction(R.string.lilaunch_remove_from_home, destructive = true) {
+                    launcher.removeItem(view, info, true, "LiLaunch: Ordner im Wackelmodus entfernt")
+                    badges.remove(view)?.let { view.overlay.remove(it) }
+                },
+            ),
+        )
+    }
+
+    private class DialogAction(val labelRes: Int, val destructive: Boolean = false, val onClick: () -> Unit)
+
+    /** Wie iOS: Titel, Text, darunter die Aktionen untereinander, „Abbrechen“ zuletzt und fett. */
+    private fun showRemoveDialog(title: CharSequence, message: CharSequence, actions: List<DialogAction>) {
+        val content = LinearLayout(launcher).apply { orientation = LinearLayout.VERTICAL }
+        val dialog = AlertDialog.Builder(launcher)
+            .setTitle(title)
+            .setMessage(message)
+            .setView(content)
+            .create()
+        fun addButton(labelRes: Int, color: Int, bold: Boolean, onClick: () -> Unit) {
+            content.addView(
+                TextView(launcher).apply {
+                    setText(labelRes)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    setTextColor(color)
+                    if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    gravity = Gravity.CENTER
+                    minHeight = dp(DIALOG_BUTTON_HEIGHT_DP).toInt()
+                    val ripple = TypedValue()
+                    launcher.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+                    setBackgroundResource(ripple.resourceId)
+                    setOnClickListener {
+                        dialog.dismiss()
+                        onClick()
+                    }
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+            )
+        }
+        val accent = launcher.getColor(R.color.lilaunch_dialog_action)
+        for (action in actions) {
+            addButton(
+                action.labelRes,
+                if (action.destructive) launcher.getColor(R.color.lilaunch_dialog_destructive) else accent,
+                false,
+                action.onClick,
+            )
+        }
+        addButton(android.R.string.cancel, accent, true) {}
+        dialog.show()
     }
 
     private fun dp(value: Float) =
@@ -287,5 +380,6 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val BADGE_SIZE_DP = 22f
         private const val BADGE_INSET_DP = 4f
         private const val BADGE_MINUS_DP = 2.2f
+        private const val DIALOG_BUTTON_HEIGHT_DP = 50f
     }
 }

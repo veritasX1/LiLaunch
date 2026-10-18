@@ -287,7 +287,13 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun onStateBack() {
         if (jiggleMode.isActive) {
-            jiggleMode.exit()
+            // Erst ein offenes Menü oder Fenster schließen, dann den Wackelmodus
+            val openView = AbstractFloatingView.getTopOpenView(this)
+            if (openView != null) {
+                openView.close(true)
+            } else {
+                jiggleMode.exit()
+            }
             return
         }
         val searchInput = mAppsView?.searchUiManager?.editText
