@@ -386,9 +386,10 @@ class PreferenceManager2 @Inject constructor(
         defaultValue = false,
     )
 
+    // LiLaunch: App-Vorschläge (auch freie Dock-Plätze) ab Werk aus, nur auf eigenen Wunsch
     val enableGlobalPrediction = preference(
         key = booleanPreferencesKey(name = "enable_global_prediction"),
-        defaultValue = true,
+        defaultValue = false,
     )
 
     val predictionMode = preference(
