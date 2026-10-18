@@ -1478,7 +1478,10 @@ public class DeviceProfile {
         updateFolderCellSize(1f, res);
 
         // Responsive grid doesn't need to scale the folder
-        if (mIsResponsiveGrid) return;
+        if (mIsResponsiveGrid) {
+            applyIosFolderSize();
+            return;
+        }
 
         // For usability we can't have the folder use the whole width of the screen
         Point totalWorkspacePadding = getTotalWorkspacePadding();
@@ -1502,7 +1505,32 @@ public class DeviceProfile {
         if (scale < 1f) {
             updateFolderCellSize(scale, res);
         }
+        applyIosFolderSize();
     }
+
+    /**
+     * LiLaunch: Geöffneter Ordner wie iOS 18 – Fläche ≈ 77 % der Bildschirmbreite und fast
+     * quadratisch. Zellen bleiben, wie sie sind; der freie Platz geht an die Ränder, unten
+     * etwas mehr für die Seitenpunkte.
+     */
+    private void applyIosFolderSize() {
+        int targetSize = Math.round(mDeviceProperties.getAvailableWidthPx() * IOS_FOLDER_WIDTH);
+        int cellsWidth = folderCellWidthPx * numFolderColumns
+                + (numFolderColumns - 1) * folderCellLayoutBorderSpacePx.x;
+        int cellsHeight = folderCellHeightPx * numFolderRows
+                + (numFolderRows - 1) * folderCellLayoutBorderSpacePx.y;
+        if (cellsWidth < targetSize) {
+            folderContentPaddingLeftRight = (targetSize - cellsWidth) / 2;
+        }
+        int freeHeight = targetSize - cellsHeight;
+        if (freeHeight > folderFooterHeightPx) {
+            // Oben wie seitlich, der Rest unten (dort liegen die Seitenpunkte)
+            folderContentPaddingTop = Math.min(folderContentPaddingLeftRight, freeHeight / 2);
+            folderFooterHeightPx = freeHeight - folderContentPaddingTop;
+        }
+    }
+
+    private static final float IOS_FOLDER_WIDTH = 0.77f;
 
     private void updateFolderCellSize(float scale, Resources res) {
         int minLabelTextSize = pxFromSp(MIN_FOLDER_TEXT_SIZE_SP, mMetrics, scale);

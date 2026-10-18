@@ -7,4 +7,6 @@
     <!-- iOS systemBlue / systemRed (hell) -->
     <color name="lilaunch_dialog_action">#007AFF</color>
     <color name="lilaunch_dialog_destructive">#FF3B30</color>
+    <!-- Geöffneter Ordner: durchscheinendes Material über dem unscharfen Startbildschirm -->
+    <color name="lilaunch_folder_material">#99F2F2F7</color>
 </resources>

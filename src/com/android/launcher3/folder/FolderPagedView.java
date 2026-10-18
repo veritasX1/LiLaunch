@@ -514,7 +514,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         }
         int maxPageHeight = 0;
         for (int i = 0; i < getPageCount(); i++) {
-            maxPageHeight = Math.max(maxPageHeight, getPageAt(i).getDesiredHeightForOccupiedRows());
+            // LiLaunch: wie iOS 18 immer die volle Höhe, auch wenn nur eine Reihe belegt ist
+            maxPageHeight = Math.max(maxPageHeight, getPageAt(i).getDesiredHeight());
         }
         return maxPageHeight + getPaddingTop() + getPaddingBottom();
     }

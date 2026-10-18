@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiLaunch: Maße nach iOS 18 (Olafs Referenzbilder, Michelle 18.10.) -->
+<resources>
+    <!-- Ordnername über dem geöffneten Ordner: groß, fett, weiß -->
+    <dimen name="lilaunch_folder_title_text_size">28sp</dimen>
+    <dimen name="lilaunch_folder_title_height">44dp</dimen>
+    <dimen name="lilaunch_folder_title_gap">16dp</dimen>
+</resources>

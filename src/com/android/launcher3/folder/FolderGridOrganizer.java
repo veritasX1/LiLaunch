@@ -100,6 +100,12 @@ public class FolderGridOrganizer {
      * maintaining the restrictions of {@link #mMaxCountX} &amp; {@link #mMaxCountY}.
      */
     private void calculateGridSize(int count) {
+        // LiLaunch: wie iOS 18 immer das volle Raster (3 × 3), gefüllt zeilenweise ab oben links
+        if (count > 0) {
+            mCountX = mMaxCountX;
+            mCountY = mMaxCountY;
+            return;
+        }
         boolean done;
         int gridCountX = mCountX;
         int gridCountY = mCountY;

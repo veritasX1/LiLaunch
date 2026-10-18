@@ -217,7 +217,8 @@ fun resolveFolderBackgroundColor(context: Context): Int {
     return if (custom != 0) {
         custom
     } else {
-        ColorTokens.FolderBackgroundColor.resolveColor(context)
+        // LiLaunch: durchscheinendes Material wie iOS 18 (dahinter ist der Startbildschirm unscharf)
+        context.getColor(R.color.lilaunch_folder_material)
     }
 }
 

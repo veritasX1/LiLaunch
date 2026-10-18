@@ -45,6 +45,7 @@ import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
@@ -66,6 +67,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewDebug;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.animation.AnimationUtils;
@@ -196,6 +198,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private static final float ICON_OVERSCROLL_WIDTH_FACTOR = 0.45f;
 
     private static final int FOLDER_NAME_ANIMATION_DURATION = 633;
+    private static final float TITLE_SHADOW_RADIUS = 6f;
+    private static final float IOS_CORNER_RATIO = 0.13f;
     private static final int FOLDER_COLOR_ANIMATION_DURATION = 200;
 
     private static final int REORDER_DELAY = 250;
@@ -366,6 +370,20 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         mFolderName.forceDisableSuggestions(true);
+
+        // LiLaunch: Name aus dem Fuß lösen (siehe placeTitleAbove), groß, fett, weiß, mittig;
+        // im Fuß bleiben nur die Seitenpunkte
+        ((ViewGroup) mFolderName.getParent()).removeView(mFolderName);
+        mFolderName.setLayoutParams(new BaseDragLayer.LayoutParams(0, 0));
+        mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(
+                R.dimen.lilaunch_folder_title_text_size));
+        mFolderName.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        mFolderName.setTextColor(Color.WHITE);
+        mFolderName.setHintTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 0x99));
+        mFolderName.setShadowLayer(TITLE_SHADOW_RADIUS, 0, 0,
+                ColorUtils.setAlphaComponent(Color.BLACK, 0x40));
+        mFolderName.setGravity(Gravity.CENTER);
+        mFooter.setGravity(Gravity.CENTER);
 
         @ColorInt
         int accentColor = Themes.getColorAccent(mFolderName.getContext());
@@ -862,6 +880,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (getParent() == null) {
             dragLayer.addView(this);
             mActivityContext.getDragController().addDropTarget(this);
+            if (mFolderName.getParent() == null) {
+                dragLayer.addView(mFolderName);
+            }
         } else {
             if (FeatureFlags.IS_STUDIO_BUILD) {
                 Log.e(TAG, "Opening folder (" + this + ") which already has a parent:"
@@ -910,12 +931,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
         // Footer animation
         if (mContent.getPageCount() > 1 && !mInfo.hasOption(FolderInfo.FLAG_MULTI_PAGE_ANIMATION)) {
-            int footerWidth = mContent.getDesiredWidth()
-                    - mFooter.getPaddingLeft() - mFooter.getPaddingRight();
-
-            float textWidth = mFolderName.getPaint().measureText(mFolderName.getText().toString());
-            float translation = (footerWidth - textWidth) / 2;
-            mFolderName.setTranslationX(mContent.mIsRtl ? -translation : translation);
+            // LiLaunch: Der Name steht über der Fläche, nicht mehr neben den Seitenpunkten
+            mFolderName.setTranslationX(0);
             mPageIndicator.prepareEntryAnimation();
 
             // Do not update the flag if we are in drag mode. The flag will be updated, when we
@@ -1105,6 +1122,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (parent != null) {
             parent.removeView(this);
         }
+        if (mFolderName.getParent() instanceof ViewGroup titleParent) {
+            titleParent.removeView(mFolderName);
+        }
         mActivityContext.getDragController().removeDropTarget(this);
         clearFocus();
         if (mFolderIcon != null) {
@@ -1163,6 +1183,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         SCALE_PROPERTY.set(launcher.getWorkspace(), 1f);
         SCALE_PROPERTY.set(launcher.getHotseat(), 1f);
+        launcher.setFolderBlurProgress(0f);
         // Clear any stuck workspace/hotseat RenderEffect if we are not in a depth-blur state.
         // Expressive folder open/close can race with All Apps depth blur and leave icons blurred.
         if (Utilities.ATLEAST_S
@@ -1435,6 +1456,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mActivityContext.updateOpenFolderPosition(inOutPosition, sTempRect, width, height);
         left = inOutPosition[0];
         top = inOutPosition[1];
+        if (!isInAppDrawer()) {
+            // LiLaunch: wie iOS 18 immer in der Mitte des Startbildschirms, egal wo der Ordner liegt
+            left = sTempRect.centerX() - width / 2;
+            top = sTempRect.centerY() - height / 2;
+        }
 
         int folderPivotX = width / 2 + (centeredLeft - left);
         int folderPivotY = height / 2 + (centeredTop - top);
@@ -1447,6 +1473,28 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         lp.y = top;
 
         mBackground.setBounds(0, 0, width, height);
+        if (!isInAppDrawer()) {
+            // LiLaunch: große Rundung wie iOS 18 (≈ 13 % der Breite)
+            mBackground.setCornerRadius(width * IOS_CORNER_RATIO);
+        }
+        placeTitleAbove(left, top, width);
+    }
+
+    /**
+     * LiLaunch: Der Name steht wie bei iOS 18 groß und weiß über der Fläche. Er ist dafür eine
+     * eigene Ansicht in der DragLayer (außerhalb der Ordnerfläche und ihrer Aufdeck-Animation).
+     */
+    private void placeTitleAbove(int folderLeft, int folderTop, int folderWidth) {
+        BaseDragLayer.LayoutParams titleLp =
+                (BaseDragLayer.LayoutParams) mFolderName.getLayoutParams();
+        int titleHeight = getResources().getDimensionPixelSize(R.dimen.lilaunch_folder_title_height);
+        int titleGap = getResources().getDimensionPixelSize(R.dimen.lilaunch_folder_title_gap);
+        titleLp.customPosition = true;
+        titleLp.width = folderWidth;
+        titleLp.height = titleHeight;
+        titleLp.x = folderLeft;
+        titleLp.y = folderTop - titleGap - titleHeight;
+        mFolderName.setLayoutParams(titleLp);
     }
 
     protected int getContentAreaHeight() {
@@ -1516,13 +1564,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        int minTitleWidth = getResources().getDimensionPixelSize(R.dimen.folder_title_min_width);
-        if (enableLauncherVisualRefresh() && mFolderName.getMeasuredWidth() < minTitleWidth) {
-            ((MarginLayoutParams) mFolderName.getLayoutParams()).setMarginEnd(0);
-            // The post is necessary for margins to be recalculated. RTL UI is shifted otherwise.
-            mFolderName.post(() -> mFolderName.setVisibility(View.GONE));
-            mFooter.setGravity(Gravity.END);
-        }
+        // LiLaunch: Der Name steht über der Fläche, hat dort immer Platz und bleibt sichtbar
     }
 
     /**
