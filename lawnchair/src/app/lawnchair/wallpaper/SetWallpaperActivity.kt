@@ -21,6 +21,9 @@ import android.app.Activity
 import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Typeface
@@ -42,10 +45,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.IntentCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.withTranslation
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.palette.graphics.Palette
+import app.lawnchair.LawnchairLauncher
 import app.lawnchair.ui.CupertinoActionSheet
 import app.lawnchair.ui.CupertinoAlert
 import com.android.launcher3.R
@@ -72,6 +77,7 @@ class SetWallpaperActivity : Activity() {
 
     // „Home-Bildschirm anpassen“ (iPhone-Handbuch iOS 18): Farbe, eigenes Foto, „Weichzeichnen“
     private lateinit var image: ImageView
+    private lateinit var homeIcons: ImageView
     private lateinit var clock: View
     private lateinit var cancel: TextView
     private lateinit var add: TextView
@@ -109,6 +115,13 @@ class SetWallpaperActivity : Activity() {
         // Mittig auf Bildschirmgröße zugeschnitten – genau so setzt LiWallpaper.set das Bild
         image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         root.addView(image, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Home-Bildschirm-Vorschau mit den echten Symbolen und dem Dock (Michelle 0.2.53)
+        homeIcons = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_XY
+            visibility = View.GONE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        root.addView(homeIcons, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // Sperrbildschirm-Vorschau: Datum über der großen Uhrzeit, mittig (iOS 18)
         val now = Date()
@@ -185,10 +198,56 @@ class SetWallpaperActivity : Activity() {
     /** Wechselt zwischen Sperrbildschirm-Vorschau und „Home-Bildschirm anpassen“. */
     private fun showEditor(show: Boolean) {
         editing = show
+        if (show && homeIcons.drawable == null) captureHome()?.let(homeIcons::setImageBitmap)
+        homeIcons.visibility = if (show) View.VISIBLE else View.GONE
         clock.visibility = if (show) View.GONE else View.VISIBLE
         editor.visibility = if (show) View.VISIBLE else View.GONE
         add.setText(if (show) R.string.lilaunch_jiggle_done else R.string.lilaunch_wallpaper_set_add)
         updateHomePreview()
+    }
+
+    /**
+     * Bild der ersten sichtbaren Seite und des Docks, so wie sie gerade auf dem Bildschirm liegen
+     * (gleicher Prozess wie der Launcher). Das Dock bekommt die helle Ersatzplatte, weil die
+     * unscharfe Fassung noch zum alten Hintergrund gehört.
+     */
+    private fun captureHome(): Bitmap? {
+        val launcher = LawnchairLauncher.instance ?: return null
+        val dragLayer = launcher.dragLayer
+        if (dragLayer.width == 0 || dragLayer.height == 0) return null
+        val bitmap = Bitmap.createBitmap(dragLayer.width, dragLayer.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val root = IntArray(2).also(dragLayer::getLocationInWindow)
+        val at = IntArray(2)
+        val workspace = launcher.workspace
+        val page = workspace.getScreenWithId(workspace.getScreenIdForPageIndex(workspace.defaultPage))
+        if (page != null) {
+            workspace.getLocationInWindow(at)
+            canvas.withTranslation(
+                (at[0] - root[0] + workspace.paddingLeft).toFloat(),
+                (at[1] - root[1] + page.top).toFloat(),
+            ) { page.shortcutsAndWidgets?.draw(this) }
+        }
+        val icons = launcher.hotseat.shortcutsAndWidgets
+        if (icons != null && icons.childCount > 0) {
+            icons.getLocationInWindow(at)
+            val left = at[0] - root[0]
+            val top = at[1] - root[1]
+            val bounds = RectF()
+            for (i in 0 until icons.childCount) {
+                val child = icons.getChildAt(i)
+                val r = RectF(child.left.toFloat(), child.top.toFloat(), child.right.toFloat(), child.bottom.toFloat())
+                if (bounds.isEmpty) bounds.set(r) else bounds.union(r)
+            }
+            bounds.offset(left.toFloat(), top.toFloat())
+            bounds.inset(-dp(DOCK_PAD_DP).toFloat(), -dp(DOCK_PAD_DP).toFloat() / 2)
+            val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = ColorUtils.setAlphaComponent(getColor(R.color.lilaunch_dock_material), DOCK_ALPHA)
+            }
+            canvas.drawRoundRect(bounds, bounds.height() * DOCK_CORNER, bounds.height() * DOCK_CORNER, plate)
+            canvas.withTranslation(left.toFloat(), top.toFloat()) { icons.draw(this) }
+        }
+        return bitmap
     }
 
     private fun buildEditor(): View {
@@ -198,7 +257,6 @@ class SetWallpaperActivity : Activity() {
             visibility = View.GONE
         }
         soften = pill(R.string.lilaunch_wallpaper_home_soften, bold = false) {
-            if (style == LiWallpaper.HomeStyle.COLOR) return@pill
             softened = !softened
             updateHomePreview()
         }
@@ -278,6 +336,7 @@ class SetWallpaperActivity : Activity() {
     private fun updateHomePreview() {
         val base = preview ?: return
         choices.forEach { (key, view) ->
+            view.isSelected = editing && key == style
             view.foreground = if (editing && key == style) {
                 GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(RING_DP), Color.WHITE) }
             } else {
@@ -286,6 +345,7 @@ class SetWallpaperActivity : Activity() {
         }
         val color = style == LiWallpaper.HomeStyle.COLOR
         soften.alpha = if (color) DISABLED_ALPHA else 1f
+        soften.isEnabled = !color
         soften.isSelected = softened
         soften.setTypeface(Typeface.create("sans-serif", if (softened && !color) Typeface.BOLD else Typeface.NORMAL))
         soften.contentDescription = getString(R.string.lilaunch_wallpaper_home_soften)
@@ -409,6 +469,9 @@ class SetWallpaperActivity : Activity() {
         const val EDITOR_BOTTOM_DP = 28f
         const val DISABLED_ALPHA = 0.4f
         const val REQUEST_HOME_PHOTO = 41
+        const val DOCK_PAD_DP = 14f
+        const val DOCK_ALPHA = 0x8C
+        const val DOCK_CORNER = 0.3f
         val MATERIAL = ColorUtils.setAlphaComponent(Color.rgb(0x3A, 0x3A, 0x3C), 0xB3)
 
         fun imageUri(intent: Intent?): Uri? {
