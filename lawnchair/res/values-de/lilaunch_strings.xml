@@ -28,7 +28,7 @@
     <string name="lilaunch_wallpaper_set_label">Als Hintergrund verwenden</string>
     <string name="lilaunch_wallpaper_set_cancel">Abbrechen</string>
     <string name="lilaunch_wallpaper_set_add">Hinzufügen</string>
-    <string name="lilaunch_wallpaper_set_pair">Als Hintergrundpaar festlegen</string>
+    <string name="lilaunch_wallpaper_set_pair">Als Hintergrundbildpaar festlegen</string>
     <string name="lilaunch_folder_rename">Umbenennen</string>
     <string name="lilaunch_edit_home_screen">Home-Bildschirm bearbeiten</string>
     <string name="lilaunch_remove_folder">Ordner entfernen</string>
