@@ -97,7 +97,10 @@ public class Themes {
      * Returns true if workspace icon theming is enabled
      */
     public static boolean isThemedIconEnabled(Context context) {
-        return PreferenceManager.getInstance(context).getThemedIcons().get();
+        // LiLaunch: auch Dunkel/Eingefärbt aus Bearbeiten › Anpassen (Karte 85e17801)
+        return PreferenceManager.getInstance(context).getThemedIcons().get()
+                || !app.lawnchair.icons.LiIconStyle.LIGHT.equals(
+                        app.lawnchair.icons.LiIconStyle.INSTANCE.effective(context));
     }
 
     public static String getDefaultBodyFont(Context context) {

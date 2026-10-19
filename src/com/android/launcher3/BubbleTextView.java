@@ -194,9 +194,9 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private boolean mLayoutHorizontal;
     private final boolean mIsRtl;
-    private int mIconSize;
-    // LiLaunch: „Groß“ aus Bearbeiten › Anpassen – größeres Symbol, Name unsichtbar, Zelle gleich
-    private int mLiBaseIconSize;
+    private final int mIconSize;
+    // LiLaunch: „Groß“ aus Bearbeiten › Anpassen – Symbol wächst um seine Mitte, Name unsichtbar
+    private float mLiScale = 1f;
     private boolean mLiHideLabel;
 
     @ViewDebug.ExportedProperty(category = "launcher")
@@ -319,7 +319,6 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
         mIconSize = a.getDimensionPixelSize(R.styleable.BubbleTextView_iconSizeOverride,
                 defaultIconSize);
-        mLiBaseIconSize = mIconSize;
         a.recycle();
 
         mRunningAppIndicatorHeight =
@@ -1203,19 +1202,18 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      */
     public void setLiLaunchLarge(boolean large, float factor) {
         if (mDisplay != DISPLAY_WORKSPACE) return;
-        int size = large ? Math.round(mLiBaseIconSize * factor) : mLiBaseIconSize;
-        boolean changed = size != mIconSize || large != mLiHideLabel;
-        mIconSize = size;
-        mLiHideLabel = large;
-        if (!changed) return;
-        setTextAlpha(mTextAlpha);
-        mDisableRelayout = false;
-        if (mIcon != null) {
-            mIcon.setBounds(0, 0, mIconSize, mIconSize);
-            setCompoundDrawables(null, mIcon, null, null);
+        if (large != mLiHideLabel) {
+            mLiHideLabel = large;
+            setTextAlpha(mTextAlpha);
         }
-        requestLayout();
-        invalidate();
+        // Über den Maßstab um die Symbolmitte – ein größeres mIconSize wurde in der flachen
+        // Dockzelle unten abgeschnitten (Michelle 0.2.56)
+        mLiScale = large ? factor : 1f;
+        Rect icon = new Rect();
+        getIconBounds(icon);
+        setPivotX(icon.exactCenterX());
+        setPivotY(icon.exactCenterY());
+        setReorderBounceScale(mScaleForReorderBounce);
     }
 
     public boolean shouldTextBeVisible() {
@@ -1601,8 +1599,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     @Override
     public void setReorderBounceScale(float scale) {
         mScaleForReorderBounce = scale;
-        super.setScaleX(scale);
-        super.setScaleY(scale);
+        super.setScaleX(scale * mLiScale);
+        super.setScaleY(scale * mLiScale);
     }
 
     @Override
