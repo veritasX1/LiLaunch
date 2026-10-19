@@ -247,24 +247,31 @@ class SetWallpaperActivity : Activity() {
                 (at[1] - root[1] + page.top).toFloat(),
             ) { page.shortcutsAndWidgets?.draw(this) }
         }
+        // Dock: jedes Symbol mit seiner echten Bildschirmlage (das Dock ist mehrseitig und
+        // verschoben – die Lage des Containers allein stimmte nicht, Michelle 0.2.55)
         val icons = launcher.hotseat.shortcutsAndWidgets
         if (icons != null && icons.childCount > 0) {
-            icons.getLocationInWindow(at)
-            val left = at[0] - root[0]
-            val top = at[1] - root[1]
-            val bounds = RectF()
+            val plateBounds = RectF()
+            val placed = ArrayList<Pair<View, android.graphics.Rect>>()
             for (i in 0 until icons.childCount) {
                 val child = icons.getChildAt(i)
-                val r = RectF(child.left.toFloat(), child.top.toFloat(), child.right.toFloat(), child.bottom.toFloat())
-                if (bounds.isEmpty) bounds.set(r) else bounds.union(r)
+                val rect = android.graphics.Rect(0, 0, child.width, child.height)
+                dragLayer.getDescendantRectRelativeToSelf(child, rect)
+                placed += child to rect
+                val iconRect = android.graphics.Rect()
+                if (child is com.android.launcher3.BubbleTextView) child.getIconBounds(iconRect) else iconRect.set(0, 0, child.width, child.height)
+                dragLayer.getDescendantRectRelativeToSelf(child, iconRect)
+                val r = RectF(iconRect)
+                if (plateBounds.isEmpty) plateBounds.set(r) else plateBounds.union(r)
             }
-            bounds.offset(left.toFloat(), top.toFloat())
-            bounds.inset(-dp(DOCK_PAD_DP).toFloat(), -dp(DOCK_PAD_DP).toFloat() / 2)
+            plateBounds.inset(-dp(DOCK_PAD_DP).toFloat(), -dp(DOCK_PAD_DP).toFloat())
             val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = ColorUtils.setAlphaComponent(getColor(R.color.lilaunch_dock_material), DOCK_ALPHA)
             }
-            canvas.drawRoundRect(bounds, bounds.height() * DOCK_CORNER, bounds.height() * DOCK_CORNER, plate)
-            canvas.withTranslation(left.toFloat(), top.toFloat()) { icons.draw(this) }
+            canvas.drawRoundRect(plateBounds, plateBounds.height() * DOCK_CORNER, plateBounds.height() * DOCK_CORNER, plate)
+            for ((child, rect) in placed) {
+                canvas.withTranslation(rect.left.toFloat(), rect.top.toFloat()) { child.draw(this) }
+            }
         }
         return bitmap
     }
