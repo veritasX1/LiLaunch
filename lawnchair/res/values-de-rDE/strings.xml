@@ -136,7 +136,7 @@
     -->
     <string name="settings">Einstellungen</string>
     <string name="general_label">Allgemein</string>
-    <string name="general_description">Farben, Symbolpakete, Benachrichtigungspunkte</string>
+    <string name="general_description">Farben, Symbolpakete, Kennzeichen</string>
     <string name="home_screen_label">Home-Bildschirm</string>
     <string name="home_screen_description">Feed, Raster, Symbole</string>
     <string name="home_screen_actions">Home-Bildschirm-Aktionen</string>
@@ -218,9 +218,9 @@
 
     -->
     <string name="set_default_launcher_tip">Um auf Verknüpfungen und zusätzliche Funktionen zuzugreifen, richte LiLaunch als Standard-Start-App ein</string>
-    <string name="notification_dots">Benachrichtigungspunkte</string>
+    <string name="notification_dots">Kennzeichen</string>
     <string name="show_notification_count">Benachrichtigungszähler anzeigen</string>
-    <string name="notification_dots_color">Farbe des Benachrichtigungspunktes</string>
+    <string name="notification_dots_color">Farbe der Kennzeichen</string>
     <string name="notification_dots_text_color">Benachrichtigungszähler-Farbe</string>
     <string name="notification_dots_color_contrast_warning_always">Die Farben von Kennzeichen und Zahl unterscheiden sich zu wenig</string>
     <string name="notification_dots_color_contrast_warning_sometimes">Die Farben von Kennzeichen und Zahl unterscheiden sich nicht immer genug</string>
@@ -608,7 +608,7 @@
     <string name="color_dark">Dunkel</string>
     <string name="force_rounded_widgets">Abgerundete Ecken</string>
     <string name="allow_widget_overlap">Überlappen zulassen</string>
-    <string name="force_widget_resize_label">Erzwinge Widget-Größenänderung</string>
+    <string name="force_widget_resize_label">Widget-Größe frei ändern</string>
     <string name="force_widget_resize_description">Größenänderung von Widgets erlauben, für die eine bestimmte Größe vorgegeben ist</string>
     <string name="widget_unlimited_size_label">Größenbeschränkungen entfernen</string>
     <string name="widget_unlimited_size_description">Entfernt die minimale und maximale Größenvorgabe von Widgets</string>
@@ -821,4 +821,6 @@
     <string name="lawnchair_actions">Aktionen</string>
     <string name="lawnchair_action_failed">Aktion fehlgeschlagen</string>
     <string name="please_wait">Bitte warten…</string>
+    <!-- LiLaunch (3dae5695): deutsch mit Leerzeichen vor dem Prozentzeichen -->
+    <string name="n_percent">%1$d %%</string>
 </resources>
