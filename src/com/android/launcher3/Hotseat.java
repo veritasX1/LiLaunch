@@ -49,6 +49,8 @@ import androidx.annotation.Nullable;
 
 import com.android.launcher3.accessibility.DragAndDropAccessibilityDelegate;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
+import com.android.launcher3.dragndrop.DragController;
+import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.util.HorizontalInsettableView;
 import com.android.launcher3.util.MultiPropertyFactory;
@@ -387,7 +389,79 @@ public class Hotseat extends FrameLayout implements Insettable {
                     insettableQsb.setHorizontalInsets(0);
                 }
             }
+        } else if (!hasVerticalHotseat) {
+            // LiLaunch: wie iOS 18 stehen weniger als 4 Dock-Symbole mittig (Michelle 49464302)
+            for (CellLayout page : getPageLayouts()) {
+                page.getShortcutsAndWidgets().setTranslationProvider(
+                        cellX -> getLiLaunchCenteringTranslation(page, cellX));
+            }
         }
+    }
+
+    /**
+     * LiLaunch: Verschiebung, mit der die belegten Dock-Zellen lückenlos und mittig stehen. Nur die
+     * Darstellung ändert sich, die gespeicherten Zellen bleiben. Beim Ziehen gilt das echte Raster,
+     * damit Ablegen und Platzmachen dort passieren, wo der Finger ist.
+     */
+    private float getLiLaunchCenteringTranslation(CellLayout page, int cellX) {
+        DragController dragController = mActivity.getDragController();
+        if (dragController != null && dragController.isDragging()) return 0;
+        int columns = page.getCountX();
+        boolean[] used = new boolean[columns];
+        int count = 0;
+        ShortcutAndWidgetContainer items = page.getShortcutsAndWidgets();
+        for (int i = 0; i < items.getChildCount(); i++) {
+            if (!(items.getChildAt(i).getLayoutParams() instanceof CellLayoutLayoutParams lp)) continue;
+            if (lp.cellHSpan != 1) return 0;
+            int x = lp.getCellX();
+            if (x >= 0 && x < columns && !used[x]) {
+                used[x] = true;
+                count++;
+            }
+        }
+        if (count == 0 || count >= columns || cellX < 0 || cellX >= columns || !used[cellX]) return 0;
+        int rank = 0;
+        for (int i = 0; i < cellX; i++) {
+            if (used[i]) rank++;
+        }
+        page.cellToRect(0, 0, 1, 1, mTempIconBounds);
+        int first = mTempIconBounds.left;
+        page.cellToRect(1, 0, 1, 1, mTempIconBounds);
+        float pitch = mTempIconBounds.left - first;
+        return (rank + (columns - count) / 2f - cellX) * pitch;
+    }
+
+    // LiLaunch: Beim Start und Ende eines Ziehens die Zentrierung neu anwenden
+    private final DragController.DragListener mLiLaunchDragListener = new DragController.DragListener() {
+        @Override
+        public void onDragStart(DropTarget.DragObject dragObject, DragOptions options) {
+            relayoutLiLaunchPages();
+        }
+
+        @Override
+        public void onDragEnd() {
+            relayoutLiLaunchPages();
+        }
+    };
+
+    private void relayoutLiLaunchPages() {
+        for (CellLayout page : getPageLayouts()) {
+            page.getShortcutsAndWidgets().requestLayout();
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        DragController dragController = mActivity.getDragController();
+        if (dragController != null) dragController.addDragListener(mLiLaunchDragListener);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        DragController dragController = mActivity.getDragController();
+        if (dragController != null) dragController.removeDragListener(mLiLaunchDragListener);
+        super.onDetachedFromWindow();
     }
 
     /**
