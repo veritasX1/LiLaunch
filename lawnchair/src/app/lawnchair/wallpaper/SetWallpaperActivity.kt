@@ -263,7 +263,11 @@ class SetWallpaperActivity : Activity() {
             val dock = android.graphics.Rect()
             val corner = hotseat.getLiLaunchDockBounds(dock)
             if (!dock.isEmpty) {
-                dragLayer.getDescendantRectRelativeToSelf(hotseat, dock)
+                // getDescendantRectRelativeToSelf nimmt immer die ganze View – die Dockfläche liegt
+                // aber mit Abstand darin (Michelle 0.2.57: Platte bündig am Rand). Ecken einzeln umrechnen.
+                val points = floatArrayOf(dock.left.toFloat(), dock.top.toFloat(), dock.right.toFloat(), dock.bottom.toFloat())
+                dragLayer.getDescendantCoordRelativeToSelf(hotseat, points)
+                dock.set(points[0].toInt(), points[1].toInt(), points[2].toInt(), points[3].toInt())
                 val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = ColorUtils.setAlphaComponent(getColor(R.color.lilaunch_dock_material), DOCK_ALPHA)
                 }
