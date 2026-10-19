@@ -200,8 +200,10 @@ fun PreferencesDashboard(
                 isSelected = currentRoute is Gestures,
             )
 
+            // LiLaunch (Karte 119f11bd): ohne Übersicht der letzten Apps wirken diese Einstellungen
+            // nicht – auch in Testfassungen nicht anbieten (HIG: keine wirkungslosen Schalter)
             ExpandAndShrink(
-                visible = LawnchairApp.isRecentsEnabled || BuildConfig.DEBUG,
+                visible = LawnchairApp.isRecentsEnabled,
             ) {
                 PreferenceCategory(
                     label = stringResource(id = R.string.quickstep_label),
