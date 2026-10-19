@@ -72,14 +72,13 @@ class CupertinoActionSheet(private val context: Context) {
         )
         val side = dp(SIDE_DP).toInt()
         column.setPadding(side, 0, side, side)
-        // Über die Gestenleiste heben (Michelle 0.2.49: „Abbrechen“ lag in der Gestenzone). Der
+        // Über die Gestenleiste heben (Michelle 0.2.49/0.2.51: „Abbrechen“ lag in der Gestenzone).
+        // Bei Gestensteuerung ist navigationBars 0, die Zone steckt in mandatorySystemGestures. Der
         // Dialog bekommt die Insets nicht zuverlässig – Wert aus dem aufrufenden Fenster nehmen.
-        val navBottom = (context as? Activity)?.window?.decorView?.rootWindowInsets
-            ?.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.tappableElement())?.bottom ?: 0
+        val navBottom = (context as? Activity)?.window?.decorView?.rootWindowInsets?.let(::bottomInset) ?: 0
         column.setPadding(side, 0, side, side + navBottom)
         column.setOnApplyWindowInsetsListener { v, insets ->
-            val bottom = maxOf(navBottom, insets.getInsets(WindowInsets.Type.navigationBars()).bottom)
-            v.setPadding(side, 0, side, side + bottom)
+            v.setPadding(side, 0, side, side + maxOf(navBottom, bottomInset(insets)))
             insets
         }
 
@@ -93,6 +92,11 @@ class CupertinoActionSheet(private val context: Context) {
         }
         dialog.show()
     }
+
+    private fun bottomInset(insets: WindowInsets) = maxOf(
+        insets.getInsets(WindowInsets.Type.navigationBars()).bottom,
+        insets.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom,
+    )
 
     private fun group() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
