@@ -126,6 +126,7 @@ object AppOptionsPopup {
     private fun loadShortcutIcon(launcher: LawnchairLauncher, shortcut: ShortcutInfo) =
         launcher.getSystemService(LauncherApps::class.java)
             .getShortcutIconDrawable(shortcut, launcher.resources.displayMetrics.densityDpi)
+            ?.let { ShortcutGlyph.extract(it, launcher.resources) }
 
     /** Das Menü hängt am Symbol, nicht an der Beschriftung darunter. */
     private fun iconRect(launcher: LawnchairLauncher, icon: BubbleTextView): RectF {
