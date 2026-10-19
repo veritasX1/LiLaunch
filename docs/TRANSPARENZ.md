@@ -1,7 +1,7 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 19.10.2026, LiLaunch 0.2.27, Grundlage Lawnchair 16-dev 6b426467a0.
-Entwurf von Claude 🟠, Prüfung durch Michelle 🔵 steht aus. Vor dem Öffentlichmachen
+Stand 19.10.2026, LiLaunch 0.2.53, Grundlage Lawnchair 16-dev 6b426467a0.
+Entwurf von Claude 🟠, von Michelle 🔵 gegen 0.2.52 geprüft (Kommentar auf 30b0d73b). Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
 ## Kurzfassung
@@ -30,38 +30,43 @@ des Repos wird dieser Bericht fertiggestellt.
 | Root-Hilfe libsu (Ausschalten, Bildschirmfoto über Root) | – | entfernt |
 | Dateisuche über alle Dateien, Fotos/Videos und Musik | – (lokal, aber Vollzugriff) | ersetzt: nur selbst freigegebene Ordner, siehe unten |
 | Hintergrundbild in Sicherungen | – (lokal, braucht Vollzugriff) | entfernt; Sicherungen enthalten Layout und Einstellungen |
-| Launcher-Statistik an das System (statsd: Belegung des Startbildschirms, Tipp-, Lade- und Anzeige-Ereignisse) | an Androids Statistikdienst auf dem Gerät; ob und wohin das System sie weitergibt, entscheidet der Gerätehersteller | entfernt (0.2.13): LiLaunch meldet sich nicht mehr an und schreibt keine Ereignisse; die lokale Weitergabe an die App-Vorschläge bleibt |
+| Launcher-Statistik an das System (statsd: Belegung des Home-Bildschirms, Tipp-, Lade- und Anzeige-Ereignisse) | an Androids Statistikdienst auf dem Gerät; ob und wohin das System sie weitergibt, entscheidet der Gerätehersteller | entfernt (0.2.13): LiLaunch meldet sich nicht mehr an und schreibt keine Ereignisse; die lokale Weitergabe an die App-Vorschläge bleibt |
 
 Weiter vorhanden, aber ohne Netz durch LiLaunch:
 
 - **Websuche** (ab Werk aus): Wer sie einschaltet und eine Websuche startet, öffnet den
   Browser mit dem Suchbegriff. Dann sieht der Suchanbieter den Begriff, LiLaunch selbst sendet nichts.
-- **Google-Feed links vom Startbildschirm** (ab Werk aus): funktioniert nur mit einer
+- **Google-Feed links vom Home-Bildschirm** (ab Werk aus): funktioniert nur mit einer
   zusätzlich installierten Brücken-App. Wird in Phase 2 durch die Heute-Ansicht ersetzt.
 
 Nur in Testfassungen (Debug-Build, nie in der Release-Fassung): zwei Empfänger für Befehle
 über `adb`. `DEBUG_BADGE` setzt Beispielzahlen an Symbolen. `DEBUG_FOLDER` schaltet Teile der
-Ordner-Unschärfe ab (`mode`, `surfaces`) und setzt mit `bottom` den ersten Ordner der sichtbaren
-Seite in die unterste Reihe (verändert die Belegung des Startbildschirms). Sie lesen keine
-Mitteilungen und senden nichts.
+Ordner-Unschärfe ab (`mode`, `surfaces`), setzt mit `bottom` den ersten Ordner der sichtbaren
+Seite in die unterste Reihe (verändert die Belegung des Home-Bildschirms), stellt mit `focusloss`
+den Fokusverlust beim Ziehen nach und entfernt mit `a11yremove` ein Symbol über die
+Bedienungshilfen-Aktion „Entfernen“. Sie lesen keine Mitteilungen und senden nichts.
 
 ## Von außen erreichbar
 
 Was andere Apps bei LiLaunch aufrufen können, prüft `tools/apk-pruefen.py` bei jeder APK.
 
-- **Belegung des Startbildschirms** (`LauncherProvider`): nur für LiLaunch selbst (seit 0.2.27,
+- **Belegung des Home-Bildschirms** (`LauncherProvider`): nur für LiLaunch selbst (seit 0.2.27,
   Karte e1d1bae5). Vorher war er nach außen offen und mit zwei Rechten geschützt, die in LiLaunch
   gar nicht angelegt waren. Eine fremde App hätte sie selbst anlegen und die Belegung lesen oder
   ändern können.
 - **Raster-Vorschau für die Hintergrundbild-Auswahl** (`LauncherCustomizationProvider`): prüft
   im Code, dass der Aufrufer `BIND_WALLPAPER` (nur das System) oder das eigene Recht
   `GRID_CONTROL` (signature) hat.
-- **Gesten-Aktionen von außen** (`RunHandlerActivity`, für Verknüpfungen auf dem Startbildschirm):
-  Fremde Apps können nur drei Aktionen auslösen: App-Übersicht öffnen, Suche öffnen oder eine App
-  starten. Sperren, Mitteilungen und Übersicht sind von außen gesperrt, und es fließen keine
-  Daten zurück. Nebenwirkung: Ein solcher Aufruf beendet den Wackelmodus.
-- **Startbildschirm, Einstellungen, Widget hinzufügen, Symbolpaket anwenden**: normale
-  Android-Einstiege, die jede Startbildschirm-App anbietet.
+- **Bild als Hintergrund übernehmen** (`SetWallpaperActivity`, seit 0.2.47): nimmt ein Bild
+  (`image/*`) über „Teilen“ (`SEND`), „Verwenden als“ (`ATTACH_DATA`) und „Zuschneiden und als
+  Hintergrund festlegen“ (`CROP_AND_SET_WALLPAPER`) an. LiLaunch liest nur dieses eine Bild, zeigt
+  eine Vorschau und setzt erst nach „Hinzufügen“ und einer Auswahl im Aktionsblatt. Eine fremde
+  App kann den Hintergrund also nicht ohne dein Tippen ändern, und es fließen keine Daten zurück.
+- **Home-Bildschirm, Einstellungen, Widget hinzufügen, Symbolpaket anwenden**: normale
+  Android-Einstiege, die jede Home-Bildschirm-App anbietet.
+
+Nicht mehr von außen erreichbar: die Gesten-Aktionen (`RunHandlerActivity`, seit 0.2.28 nur
+noch für LiLaunch selbst).
 
 ## Berechtigungen
 
@@ -73,13 +78,13 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 
 | Berechtigung | Wofür |
 |---|---|
-| Alle Apps sehen (`QUERY_ALL_PACKAGES`) | Ein Startbildschirm muss alle Apps anzeigen und starten können |
+| Alle Apps sehen (`QUERY_ALL_PACKAGES`) | Eine Home-Bildschirm-App muss alle Apps anzeigen und starten können |
 | App-Verknüpfungen (`ACCESS_SHORTCUTS`) | Kurzbefehle beim langen Drücken auf ein Symbol |
-| Hintergrundbild setzen (`SET_WALLPAPER`, `SET_WALLPAPER_HINTS`) | Hintergrund ändern; „Hintergrundbild wählen“ setzt das gewählte Bild für Home- und Sperrbildschirm (ohne Sicherung durch Android) |
+| Hintergrundbild setzen (`SET_WALLPAPER`, `SET_WALLPAPER_HINTS`) | Hintergrund ändern: „Als Hintergrundbildpaar festlegen“ setzt dasselbe Bild für Home- und Sperrbildschirm, „Home-Bildschirm anpassen“ setzt das Original auf den Sperrbildschirm und Farbe, Foto oder weichgezeichnetes Bild auf den Home-Bildschirm (jeweils ohne Sicherung durch Android) |
 | Vibrieren (`VIBRATE`) | Rückmeldung beim Ziehen, Wackelmodus |
 | Taschenlampe (`FLASHLIGHT`) | Taschenlampen-Aktion im Smartspace (Lawnchair) |
 | Statusleiste aufklappen (`EXPAND_STATUS_BAR`) | Geste „Nach unten wischen“ öffnet die Benachrichtigungen |
-| Nach dem Start (`RECEIVE_BOOT_COMPLETED`) | aus Launcher3, wird geprüft |
+| Nach dem Start (`RECEIVE_BOOT_COMPLETED`) | aus Launcher3, ohne Wirkung: LiLaunch hat keinen Empfänger dafür (Kandidat zum Entfernen) |
 | Apps deinstallieren anfragen (`REQUEST_DELETE_PACKAGES`) | „App entfernen“ – Android fragt jedes Mal nach |
 | Google-Suchleiste (`com.google.android.apps.nexuslauncher.permission.QSB`) | Berechtigung der Google-App, nicht von Android: nur wenn die Google-App installiert ist, darf LiLaunch deren Suchleiste einbetten; ohne Google-App wirkungslos |
 | Smartspacer (`com.kieronquinn.app.smartspacer.permission.ACCESS_SMARTSPACER`) | Berechtigung der App Smartspacer: nur wenn Smartspacer installiert ist, darf LiLaunch deren Karten anzeigen; ohne Smartspacer wirkungslos |
@@ -89,14 +94,14 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Berechtigung | Wofür | Wann gefragt |
 |---|---|---|
 | Kontakte (`READ_CONTACTS`) | Kontakte in der Suche | erst wenn du „Personen“ in der Suche einschaltest |
-| Foto für das Hintergrundbild (System-Fotoauswahl, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte Foto | nur wenn du Home-Bildschirm › Hintergrund › „Hintergrundbild wählen“ antippst. LiLaunch legt davon eine verkleinerte, unscharfe Fassung für geöffnete Ordner im App-Speicher ab (nicht in Sicherungen) und löscht sie, sobald ein anderes Hintergrundbild gesetzt wird |
+| Foto für das Hintergrundbild (System-Fotoauswahl oder von einer anderen App übergeben, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte bzw. übergebene Foto (bei „Home-Bildschirm anpassen“ › Foto auch dieses zweite) | nur wenn du „Hintergrundbild wählen“ antippst oder ein Bild an LiLaunch übergibst. LiLaunch legt vom Home-Bild eine verkleinerte, unscharfe Fassung für Dock und Ordner im App-Speicher ab (nicht in Sicherungen). Sie ersetzt die vorige und wird gelöscht, sobald ein anderes Hintergrundbild gesetzt wird. Aus ihr liest LiLaunch auch die Helligkeit oben und unten, um Status- und Navigationsleiste hell oder dunkel zu zeichnen |
 | Ordner für die Dateisuche (Systemauswahl, keine Berechtigung) | Dateisuche nach Dateinamen | nur Ordner, die du unter Suche › Dateien selbst hinzufügst; „Entfernen“ gibt die Freigabe an Android zurück |
-| Private Bereiche (`ACCESS_HIDDEN_PROFILES`) | privaten Bereich von Android 15 anzeigen | Android gibt sie nur, solange LiLaunch Standard-Startbildschirm ist |
+| Private Bereiche (`ACCESS_HIDDEN_PROFILES`) | privaten Bereich von Android 15 anzeigen | Android gibt sie nur, solange LiLaunch als Home-Bildschirm eingestellt ist |
 | Benachrichtigungen anzeigen (`POST_NOTIFICATIONS`) | Hinweis nach einem Absturz mit Fehlerbericht | Android fragt beim ersten Mal |
 | Nutzungsstatistik (`PACKAGE_USAGE_STATS`) | App-Vorschläge nach Häufigkeit | Sonderzugriff in den Android-Einstellungen |
 | Benachrichtigungszugriff (Dienst `NotificationListener`) | Punkte bzw. Zahlen an Symbolen | Sonderzugriff in den Android-Einstellungen |
 | Bedienungshilfe (`LawnchairAccessibilityService`) | Gesten wie „Doppeltippen zum Sperren“ | Sonderzugriff in den Android-Einstellungen |
-| Widgets einbinden (`BIND_APPWIDGET`) | Widgets auf dem Startbildschirm | Android fragt beim ersten Widget |
+| Widgets einbinden (`BIND_APPWIDGET`) | Widgets auf dem Home-Bildschirm | Android fragt beim ersten Widget |
 
 ### Bekommt LiLaunch als normale App nicht
 
