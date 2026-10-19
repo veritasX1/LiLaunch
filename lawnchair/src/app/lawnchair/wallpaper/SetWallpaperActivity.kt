@@ -33,6 +33,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -41,6 +42,7 @@ import androidx.core.content.IntentCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.lawnchair.ui.CupertinoActionSheet
 import app.lawnchair.ui.CupertinoAlert
 import com.android.launcher3.R
@@ -73,6 +75,14 @@ class SetWallpaperActivity : Activity() {
             return
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // Wie iOS: Vorschau ohne Statusleiste, sie stieß an die Knöpfe (Michelle 0.2.49)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.statusBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
 
@@ -99,7 +109,8 @@ class SetWallpaperActivity : Activity() {
         root.addView(cancel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { leftMargin = side })
         root.addView(add, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { rightMargin = side })
         root.setOnApplyWindowInsetsListener { _, insets ->
-            val top = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.systemBars()).top + dp(8f)
+            // Ausgeblendete Statusleiste: oben nur Kamera-Aussparung beachten
+            val top = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.displayCutout()).top + dp(8f)
             listOf(cancel, add).forEach { (it.layoutParams as FrameLayout.LayoutParams).topMargin = top; it.requestLayout() }
             (clock.layoutParams as FrameLayout.LayoutParams).topMargin = top + dp(CLOCK_TOP_DP)
             clock.requestLayout()
@@ -123,7 +134,7 @@ class SetWallpaperActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 if (bitmap == null) {
-                    showFailure()
+                    showFailure(R.string.lilaunch_wallpaper_open_failed)
                 } else {
                     preview = bitmap
                     image.setImageBitmap(bitmap)
@@ -154,15 +165,15 @@ class SetWallpaperActivity : Activity() {
                     finish()
                 } else {
                     busy = false
-                    showFailure()
+                    showFailure(R.string.lilaunch_wallpaper_pick_failed)
                 }
             }
         }
     }
 
-    private fun showFailure() {
+    private fun showFailure(message: Int) {
         CupertinoAlert(this).show(
-            getText(R.string.lilaunch_wallpaper_pick_failed),
+            getText(message),
             null,
             emptyList(),
             cancelLabel = getText(android.R.string.ok),

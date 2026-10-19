@@ -17,6 +17,7 @@
 
 package app.lawnchair.ui
 
+import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
@@ -28,6 +29,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowInsets
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.android.launcher3.R
@@ -70,8 +72,13 @@ class CupertinoActionSheet(private val context: Context) {
         )
         val side = dp(SIDE_DP).toInt()
         column.setPadding(side, 0, side, side)
+        // Über die Gestenleiste heben (Michelle 0.2.49: „Abbrechen“ lag in der Gestenzone). Der
+        // Dialog bekommt die Insets nicht zuverlässig – Wert aus dem aufrufenden Fenster nehmen.
+        val navBottom = (context as? Activity)?.window?.decorView?.rootWindowInsets
+            ?.getInsets(WindowInsets.Type.navigationBars() or WindowInsets.Type.tappableElement())?.bottom ?: 0
+        column.setPadding(side, 0, side, side + navBottom)
         column.setOnApplyWindowInsetsListener { v, insets ->
-            val bottom = insets.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom
+            val bottom = maxOf(navBottom, insets.getInsets(WindowInsets.Type.navigationBars()).bottom)
             v.setPadding(side, 0, side, side + bottom)
             insets
         }
