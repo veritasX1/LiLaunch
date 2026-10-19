@@ -10,6 +10,7 @@
     <color name="lilaunch_alert_material">#2C2C2E</color>
     <!-- Kontextmenü wie iOS 18 (ohne Unschärfe fast deckendes Material) -->
     <color name="lilaunch_menu_material">#2C2C2E</color>
+    <color name="lilaunch_menu_group_gap">#33000000</color>
     <color name="lilaunch_alert_separator">#99545458</color>
     <!-- Geöffneter Ordner: durchscheinendes Material über dem unscharfen Startbildschirm -->
     <color name="lilaunch_folder_material">#993A3A3C</color>

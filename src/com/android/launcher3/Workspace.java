@@ -1973,7 +1973,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             boolean jiggling = mLauncher instanceof app.lawnchair.LawnchairLauncher
                     && ((app.lawnchair.LawnchairLauncher) mLauncher).getJiggleMode().isActive();
             if (!dragOptions.isAccessibleDrag && !jiggling) {
-                dragOptions.preDragCondition = btv.startLongPressAction();
+                // LiLaunch: Apps auf Startseite und Dock zeigen das iOS-Menü wie Ordner
+                ItemInfo btvInfo = btv.getTag() instanceof ItemInfo tagInfo ? tagInfo : null;
+                boolean onHome = btvInfo != null
+                        && (btvInfo.container == LauncherSettings.Favorites.CONTAINER_DESKTOP
+                        || btvInfo.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT);
+                dragOptions.preDragCondition = onHome
+                        && mLauncher instanceof app.lawnchair.LawnchairLauncher lawnchair
+                        ? app.lawnchair.ui.popup.AppOptionsPopup.show(lawnchair, btv)
+                        : btv.startLongPressAction();
             }
             if (btv.isDisplaySearchResult()) {
                 dragOptions.preDragEndScale = (float) mAllAppsIconSize / btv.getIconSize();

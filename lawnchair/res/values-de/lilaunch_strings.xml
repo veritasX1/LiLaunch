@@ -28,4 +28,5 @@
     <string name="lilaunch_folder_rename">Umbenennen</string>
     <string name="lilaunch_edit_home_screen">Home-Bildschirm bearbeiten</string>
     <string name="lilaunch_remove_folder">Ordner entfernen</string>
+    <string name="lilaunch_remove_app">App entfernen</string>
 </resources>

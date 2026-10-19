@@ -30,4 +30,5 @@
     <string name="lilaunch_folder_rename">Rename</string>
     <string name="lilaunch_edit_home_screen">Edit Home Screen</string>
     <string name="lilaunch_remove_folder">Remove Folder</string>
+    <string name="lilaunch_remove_app">Remove App</string>
 </resources>

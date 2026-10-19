@@ -44,6 +44,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.drawToBitmap
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
+import com.android.launcher3.util.Executors
 import com.android.launcher3.views.BaseDragLayer
 
 /**
@@ -63,10 +64,16 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         fun setProgress(progress: Float)
     }
 
+    /**
+     * Ein Eintrag. Einträge mit anderer [group] trennt eine breite Fuge (HIG: höchstens etwa drei
+     * Gruppen). [loadIcon] lädt ein Symbol im Hintergrund nach (z. B. Kürzel einer App).
+     */
     class Item(
         val label: CharSequence,
         val icon: Drawable?,
         val destructive: Boolean = false,
+        val group: Int = 0,
+        val loadIcon: (() -> Drawable?)? = null,
         val onClick: () -> Unit,
     )
 
@@ -124,13 +131,17 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         val bars = dragLayer.rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())
         val minTop = (bars?.top ?: 0) + margin
         val maxBottom = dragLayer.height - (bars?.bottom ?: 0) - margin
-        val cardHeight = items.size * dp(ROW_HEIGHT_DP) + (items.size - 1)
+        val groupGaps = items.zipWithNext().count { (a, b) -> a.group != b.group }
+        val cardHeight = items.size * dp(ROW_HEIGHT_DP) + (items.size - 1 - groupGaps) +
+            groupGaps * dp(GROUP_GAP_DP)
         val roomBelow = maxBottom - anchor.bottom - gap
         val roomAbove = anchor.top - gap - minTop
         val below = roomBelow >= cardHeight || (roomAbove < cardHeight && roomBelow >= roomAbove)
         val ordered = if (below) items else items.asReversed()
         for ((index, item) in ordered.withIndex()) {
-            if (index > 0) card.addView(separator())
+            if (index > 0) {
+                card.addView(if (ordered[index - 1].group != item.group) groupGap() else separator())
+            }
             card.addView(row(item))
         }
 
@@ -194,7 +205,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     }
 
     private fun neededWidth(item: Item): Float {
-        val icon = if (item.icon != null) dp(ICON_DP) + dp(ROW_SIDE_DP) else 0f
+        val icon = if (item.icon != null || item.loadIcon != null) dp(ICON_DP) + dp(ROW_SIDE_DP) else 0f
         return 2 * dp(ROW_SIDE_DP) + textPaint.measureText(item.label.toString()) + icon + 1
     }
 
@@ -222,10 +233,17 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
             )
-            if (item.icon != null) {
+            if (item.icon != null || item.loadIcon != null) {
                 addView(
                     ImageView(context).apply {
-                        setImageDrawable(item.icon.mutate().apply { setTint(color) })
+                        // Eigene Symbole in Textfarbe; nachgeladene (App-Kürzel) bleiben farbig
+                        item.icon?.let { setImageDrawable(it.mutate().apply { setTint(color) }) }
+                        item.loadIcon?.let { load ->
+                            Executors.UI_HELPER_EXECUTOR.execute {
+                                val drawable = runCatching(load).getOrNull()
+                                if (drawable != null) post { setImageDrawable(drawable) }
+                            }
+                        }
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                     },
                     LinearLayout.LayoutParams(dp(ICON_DP).toInt(), dp(ICON_DP).toInt()).apply { marginStart = side },
@@ -237,6 +255,12 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                 postDelayedOnRoot(CLOSE_MS) { item.onClick() }
             }
         }
+    }
+
+    /** Fuge zwischen Gruppen (iOS ≈ 8 pt, dunkler als die Fläche). */
+    private fun groupGap() = View(context).apply {
+        setBackgroundColor(context.getColor(R.color.lilaunch_menu_group_gap))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(GROUP_GAP_DP).toInt())
     }
 
     /** 0,33 pt bei iOS = eine Gerätezeile. */
@@ -285,6 +309,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private companion object {
         const val WIDTH_DP = 250f
         const val ROW_HEIGHT_DP = 44f
+        const val GROUP_GAP_DP = 8f
         const val ROW_SIDE_DP = 16f
         const val ICON_DP = 20f
         const val TEXT_SP = 17f

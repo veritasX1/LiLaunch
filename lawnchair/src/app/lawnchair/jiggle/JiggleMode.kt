@@ -221,7 +221,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         badges[view] = badge
     }
 
-    private fun confirmRemove(view: View, info: WorkspaceItemInfo) {
+    fun confirmRemove(view: View, info: WorkspaceItemInfo) {
         val uninstall = LawnchairShortcut.UNINSTALL.getShortcut(launcher, info, view)
         val actions = ArrayList<DialogAction>()
         if (uninstall != null) {
