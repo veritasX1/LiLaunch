@@ -170,8 +170,9 @@ public class OptionsPopupView<T extends Context & ActivityContext> extends Arrow
         return show(activityContext, targetRect, items, shouldAddArrow, 0 /* width */);
     }
 
+    /** LiLaunch: öffentlich, damit das Ordner-Menü breiter sein kann (iOS-Menüs ≈ 250 pt). */
     @Nullable
-    private static <T extends Context & ActivityContext> OptionsPopupView<T> show(
+    public static <T extends Context & ActivityContext> OptionsPopupView<T> show(
             @Nullable ActivityContext activityContext,
             RectF targetRect,
             List<OptionItem> items,

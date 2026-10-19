@@ -67,7 +67,8 @@ object FolderOptionsPopup {
             },
         )
 
-        val popup = OptionsPopupView.show<LawnchairLauncher>(launcher, targetRect(launcher, icon), items, true)
+        val width = launcher.resources.getDimensionPixelSize(R.dimen.lilaunch_folder_menu_width)
+        val popup = OptionsPopupView.show<LawnchairLauncher>(launcher, targetRect(launcher, icon), items, false, width)
             ?: return null
         val threshold = launcher.resources.getDimensionPixelSize(R.dimen.deep_shortcuts_start_drag_threshold)
         return object : DragOptions.PreDragCondition {

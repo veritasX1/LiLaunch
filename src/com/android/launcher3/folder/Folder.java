@@ -956,7 +956,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 setState(STATE_OPEN);
                 if (mRenameWhenOpen) {
                     mRenameWhenOpen = false;
-                    mFolderName.requestFocus();
+                    // Fokus allein öffnet die Tastatur nicht (Michelle 0.2.24); ein Bild später
+                    // noch einmal, falls das Fenster nach dem Schließen des Menüs noch umschaltet
+                    mFolderName.showKeyboard();
+                    mFolderName.post(mFolderName::showKeyboard);
                 }
                 announceAccessibilityChanges();
                 AccessibilityManagerCompat.sendTestProtocolEventToTest(getContext(),

@@ -8,4 +8,6 @@
     <!-- Umbenennen: Name in einer Kapsel mit ⊗ am Ende -->
     <dimen name="lilaunch_folder_title_edit_padding">14dp</dimen>
     <dimen name="lilaunch_folder_title_clear_size">20dp</dimen>
+    <!-- Kontextmenü am Ordner: iOS-Menüs sind ≈ 250 pt breit („Home-Bildschirm bearbeiten“ passt) -->
+    <dimen name="lilaunch_folder_menu_width">250dp</dimen>
 </resources>
