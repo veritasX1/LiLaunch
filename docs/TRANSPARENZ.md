@@ -43,8 +43,8 @@ Nur in Testfassungen (Debug-Build, nie in der Release-Fassung): zwei Empfänger 
 über `adb`. `DEBUG_BADGE` setzt Beispielzahlen an Symbolen. `DEBUG_FOLDER` schaltet Teile der
 Ordner-Unschärfe ab (`mode`, `surfaces`), setzt mit `bottom` den ersten Ordner der sichtbaren
 Seite in die unterste Reihe (verändert die Belegung des Home-Bildschirms), stellt mit `focusloss`
-den Fokusverlust beim Ziehen nach und entfernt mit `a11yremove` ein Symbol über die
-Bedienungshilfen-Aktion „Entfernen“. Sie lesen keine Mitteilungen und senden nichts.
+den Fokusverlust beim Ziehen nach und löst mit `a11yremove` die Bedienungshilfen-Aktion
+„Entfernen“ aus (öffnet nur die Rückfrage, entfernt wird erst nach „Vom Home-Bildschirm entfernen“). Sie lesen keine Mitteilungen und senden nichts.
 
 ## Von außen erreichbar
 
