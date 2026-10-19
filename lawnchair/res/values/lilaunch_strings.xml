@@ -40,4 +40,13 @@
     <!-- Seiten bearbeiten: Seite ein-/ausblenden (iOS 18) -->
     <string name="lilaunch_page_hide">Hide page</string>
     <string name="lilaunch_page_show">Show page</string>
+    <string name="lilaunch_page_visible">Page visible</string>
+    <string name="lilaunch_page_default_shown">Home page, always visible</string>
+    <!-- Seitenübersicht im Wackelmodus (iOS 18, Apple Support 108324) -->
+    <string name="lilaunch_pages_edit">Edit pages</string>
+    <string name="lilaunch_page_n">Page %1$d</string>
+    <string name="lilaunch_page_remove_n">Remove page %1$d</string>
+    <string name="lilaunch_page_remove_title">Remove Page?</string>
+    <string name="lilaunch_page_remove_message">The apps on this page stay installed and remain available in the app overview. Widgets on this page are removed.</string>
+    <string name="lilaunch_page_remove_action">Remove</string>
 </resources>

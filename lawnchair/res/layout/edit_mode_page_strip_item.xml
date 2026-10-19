@@ -16,7 +16,7 @@
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:background="@android:color/transparent"
-        android:contentDescription="@string/lilaunch_page_hide"
+        android:contentDescription="@string/lilaunch_page_visible"
         android:padding="10dp"
         android:src="@drawable/lilaunch_ic_page_shown" />
 

@@ -36,4 +36,12 @@
     <string name="lilaunch_a11y_remove">Entfernen …</string>
     <string name="lilaunch_page_hide">Seite ausblenden</string>
     <string name="lilaunch_page_show">Seite einblenden</string>
+    <string name="lilaunch_page_visible">Seite sichtbar</string>
+    <string name="lilaunch_page_default_shown">Standardseite, immer sichtbar</string>
+    <string name="lilaunch_pages_edit">Seiten bearbeiten</string>
+    <string name="lilaunch_page_n">Seite %1$d</string>
+    <string name="lilaunch_page_remove_n">Seite %1$d entfernen</string>
+    <string name="lilaunch_page_remove_title">Seite entfernen?</string>
+    <string name="lilaunch_page_remove_message">Die Apps auf dieser Seite bleiben installiert und sind weiter in der App-Übersicht. Widgets auf dieser Seite werden entfernt.</string>
+    <string name="lilaunch_page_remove_action">Entfernen</string>
 </resources>

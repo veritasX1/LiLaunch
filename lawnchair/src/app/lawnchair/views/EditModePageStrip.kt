@@ -7,6 +7,8 @@ import android.view.View
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.CheckBox
 import android.widget.ImageButton
 import android.widget.TextView
 import androidx.recyclerview.widget.DefaultItemAnimator
@@ -314,9 +316,18 @@ class EditModePageStrip @JvmOverloads constructor(
             holder.visibleButton.setImageResource(
                 if (item.isHidden) R.drawable.lilaunch_ic_page_hidden else R.drawable.lilaunch_ic_page_shown,
             )
+            // Bedienungshilfen: Kontrollkästchen „Seite sichtbar“ mit echtem Zustand (Michelle 0.2.44)
             holder.visibleButton.contentDescription = resources.getString(
-                if (item.isHidden) R.string.lilaunch_page_show else R.string.lilaunch_page_hide,
+                if (item.isDefault) R.string.lilaunch_page_default_shown else R.string.lilaunch_page_visible,
             )
+            holder.visibleButton.accessibilityDelegate = object : View.AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfo) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = CheckBox::class.java.name
+                    info.isCheckable = true
+                    info.isChecked = !item.isHidden
+                }
+            }
             holder.visibleButton.isEnabled = !item.isDefault
             holder.visibleButton.alpha = if (item.isDefault) 0.35f else 1f
             holder.visibleButton.setOnClickListener {

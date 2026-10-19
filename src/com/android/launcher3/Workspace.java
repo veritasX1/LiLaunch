@@ -3654,8 +3654,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     /**
-     * LiLaunch: Seite ein- oder ausblenden wie in iOS 18. Die Standardseite und die letzte
-     * sichtbare Seite lassen sich nicht ausblenden. Symbole und Datenbank bleiben unverändert.
+     * LiLaunch: Seite ein- oder ausblenden wie in iOS 18. Die letzte sichtbare Seite lässt sich
+     * nicht ausblenden. Symbole und Datenbank bleiben unverändert.
      */
     public boolean setReorderablePageGroupHidden(int groupIndex, boolean hidden) {
         IntArray starts = getReorderablePageGroupStarts();
@@ -3663,9 +3663,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return false;
         }
         if (hidden) {
-            if (groupIndex == getDefaultPageGroupIndex()) {
-                return false;
-            }
             int shownGroups = 0;
             for (int i = 0; i < starts.size(); i++) {
                 if (!isScreenHidden(mScreenOrder.get(starts.get(i)))) shownGroups++;
@@ -3685,6 +3682,47 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
         persistHiddenScreenIds();
         applyHiddenScreens();
+        return true;
+    }
+
+    /**
+     * LiLaunch: Ausgeblendete Seite entfernen wie in iOS 18. Symbole und Ordner gehen vom
+     * Home-Bildschirm, die Apps bleiben in der App-Übersicht; Widgets werden gelöscht.
+     */
+    public boolean removeHiddenReorderablePageGroup(int groupIndex) {
+        if (!isReorderablePageGroupHidden(groupIndex)) {
+            return false;
+        }
+        int start = getReorderablePageGroupStarts().get(groupIndex);
+        IntArray screenIds = new IntArray();
+        for (int i = 0; i < getPanelCount() && start + i < mScreenOrder.size(); i++) {
+            screenIds.add(mScreenOrder.get(start + i));
+        }
+        for (int i = 0; i < screenIds.size(); i++) {
+            int screenId = screenIds.get(i);
+            CellLayout layout = mWorkspaceScreens.get(screenId);
+            if (layout == null) continue;
+            ShortcutAndWidgetContainer items = layout.getShortcutsAndWidgets();
+            for (int j = items.getChildCount() - 1; j >= 0; j--) {
+                View item = items.getChildAt(j);
+                if (item.getTag() instanceof ItemInfo info) {
+                    mLauncher.removeItem(item, info, true, "LiLaunch: ausgeblendete Seite entfernt");
+                }
+            }
+            int currentPage = getNextPage();
+            int index = indexOfChild(layout);
+            mWorkspaceScreens.remove(screenId);
+            mScreenOrder.removeValue(screenId);
+            forgetHiddenScreen(screenId, layout);
+            removeView(layout);
+            if (index >= 0 && index < currentPage) {
+                setCurrentPage(currentPage - 1);
+            }
+        }
+        persistCurrentScreenOrderSync();
+        updatePageScrollValues();
+        dispatchPageCountChanged();
+        updateAccessibilityViewPageDescription();
         return true;
     }
 
@@ -4095,19 +4133,20 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * Falls back to {@link #DEFAULT_PAGE} if the stored page is out of range.
      */
     public int getDefaultPage() {
-        int storedPage = PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getDefaultHomePage());
-        int pageCount = getChildCount();
-        if (storedPage >= 0 && storedPage < pageCount) {
-            return storedPage;
+        // LiLaunch: Wie iOS 18 gibt es keine wählbare Startseite – Home ist die erste sichtbare Seite
+        for (int i = 0; i < mScreenOrder.size(); i += getPanelCount()) {
+            if (!isScreenHidden(mScreenOrder.get(i))) {
+                return i;
+            }
         }
         return DEFAULT_PAGE;
     }
 
     /**
-     * Sets the given page index as the default home page.
+     * LiLaunch: ohne Wirkung, die Startseite ist immer die erste sichtbare Seite (iOS 18). Das
+     * Schreiben von default_home_page startete die Activity neu (Michelle 0.2.44).
      */
     public void setDefaultPage(int pageIndex) {
-        com.patrykmichalik.opto.core.PreferenceExtensionsKt.setBlocking(mPreferenceManager2.getDefaultHomePage(), pageIndex);
     }
 
     /**

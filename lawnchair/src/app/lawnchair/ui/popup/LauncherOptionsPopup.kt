@@ -148,7 +148,8 @@ object LauncherOptionsPopup {
                     true
                 }
             }
-            .filter { it.identifier != "default_page" || !launcher.workspace.isCurrentPageDefault }
+            // LiLaunch: keine wählbare Startseite (iOS 18)
+            .filter { it.identifier != "default_page" }
             .mapNotNull { optionsList[it.identifier] }
             .forEach { options.add(it) }
 

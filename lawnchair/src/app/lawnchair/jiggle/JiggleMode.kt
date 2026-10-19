@@ -50,7 +50,6 @@ import com.android.launcher3.BubbleTextView
 import com.android.launcher3.CellLayout
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherState
-import com.android.launcher3.LauncherState.EDIT_MODE
 import com.android.launcher3.R
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.dragndrop.DragOptions
@@ -58,6 +57,7 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.pageindicators.PageIndicatorDots
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.statemanager.StateManager
@@ -147,8 +147,32 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         )
         hideStatusBar()
         showBar()
+        showPageDotsCapsule(true)
         updateBadges()
         startWiggle()
+    }
+
+    /**
+     * Wie iOS 18 (Apple Support 108324): Im Wackelmodus liegen die Seitenpunkte auf einer Kapsel,
+     * ein Tipp darauf öffnet die Seitenübersicht ([PageOverviewView]).
+     */
+    private fun showPageDotsCapsule(show: Boolean) {
+        val dots = launcher.workspace.pageIndicator as? PageIndicatorDots ?: return
+        dots.setEditCapsule(
+            show,
+            ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA),
+            View.OnClickListener { openPageOverview() },
+        )
+        dots.contentDescription = if (show) launcher.getString(R.string.lilaunch_pages_edit) else null
+        dots.importantForAccessibility =
+            if (show) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+    }
+
+    fun openPageOverview() {
+        if (!isActive) return
+        if (AbstractFloatingView.getOpenView<PageOverviewView>(launcher, AbstractFloatingView.TYPE_OPTIONS_POPUP_DIALOG) != null) return
+        AbstractFloatingView.closeAllOpenViews(launcher, false)
+        PageOverviewView(launcher).show()
     }
 
     /**
@@ -212,6 +236,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         touchDown.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
         bar = null
+        AbstractFloatingView.closeOpenViews(launcher, true, AbstractFloatingView.TYPE_OPTIONS_POPUP_DIALOG)
+        showPageDotsCapsule(false)
         showStatusBar()
     }
 
@@ -383,7 +409,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         container.translationY = top - visualInset
     }
 
-    private fun pillButton(labelRes: Int, onClick: (View) -> Unit): TextView {
+    /** Kapsel-Knopf wie „Bearbeiten“/„Fertig“, auch für die Seitenübersicht. */
+    fun pillButton(labelRes: Int, onClick: (View) -> Unit): TextView {
         return TextView(launcher).apply {
             setText(labelRes)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
@@ -441,10 +468,6 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                     .setPackage(launcher.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 launcher.startActivitySafely(it, intent, null as ItemInfo?)
-                true
-            },
-            OptionItem(launcher, R.string.lilaunch_jiggle_edit_pages, R.drawable.enter_home_gardening_icon, LauncherEvent.IGNORE) {
-                launcher.stateManager.goToState(EDIT_MODE)
                 true
             },
             // Nicht in iOS 18 (dort über den Sperrbildschirm); ohne das Lawnchair-Menü sonst nicht erreichbar

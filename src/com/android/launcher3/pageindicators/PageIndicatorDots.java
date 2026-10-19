@@ -91,6 +91,12 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     private static final int INVISIBLE_ALPHA = 0;
     private Paint mPaginationPaint;
 
+    // LiLaunch: Im Wackelmodus liegen die Punkte auf einer Kapsel, ein Tipp öffnet die
+    // Seitenübersicht (iOS 18, Apple Support 108324). Auch bei nur einer Seite sichtbar.
+    private boolean mEditCapsule;
+    private final Paint mCapsulePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final RectF sCapsuleRect = new RectF();
+
     // This value approximately overshoots to 1.5 times the original size.
     private static final float ENTER_ANIMATION_OVERSHOOT_TENSION = 4.9f;
 
@@ -488,13 +494,39 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         setMeasuredDimension(width, height);
     }
 
+    /** LiLaunch: Kapsel und Tippfläche der Seitenpunkte im Wackelmodus ein- oder ausschalten. */
+    public void setEditCapsule(boolean show, int color, @Nullable OnClickListener onClick) {
+        mEditCapsule = show;
+        mCapsulePaint.setColor(color);
+        setOnClickListener(show ? onClick : null);
+        setClickable(show);
+        if (show) {
+            mPaginationPaint.setAlpha(VISIBLE_ALPHA);
+        }
+        invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
+        if (mEditCapsule) {
+            int dots = Math.max(mNumPages, 1);
+            float padH = mDotRadius * 3.5f;
+            float halfW = (mCircleGap * (dots - 1)) / 2 + mDotRadius + padH;
+            float halfH = mDotRadius * 3.2f;
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
+            canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mCapsulePaint);
+            if (mNumPages < 2) {
+                canvas.drawCircle(cx, cy, mDotRadius, mPaginationPaint);
+                return;
+            }
+        }
         if (mNumPages < 2) {
             return;
         }
 
-        if (mShouldAutoHide && mTotalScroll == 0) {
+        if (mShouldAutoHide && mTotalScroll == 0 && !mEditCapsule) {
             mPaginationPaint.setAlpha(INVISIBLE_ALPHA);
             return;
         }
