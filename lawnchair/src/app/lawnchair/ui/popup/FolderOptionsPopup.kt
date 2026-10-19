@@ -44,20 +44,25 @@ object FolderOptionsPopup {
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_folder_rename),
                 ContextCompat.getDrawable(launcher, R.drawable.ic_edit),
-            ) { icon.post { icon.folder.openForRename() } },
+            ) { icon.folder.openForRename() },
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_edit_home_screen),
                 ContextCompat.getDrawable(launcher, R.drawable.ic_apps),
-            ) { icon.post { launcher.jiggleMode.enter() } },
+            ) { launcher.jiggleMode.enter() },
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_remove_folder),
                 ContextCompat.getDrawable(launcher, R.drawable.lilaunch_ic_minus_circle),
                 destructive = true,
-            ) { icon.post { launcher.jiggleMode.confirmRemoveFolder(icon, icon.folder.info) } },
+            ) { launcher.jiggleMode.confirmRemoveFolder(icon, icon.folder.info) },
         )
 
         val menu = CupertinoMenuView(launcher)
-        menu.show(launcher.dragLayer, targetRect(launcher, icon), items)
+        // Derselbe Weg wie beim offenen Ordner: vorab unscharfe Fassung, Startseite blendet aus
+        val backdrop = object : CupertinoMenuView.Backdrop {
+            override fun prepare() = launcher.prepareFolderBackdrop()
+            override fun setProgress(progress: Float) = launcher.setFolderBlurProgress(progress)
+        }
+        menu.show(launcher.dragLayer, targetRect(launcher, icon), items, lifted = icon, backdrop = backdrop)
         val threshold = launcher.resources.getDimensionPixelSize(R.dimen.deep_shortcuts_start_drag_threshold)
         return object : DragOptions.PreDragCondition {
             override fun shouldStartDrag(distanceDragged: Double) = distanceDragged > threshold

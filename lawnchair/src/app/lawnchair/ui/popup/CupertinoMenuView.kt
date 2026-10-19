@@ -19,8 +19,12 @@ package app.lawnchair.ui.popup
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
@@ -37,6 +41,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.drawToBitmap
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.R
 import com.android.launcher3.views.BaseDragLayer
@@ -45,9 +50,18 @@ import com.android.launcher3.views.BaseDragLayer
  * LiLaunch: Kontextmenü wie iOS 18 (HIG „Context menus“, „Menus“; Karte 15101fb6): eine Fläche mit
  * Zeilen und Trennlinien, Text links, Symbol rechts, kein Pfeil, der Bildschirm dahinter abgedunkelt.
  * Zerstörende Einträge stehen am Ende und rot. Öffnet das Menü über dem Symbol, dreht sich die
- * Reihenfolge um, damit der häufigste Eintrag dem Finger am nächsten bleibt.
+ * Reihenfolge um, damit der häufigste Eintrag dem Finger am nächsten bleibt. Mit [Backdrop] wird
+ * der Startbildschirm dahinter unscharf (derselbe günstige Weg wie beim offenen Ordner), das
+ * angehobene Symbol bleibt scharf darüber.
  */
 class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) {
+
+    /** Unschärfe hinter dem Menü, z. B. die vorab unscharfe Fassung des Hintergrundbilds. */
+    interface Backdrop {
+        /** false = keine Unschärfe möglich, dann bleibt es bei der Abdunklung. */
+        fun prepare(): Boolean
+        fun setProgress(progress: Float)
+    }
 
     class Item(
         val label: CharSequence,
@@ -69,10 +83,40 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     init {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, SCRIM_ALPHA))
+        setWillNotDraw(false)
     }
 
-    /** Legt das Menü unter (oder, ohne Platz, über) [anchor] in DragLayer-Koordinaten. */
-    fun show(dragLayer: BaseDragLayer<*>, anchor: RectF, items: List<Item>) {
+    private var backdrop: Backdrop? = null
+    private var backdropAnimator: ValueAnimator? = null
+    private var backdropProgress = 0f
+    private var lifted: Bitmap? = null
+    private val liftedRect = RectF()
+    private val liftedClip = RectF()
+
+    /**
+     * Legt das Menü unter (oder, ohne Platz, über) [anchor] in DragLayer-Koordinaten. [lifted] wird
+     * – auf [anchor] beschnitten – scharf über Unschärfe und Abdunklung gezeichnet.
+     */
+    fun show(
+        dragLayer: BaseDragLayer<*>,
+        anchor: RectF,
+        items: List<Item>,
+        lifted: View? = null,
+        backdrop: Backdrop? = null,
+    ) {
+        if (lifted != null && lifted.width > 0 && lifted.height > 0) {
+            this.lifted = lifted.drawToBitmap()
+            val onScreen = Rect()
+            val scale = dragLayer.getDescendantRectRelativeToSelf(lifted, onScreen)
+            liftedRect.set(
+                onScreen.left.toFloat(),
+                onScreen.top.toFloat(),
+                onScreen.left + lifted.width * scale,
+                onScreen.top + lifted.height * scale,
+            )
+            liftedClip.set(anchor)
+        }
+        if (backdrop?.prepare() == true) this.backdrop = backdrop
         val gap = dp(GAP_DP)
         val margin = dp(SCREEN_MARGIN_DP)
         // Navigationsleiste und Statusleiste gehören nicht zur nutzbaren Fläche (Michelle 0.2.27:
@@ -113,6 +157,31 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         alpha = 0f
         animate().alpha(1f).setDuration(OPEN_MS).start()
         card.animate().scaleX(1f).scaleY(1f).setDuration(OPEN_MS).start()
+        animateBackdrop(1f, OPEN_MS)
+    }
+
+    private fun animateBackdrop(to: Float, duration: Long) {
+        val target = backdrop ?: return
+        backdropAnimator?.cancel()
+        backdropAnimator = ValueAnimator.ofFloat(backdropProgress, to).apply {
+            this.duration = duration
+            addUpdateListener {
+                backdropProgress = it.animatedValue as Float
+                target.setProgress(backdropProgress)
+            }
+            start()
+        }
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        // Über der Abdunklung (Hintergrund dieser Ansicht), unter dem Menü
+        lifted?.let {
+            canvas.save()
+            canvas.clipRect(liftedClip)
+            canvas.drawBitmap(it, null, liftedRect, null)
+            canvas.restore()
+        }
+        super.dispatchDraw(canvas)
     }
 
     private val textPaint = TextPaint().apply {
@@ -160,7 +229,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             }
             setOnClickListener {
                 close(true)
-                item.onClick()
+                // Erst nach dem Ausblenden, damit z. B. ein Ordner seine eigene Unschärfe übernimmt
+                postDelayedOnRoot(CLOSE_MS) { item.onClick() }
             }
         }
     }
@@ -175,12 +245,20 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         animate().cancel()
         card.animate().cancel()
         if (!animate) {
+            backdropAnimator?.cancel()
+            backdrop?.setProgress(0f)
             removeFromParent()
             return
         }
+        animateBackdrop(0f, CLOSE_MS)
         animate().alpha(0f).setDuration(CLOSE_MS).setListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) = removeFromParent()
         }).start()
+    }
+
+    private fun postDelayedOnRoot(delay: Long, action: () -> Unit) {
+        val root = (parent as? View) ?: return action()
+        root.postDelayed(action, delay)
     }
 
     private fun removeFromParent() {
