@@ -22,6 +22,7 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Color
@@ -38,6 +39,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -78,6 +80,7 @@ class SetWallpaperActivity : Activity() {
     // „Home-Bildschirm anpassen“ (iPhone-Handbuch iOS 18): Farbe, eigenes Foto, „Weichzeichnen“
     private lateinit var image: ImageView
     private lateinit var homeIcons: ImageView
+    private lateinit var stage: FrameLayout
     private lateinit var clock: View
     private lateinit var cancel: TextView
     private lateinit var add: TextView
@@ -114,14 +117,23 @@ class SetWallpaperActivity : Activity() {
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         // Mittig auf Bildschirmgröße zugeschnitten – genau so setzt LiWallpaper.set das Bild
         image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-        root.addView(image, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Bühne mit Bild und Symbolen: im Editor verkleinert, damit die Wahl darunter frei liegt
+        stage = FrameLayout(this).apply {
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(STAGE_CORNER_DP).toFloat())
+                }
+            }
+        }
+        root.addView(stage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        stage.addView(image, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Home-Bildschirm-Vorschau mit den echten Symbolen und dem Dock (Michelle 0.2.53)
         homeIcons = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_XY
             visibility = View.GONE
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
-        root.addView(homeIcons, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        stage.addView(homeIcons, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // Sperrbildschirm-Vorschau: Datum über der großen Uhrzeit, mittig (iOS 18)
         val now = Date()
@@ -200,6 +212,13 @@ class SetWallpaperActivity : Activity() {
         editing = show
         if (show && homeIcons.drawable == null) captureHome()?.let(homeIcons::setImageBitmap)
         homeIcons.visibility = if (show) View.VISIBLE else View.GONE
+        // Verkleinerte Vorschau oben, Wahl darunter auf freier Fläche (Michelle 0.2.54)
+        stage.pivotX = stage.width / 2f
+        stage.pivotY = 0f
+        stage.clipToOutline = show
+        stage.animate().scaleX(if (show) STAGE_SCALE else 1f).scaleY(if (show) STAGE_SCALE else 1f)
+            .translationY(if (show) (add.bottom + dp(STAGE_GAP_DP)).toFloat() else 0f)
+            .setDuration(STAGE_MS).start()
         clock.visibility = if (show) View.GONE else View.VISIBLE
         editor.visibility = if (show) View.VISIBLE else View.GONE
         add.setText(if (show) R.string.lilaunch_jiggle_done else R.string.lilaunch_wallpaper_set_add)
@@ -469,6 +488,10 @@ class SetWallpaperActivity : Activity() {
         const val EDITOR_BOTTOM_DP = 28f
         const val DISABLED_ALPHA = 0.4f
         const val REQUEST_HOME_PHOTO = 41
+        const val STAGE_SCALE = 0.62f
+        const val STAGE_CORNER_DP = 40f
+        const val STAGE_GAP_DP = 12f
+        const val STAGE_MS = 250L
         const val DOCK_PAD_DP = 14f
         const val DOCK_ALPHA = 0x8C
         const val DOCK_CORNER = 0.3f
