@@ -24,6 +24,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -41,6 +42,7 @@ import app.lawnchair.ui.popup.LawnchairShortcut
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.CellLayout
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherState
 import com.android.launcher3.LauncherState.EDIT_MODE
 import com.android.launcher3.R
@@ -302,12 +304,35 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         container.addView(edit, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL))
         container.addView(done, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL))
         val side = dp(BAR_SIDE_MARGIN_DP).toInt()
-        container.setPadding(side, dp(BAR_TOP_MARGIN_DP).toInt(), side, 0)
+        container.setPadding(side, 0, side, 0)
 
         val lp = BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.gravity = Gravity.TOP
+        // Lage selbst rechnen (placeBar), nicht um die Statusleiste verschoben
+        lp.ignoreInsets = true
         launcher.dragLayer.addView(container, lp)
         bar = container
+        container.post { placeBar(container) }
+    }
+
+    /**
+     * Michelle 0.2.36: Die Kapseln schnitten die Oberkante der obersten Symbole ab. Jetzt sitzen
+     * sie mittig zwischen dem unteren, leeren Teil der Statusleiste und den „–“ der obersten Reihe.
+     */
+    private fun placeBar(container: View) {
+        val statusBar = launcher.dragLayer.insets.top
+        val bandTop = statusBar * STATUS_BAR_USABLE
+        var bandBottom = statusBar + dp(BAND_FALLBACK_DP)
+        val xy = FloatArray(2)
+        for ((view, badge) in badges) {
+            val info = view.tag as? ItemInfo ?: continue
+            if (info.container != LauncherSettings.Favorites.CONTAINER_DESKTOP || info.cellY != 0) continue
+            xy[0] = badge.bounds.left.toFloat()
+            xy[1] = badge.bounds.top.toFloat()
+            launcher.dragLayer.getDescendantCoordRelativeToSelf(view, xy)
+            if (xy[1] > bandTop) bandBottom = minOf(bandBottom, xy[1])
+        }
+        container.translationY = (bandTop + bandBottom) / 2f - container.height / 2f
     }
 
     private fun pillButton(labelRes: Int, onClick: (View) -> Unit): TextView {
@@ -321,10 +346,18 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             setPadding(h, v, h, v)
             minHeight = dp(MIN_TOUCH_DP).toInt()
             gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                cornerRadius = dp(MIN_TOUCH_DP)
-                setColor(ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA))
-            }
+            // Tippfläche 34 dp, sichtbar nur eine flachere Kapsel – sie reicht nicht mehr über die Symbole
+            val visualInset = ((dp(MIN_TOUCH_DP) - dp(PILL_HEIGHT_DP)) / 2f).toInt()
+            background = InsetDrawable(
+                GradientDrawable().apply {
+                    cornerRadius = dp(PILL_HEIGHT_DP) / 2f
+                    setColor(ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA))
+                },
+                0,
+                visualInset,
+                0,
+                visualInset,
+            )
             setOnClickListener { onClick(it) }
         }
     }
@@ -367,9 +400,13 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     companion object {
         private const val WIGGLE_DEGREES = 1.6f
         private const val WIGGLE_PERIOD_MS = 260L
-        private const val BAR_TOP_MARGIN_DP = 6f
         private const val BAR_SIDE_MARGIN_DP = 16f
         private const val MIN_TOUCH_DP = 34f
+        private const val PILL_HEIGHT_DP = 26f
+
+        // Uhr und Symbole der Statusleiste sitzen mittig; das untere Viertel ist frei
+        private const val STATUS_BAR_USABLE = 0.75f
+        private const val BAND_FALLBACK_DP = 24f
         private const val PILL_ALPHA = 220
         private const val BADGE_SIZE_DP = 22f
         private const val BADGE_INSET_DP = 4f
