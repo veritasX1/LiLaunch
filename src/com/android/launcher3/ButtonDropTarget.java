@@ -220,7 +220,9 @@ public abstract class ButtonDropTarget extends TextView
             mActive = false;
         } else {
             setupItemInfo(dragObject.dragInfo);
-            mActive = supportsDrop(dragObject.dragInfo);
+            // LiLaunch: ohne sichtbare Leiste darf ein Ziel auch nichts annehmen
+            mActive = supportsDrop(dragObject.dragInfo)
+                    && DropTargetBar.showsDropTargets(dragObject, options);
         }
         setVisibility(mActive ? View.VISIBLE : View.GONE);
 

@@ -221,8 +221,11 @@ public class WorkspaceStateTransitionAnimation {
             PageAlphaProvider pageAlphaProvider, PropertySetter propertySetter,
             StateAnimationConfig config) {
         float pageAlpha = pageAlphaProvider.getPageAlpha(childIndex);
-        float springLoadedProgress =
-                (state instanceof  SpringLoadedState || state instanceof EditModeState) ? 1f : 0f;
+        // LiLaunch: Beim Ziehen bleibt die Seite wie bei iOS ohne grauen Rahmen (Michelle 19.10.);
+        // nur „Seiten bearbeiten“ (EditModeState) zeigt die Seitenkarten
+        float springLoadedProgress = (state instanceof SpringLoadedState
+                && !SpringLoadedState.LILAUNCH_KEEP_FULL_SIZE)
+                || state instanceof EditModeState ? 1f : 0f;
         propertySetter.setFloat(cl,
                 CellLayout.SPRING_LOADED_PROGRESS, springLoadedProgress, ZOOM_OUT);
         Interpolator fadeInterpolator = config.getInterpolator(ANIM_WORKSPACE_FADE,

@@ -23,6 +23,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -70,7 +71,9 @@ class CupertinoAlert(private val context: Context) {
 
         val cancel = Action(context.getText(android.R.string.cancel)) {}
         box.addView(separator(horizontal = true))
-        if (actions.size == 1) {
+        // Nebeneinander nur, wenn beide Beschriftungen in eine Hälfte passen (Michelle 0.2.27:
+        // „Vom Home-Bildschirm entfernen“ brach dreizeilig um), sonst gestapelt
+        if (actions.size == 1 && fitsHalf(cancel.label, bold = true) && fitsHalf(actions[0].label, bold = false)) {
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(button(dialog, cancel, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(separator(horizontal = false))
@@ -92,6 +95,14 @@ class CupertinoAlert(private val context: Context) {
             setDimAmount(DIM)
         }
         dialog.show()
+    }
+
+    private fun fitsHalf(label: CharSequence, bold: Boolean): Boolean {
+        val paint = TextPaint().apply {
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP, context.resources.displayMetrics)
+            typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        }
+        return paint.measureText(label.toString()) <= dp(WIDTH_DP) / 2 - 2 * dp(BUTTON_SIDE_DP) - 1
     }
 
     private fun button(dialog: Dialog, action: Action, bold: Boolean) = text(

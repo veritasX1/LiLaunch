@@ -25,11 +25,14 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.text.TextPaint
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -66,24 +69,34 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     init {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, SCRIM_ALPHA))
-        addView(card, LinearLayout.LayoutParams(dp(WIDTH_DP).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     /** Legt das Menü unter (oder, ohne Platz, über) [anchor] in DragLayer-Koordinaten. */
     fun show(dragLayer: BaseDragLayer<*>, anchor: RectF, items: List<Item>) {
         val gap = dp(GAP_DP)
         val margin = dp(SCREEN_MARGIN_DP)
+        // Navigationsleiste und Statusleiste gehören nicht zur nutzbaren Fläche (Michelle 0.2.27:
+        // unterste Reihe öffnete nach unten und „Ordner entfernen“ lag unter dem Rand)
+        val bars = dragLayer.rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())
+        val minTop = (bars?.top ?: 0) + margin
+        val maxBottom = dragLayer.height - (bars?.bottom ?: 0) - margin
         val cardHeight = items.size * dp(ROW_HEIGHT_DP) + (items.size - 1)
-        val below = anchor.bottom + gap + cardHeight <= dragLayer.height - margin
+        val roomBelow = maxBottom - anchor.bottom - gap
+        val roomAbove = anchor.top - gap - minTop
+        val below = roomBelow >= cardHeight || (roomAbove < cardHeight && roomBelow >= roomAbove)
         val ordered = if (below) items else items.asReversed()
         for ((index, item) in ordered.withIndex()) {
             if (index > 0) card.addView(separator())
             card.addView(row(item))
         }
 
-        val width = dp(WIDTH_DP)
+        // Mindestens 250 dp, breiter wenn ein Eintrag sonst nicht in eine Zeile passt
+        val width = maxOf(dp(WIDTH_DP), items.maxOf { neededWidth(it) })
+            .coerceAtMost(dragLayer.width - 2 * margin)
+        addView(card, LinearLayout.LayoutParams(width.toInt(), ViewGroup.LayoutParams.WRAP_CONTENT))
         val left = (anchor.centerX() - width / 2).coerceIn(margin, dragLayer.width - margin - width)
-        val top = if (below) anchor.bottom + gap else anchor.top - gap - cardHeight
+        val top = (if (below) anchor.bottom + gap else anchor.top - gap - cardHeight)
+            .coerceIn(minTop, (maxBottom - cardHeight).coerceAtLeast(minTop))
         (card.layoutParams as LinearLayout.LayoutParams).apply {
             leftMargin = left.toInt()
             topMargin = top.toInt()
@@ -100,6 +113,16 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         alpha = 0f
         animate().alpha(1f).setDuration(OPEN_MS).start()
         card.animate().scaleX(1f).scaleY(1f).setDuration(OPEN_MS).start()
+    }
+
+    private val textPaint = TextPaint().apply {
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, resources.displayMetrics)
+        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+    }
+
+    private fun neededWidth(item: Item): Float {
+        val icon = if (item.icon != null) dp(ICON_DP) + dp(ROW_SIDE_DP) else 0f
+        return 2 * dp(ROW_SIDE_DP) + textPaint.measureText(item.label.toString()) + icon + 1
     }
 
     private fun row(item: Item): View {
@@ -120,7 +143,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP)
                     setTextColor(color)
                     typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                    maxLines = 1
+                    isSingleLine = true
+                    ellipsize = TextUtils.TruncateAt.END
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),

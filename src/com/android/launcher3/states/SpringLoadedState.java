@@ -37,7 +37,7 @@ public class SpringLoadedState extends LauncherState {
 
     public static final float DEPTH_15_PERCENT = 0.15f;
 
-    private static final boolean LILAUNCH_KEEP_FULL_SIZE = true;
+    public static final boolean LILAUNCH_KEEP_FULL_SIZE = true;
 
     public SpringLoadedState(int id) {
         super(id, LAUNCHER_STATE_HOME, STATE_FLAGS);

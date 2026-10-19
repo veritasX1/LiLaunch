@@ -161,7 +161,8 @@ public class CellLayout extends ViewGroup {
 
     // Used to visualize the grid and drop locations
     private boolean mVisualizeCells = false;
-    private boolean mVisualizeDropLocation = true;
+    // LiLaunch: iOS zeigt beim Ziehen keinen Umriss des Zielfelds
+    private boolean mVisualizeDropLocation = false;
     private RectF mVisualizeGridRect = new RectF();
     private Paint mVisualizeGridPaint = new Paint();
     private int mGridVisualizationRoundingRadius;
