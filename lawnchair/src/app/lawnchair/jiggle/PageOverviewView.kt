@@ -49,6 +49,7 @@ import app.lawnchair.wallpaper.LiWallpaper
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.CellLayout
 import com.android.launcher3.R
+import com.android.launcher3.Utilities
 import com.android.launcher3.views.BaseDragLayer
 
 /**
@@ -73,7 +74,6 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
 
     init {
         orientation = VERTICAL
-        setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, SCRIM_ALPHA))
         // Tipp auf eine freie Stelle = Fertig
         content.setOnClickListener { close(true) }
         addView(content, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -120,6 +120,15 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
         mIsOpen = true
 
         backdropReady = launcher.prepareFolderBackdrop()
+        // Wie der geöffnete Ordner: mit unscharfer Fassung leicht, ohne sie stärker abgedunkelt,
+        // damit vom Startbildschirm darunter nichts durchscheint (Michelle 0.2.45)
+        val dark = Utilities.isDarkTheme(launcher)
+        val scrim = when {
+            backdropReady -> if (dark) 0.4f else 0.25f
+            else -> if (dark) 0.6f else 0.45f
+        }
+        setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, (scrim * 255).toInt()))
+        launcher.jiggleMode.fadeHomeForOverview(true, OPEN_MS)
         alpha = 0f
         grid.scaleX = START_SCALE
         grid.scaleY = START_SCALE
@@ -222,6 +231,7 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
     override fun handleClose(animate: Boolean) {
         animate().cancel()
         mIsOpen = false
+        launcher.jiggleMode.fadeHomeForOverview(false, if (animate) CLOSE_MS else 0L)
         if (!animate) {
             backdropAnimator?.cancel()
             if (backdropReady) launcher.setFolderBlurProgress(0f)
@@ -306,8 +316,12 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
             frame.addView(thumbnail, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            val badgeSize = dp(MINUS_DP).toInt()
+            // Sichtbar 24 dp, Tippfläche 44 dp (HIG); die Mitte bleibt an der Bildecke
+            val badgeSize = dp(MINUS_TOUCH_DP).toInt()
+            val minusInset = ((badgeSize - dp(MINUS_DP)) / 2).toInt()
+            val minusOffset = (dp(MINUS_DP) / 3 + minusInset).toInt()
             val minus = ImageView(launcher).apply {
+                setPadding(minusInset, minusInset, minusInset, minusInset)
                 setImageDrawable(
                     MinusBadgeDrawable(
                         launcher.getColor(R.color.lilaunch_jiggle_badge),
@@ -319,8 +333,8 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
             frame.addView(
                 minus,
                 FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.TOP or Gravity.START).apply {
-                    leftMargin = -badgeSize / 3
-                    topMargin = -badgeSize / 3
+                    leftMargin = -minusOffset
+                    topMargin = -minusOffset
                 },
             )
             frame.clipChildren = false
@@ -368,15 +382,16 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
     }
 
     private companion object {
-        const val SCRIM_ALPHA = 0x33
         const val FALLBACK_ALPHA = 0x99
-        const val SIDE_MARGIN_DP = 36f
-        const val CELL_PADDING_DP = 10f
+        const val SIDE_MARGIN_DP = 24f
+        // Platz für die 44-dp-Tippfläche des „–“, die über die Bildecke hinausragt
+        const val CELL_PADDING_DP = 18f
         const val CORNER_FRACTION = 0.1f
         const val CHECK_DP = 24f
         const val CHECK_TOUCH_DP = 44f
         const val CHECK_GAP_DP = 4f
         const val MINUS_DP = 24f
+        const val MINUS_TOUCH_DP = 44f
         const val MINUS_THICKNESS_DP = 2.2f
         const val DONE_TOP_DP = 8f
         const val DONE_SIDE_DP = 16f

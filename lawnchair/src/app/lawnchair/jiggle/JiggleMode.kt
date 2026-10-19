@@ -168,6 +168,18 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             if (show) View.IMPORTANT_FOR_ACCESSIBILITY_YES else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
 
+    /**
+     * Blendet Startseite, Dock, Seitenpunkte und „Bearbeiten“/„Fertig“ unter der Seitenübersicht
+     * aus – wie bei iOS sind dort nur die Seitenbilder und ein „Fertig“ zu sehen (Michelle 0.2.45).
+     */
+    fun fadeHomeForOverview(hidden: Boolean, duration: Long) {
+        val target = if (hidden) 0f else 1f
+        listOfNotNull(launcher.workspace, launcher.hotseat, launcher.workspace.pageIndicator as? View, bar).forEach {
+            it.animate().cancel()
+            if (duration > 0) it.animate().alpha(target).setDuration(duration).start() else it.alpha = target
+        }
+    }
+
     fun openPageOverview() {
         if (!isActive) return
         if (AbstractFloatingView.getOpenView<PageOverviewView>(launcher, AbstractFloatingView.TYPE_OPTIONS_POPUP_DIALOG) != null) return
