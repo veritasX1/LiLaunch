@@ -50,6 +50,7 @@ import com.android.launcher3.LauncherSettings
 import com.android.launcher3.LauncherState
 import com.android.launcher3.LauncherState.EDIT_MODE
 import com.android.launcher3.R
+import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
@@ -84,9 +85,6 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     private val badges = WeakHashMap<View, MinusBadgeDrawable>()
     private val touchDown = WeakHashMap<View, PointF>()
 
-    // Karte 926fb979: Bedienungshilfe-Aktion „Entfernen“ je Symbol (das „–“ ist nur gezeichnet)
-    private val removeActions = WeakHashMap<View, Int>()
-    private val removeActionTitles = WeakHashMap<View, String>()
 
     // Merkt sich, wo der Finger auf einem Symbol aufsetzt; der Klick selbst kennt keine Position.
     private val touchSlop = ViewConfiguration.get(launcher).scaledTouchSlop
@@ -190,9 +188,6 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             view.overlay.remove(badge)
             view.setOnTouchListener(null)
         }
-        for ((view, id) in removeActions) ViewCompat.removeAccessibilityAction(view, id)
-        removeActions.clear()
-        removeActionTitles.clear()
         badges.clear()
         touchDown.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
@@ -258,7 +253,6 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         view.overlay.add(badge)
         view.setOnTouchListener(touchRecorder)
         badges[view] = badge
-        addRemoveAction(view)
     }
 
     /**
@@ -267,28 +261,15 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
      */
     fun debugPerformRemoveAction(title: String): String {
         if (!isActive) return "Wackelmodus ist aus"
-        val view = removeActionTitles.entries.firstOrNull { it.value == title }?.key
-            ?: return "kein Symbol „$title“, vorhanden: ${removeActionTitles.values.sorted()}"
-        val id = removeActions[view] ?: return "keine Aktion an „$title“"
+        fun nameOf(view: View) = when (view) {
+            is FolderIcon -> view.mInfo.title?.toString()
+            else -> (view.tag as? ItemInfo)?.title?.toString()
+        }
+        val view = badges.keys.firstOrNull { nameOf(it) == title }
+            ?: return "kein Symbol „$title“, vorhanden: ${badges.keys.mapNotNull { nameOf(it) }.sorted()}"
+        // Derselbe Weg wie ein Bildschirmleser: über den LauncherAccessibilityDelegate des Symbols
+        val id = LauncherAccessibilityDelegate.LILAUNCH_JIGGLE_REMOVE
         return "„$title“ Aktion $id ausgelöst: ${view.performAccessibilityAction(id, null)}"
-    }
-
-    private fun addRemoveAction(view: View) {
-        val title = when (view) {
-            is FolderIcon -> view.mInfo.title?.takeIf { it.isNotBlank() } ?: launcher.getString(R.string.lilaunch_folder_untitled)
-            else -> (view.tag as? ItemInfo)?.title ?: return
-        }
-        removeActionTitles[view] = title.toString()
-        removeActions[view] = ViewCompat.addAccessibilityAction(
-            view,
-            launcher.getString(R.string.lilaunch_remove_action, title),
-        ) { v, _ ->
-            when (v) {
-                is FolderIcon -> confirmRemoveFolder(v, v.mInfo)
-                else -> (v.tag as? WorkspaceItemInfo)?.let { confirmRemove(v, it) }
-            }
-            true
-        }
     }
 
     fun confirmRemove(view: View, info: WorkspaceItemInfo) {

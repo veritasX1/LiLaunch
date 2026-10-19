@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LiLaunch: Bedienungshilfe-Aktion „–“ im Wackelmodus (Karte 926fb979) -->
+    <item type="id" name="lilaunch_action_jiggle_remove" />
+</resources>

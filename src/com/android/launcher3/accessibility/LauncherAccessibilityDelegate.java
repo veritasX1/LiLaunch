@@ -39,6 +39,7 @@ import com.android.launcher3.dragndrop.DragOptions;
 import com.android.launcher3.dragndrop.DragOptions.PreDragCondition;
 import com.android.launcher3.dragndrop.DragView;
 import com.android.launcher3.folder.Folder;
+import com.android.launcher3.folder.FolderIcon;
 import com.android.launcher3.keyboard.KeyboardDragAndDropView;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppPairInfo;
@@ -84,12 +85,16 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
     protected static final int RESIZE = R.id.action_resize;
     public static final int DEEP_SHORTCUTS = R.id.action_deep_shortcuts;
     public static final int CLOSE = R.id.action_close;
+    // LiLaunch (Karte 926fb979): das „–“ im Wackelmodus, mit derselben Hinweisbox
+    public static final int LILAUNCH_JIGGLE_REMOVE = R.id.lilaunch_action_jiggle_remove;
 
     public LauncherAccessibilityDelegate(Launcher launcher) {
         super(launcher);
 
         mActions.put(REMOVE, new LauncherAction(
                 REMOVE, R.string.remove_drop_target_label, KeyEvent.KEYCODE_X));
+        mActions.put(LILAUNCH_JIGGLE_REMOVE, new LauncherAction(LILAUNCH_JIGGLE_REMOVE,
+                R.string.lilaunch_a11y_remove, KeyEvent.KEYCODE_DEL));
         mActions.put(UNINSTALL, new LauncherAction(
                 UNINSTALL, R.string.uninstall_drop_target_label, KeyEvent.KEYCODE_U));
         mActions.put(DISMISS_PREDICTION, new LauncherAction(DISMISS_PREDICTION,
@@ -148,6 +153,10 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             out.add(mActions.get(CLOSE));
         }
 
+        if (isJiggleRemovable(host, item)) {
+            out.add(mActions.get(LILAUNCH_JIGGLE_REMOVE));
+        }
+
         if (supportAddToWorkSpace(item)) {
             out.add(mActions.get(ADD_TO_WORKSPACE));
         }
@@ -177,9 +186,29 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
         return result;
     }
 
+    /** LiLaunch: Im Wackelmodus tragen Apps und Ordner auf Startseite und Dock ein „–“. */
+    private boolean isJiggleRemovable(View host, ItemInfo item) {
+        return mContext instanceof app.lawnchair.LawnchairLauncher lawnchair
+                && lawnchair.getJiggleMode().isActive()
+                && (item.container == LauncherSettings.Favorites.CONTAINER_DESKTOP
+                        || item.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT)
+                && ((host instanceof FolderIcon && item instanceof FolderInfo)
+                        || (host instanceof BubbleTextView && item instanceof WorkspaceItemInfo));
+    }
+
     @Override
     protected boolean performAction(final View host, final ItemInfo item, int action,
             boolean fromKeyboard) {
+        if (action == LILAUNCH_JIGGLE_REMOVE && isJiggleRemovable(host, item)) {
+            app.lawnchair.jiggle.JiggleMode jiggle =
+                    ((app.lawnchair.LawnchairLauncher) mContext).getJiggleMode();
+            if (host instanceof FolderIcon folderIcon) {
+                jiggle.confirmRemoveFolder(folderIcon, (FolderInfo) item);
+            } else {
+                jiggle.confirmRemove(host, (WorkspaceItemInfo) item);
+            }
+            return true;
+        }
         if (action == ACTION_LONG_CLICK) {
             PreDragCondition dragCondition = null;
             // Long press should be consumed for workspace items, and it should invoke the

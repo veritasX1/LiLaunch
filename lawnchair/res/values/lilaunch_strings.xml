@@ -36,4 +36,5 @@
     <string name="lilaunch_pick_preference">Choose a setting on the left</string>
     <string name="lilaunch_manage_apps">Choose apps</string>
     <string name="lilaunch_remove_action">Remove “%1$s”</string>
+    <string name="lilaunch_a11y_remove">Remove…</string>
 </resources>
