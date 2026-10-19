@@ -23,9 +23,11 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.ImageDecoder
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
@@ -33,13 +35,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.core.content.IntentCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import app.lawnchair.ui.CupertinoActionSheet
+import app.lawnchair.ui.CupertinoAlert
 import com.android.launcher3.R
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -47,7 +53,10 @@ import java.util.concurrent.Executors
  * Hintergrund festlegen“ (Galerie-Apps landen hier, wenn LiLaunch Home ist), „Verwenden als …“
  * und „Teilen“. LiLaunch setzt das Bild dann selbst und rechnet die unscharfe Fassung für Dock
  * und Ordner; das System könnte das Bild nachträglich nicht herausgeben (Android 13/14).
- * Vorschau mit „Abbrechen“/„Festlegen“, damit keine App ungefragt den Hintergrund ändert.
+ * Ablauf wie iOS 18 „Als Hintergrund verwenden“ (Apple Support 102638): Vorschau des Sperrbildschirms
+ * mit Datum und Uhrzeit, oben „Abbrechen“ und „Hinzufügen“, danach Aktionsblatt „Als Hintergrundpaar
+ * festlegen“. Ohne Toast – iOS kehrt einfach zur aufrufenden App zurück. So ändert auch keine App
+ * ungefragt den Hintergrund.
  */
 class SetWallpaperActivity : Activity() {
 
@@ -72,14 +81,28 @@ class SetWallpaperActivity : Activity() {
         val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         root.addView(image, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
+        // Sperrbildschirm-Vorschau: Datum über der großen Uhrzeit, mittig (iOS 18)
+        val now = Date()
+        val clock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            addView(label(DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), now), DATE_SP, 600))
+            addView(label(DateFormat.getTimeFormat(this@SetWallpaperActivity).format(now), TIME_SP, 700).apply {
+                includeFontPadding = false
+            })
+        }
+        root.addView(clock, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
+
         val cancel = pill(R.string.lilaunch_wallpaper_set_cancel, bold = false) { finish() }
-        val apply = pill(R.string.lilaunch_wallpaper_set_apply, bold = true) { apply(it) }
+        val add = pill(R.string.lilaunch_wallpaper_set_add, bold = true) { askHowToSet() }
         val side = dp(16f)
         root.addView(cancel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { leftMargin = side })
-        root.addView(apply, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { rightMargin = side })
+        root.addView(add, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { rightMargin = side })
         root.setOnApplyWindowInsetsListener { _, insets ->
             val top = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.systemBars()).top + dp(8f)
-            listOf(cancel, apply).forEach { (it.layoutParams as FrameLayout.LayoutParams).topMargin = top; it.requestLayout() }
+            listOf(cancel, add).forEach { (it.layoutParams as FrameLayout.LayoutParams).topMargin = top; it.requestLayout() }
+            (clock.layoutParams as FrameLayout.LayoutParams).topMargin = top + dp(CLOCK_TOP_DP)
+            clock.requestLayout()
             insets
         }
         setContentView(root)
@@ -100,8 +123,7 @@ class SetWallpaperActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 if (bitmap == null) {
-                    Toast.makeText(this, R.string.lilaunch_wallpaper_pick_failed, Toast.LENGTH_SHORT).show()
-                    finish()
+                    showFailure()
                 } else {
                     preview = bitmap
                     image.setImageBitmap(bitmap)
@@ -110,24 +132,51 @@ class SetWallpaperActivity : Activity() {
         }
     }
 
-    private fun apply(button: View) {
-        val target = uri ?: return
+    private fun askHowToSet() {
         if (busy || preview == null) return
+        CupertinoActionSheet(this).show(
+            null,
+            listOf(CupertinoAlert.Action(getText(R.string.lilaunch_wallpaper_set_pair)) { apply() }),
+        )
+    }
+
+    private fun apply() {
+        val target = uri ?: return
+        if (busy) return
         busy = true
-        button.alpha = 0.5f
         val appContext = applicationContext
         worker.execute {
             val ok = LiWallpaper.set(appContext, target)
             runOnUiThread {
-                Toast.makeText(
-                    appContext,
-                    if (ok) R.string.lilaunch_wallpaper_pick_done else R.string.lilaunch_wallpaper_pick_failed,
-                    Toast.LENGTH_SHORT,
-                ).show()
-                setResult(if (ok) RESULT_OK else RESULT_CANCELED)
-                finish()
+                if (isDestroyed) return@runOnUiThread
+                if (ok) {
+                    setResult(RESULT_OK)
+                    finish()
+                } else {
+                    busy = false
+                    showFailure()
+                }
             }
         }
+    }
+
+    private fun showFailure() {
+        CupertinoAlert(this).show(
+            getText(R.string.lilaunch_wallpaper_pick_failed),
+            null,
+            emptyList(),
+            cancelLabel = getText(android.R.string.ok),
+            onCancel = { if (preview == null) finish() },
+        )
+    }
+
+    private fun label(value: CharSequence, sizeSp: Float, weight: Int) = TextView(this).apply {
+        text = value
+        setTextColor(Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        typeface = Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), weight, false)
+        gravity = Gravity.CENTER
+        setShadowLayer(dp(6f).toFloat(), 0f, 0f, ColorUtils.setAlphaComponent(Color.BLACK, 0x40))
     }
 
     override fun onDestroy() {
@@ -139,13 +188,14 @@ class SetWallpaperActivity : Activity() {
         setText(label)
         setTextColor(Color.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        if (bold) setTypeface(typeface, Typeface.BOLD)
         gravity = Gravity.CENTER
         minHeight = dp(44f)
         setPadding(dp(16f), 0, dp(16f), 0)
         background = GradientDrawable().apply {
             cornerRadius = dp(22f).toFloat()
-            setColor(ColorUtils.setAlphaComponent(Color.BLACK, 0x66))
+            // Graues Material wie die Knöpfe im iOS-Hintergrund-Editor
+            setColor(ColorUtils.setAlphaComponent(Color.rgb(0x3A, 0x3A, 0x3C), 0xB3))
         }
         setOnClickListener(onClick)
     }
@@ -155,6 +205,9 @@ class SetWallpaperActivity : Activity() {
 
     private companion object {
         const val TAG = "LiLaunchSetWallpaper"
+        const val DATE_SP = 20f
+        const val TIME_SP = 92f
+        const val CLOCK_TOP_DP = 44f
 
         fun imageUri(intent: Intent?): Uri? {
             intent ?: return null

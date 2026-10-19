@@ -17,6 +17,7 @@
 package app.lawnchair.ui.preferences.destinations
 
 import android.content.Context
+import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -50,15 +51,13 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.HomeScreenGrid
 import app.lawnchair.util.collectAsStateBlocking
-import app.lawnchair.wallpaper.LiWallpaper
+import app.lawnchair.wallpaper.SetWallpaperActivity
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.celllayout.CellPosMapper
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 object HomeScreenRoutes {
     const val GRID = "grid"
@@ -309,18 +308,13 @@ fun HomeScreenTextColorPreference(
 @Composable
 private fun LiWallpaperPreference() {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val appContext = context.applicationContext
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) { LiWallpaper.set(appContext, uri) }
-            Toast.makeText(
-                appContext,
-                if (ok) R.string.lilaunch_wallpaper_pick_done else R.string.lilaunch_wallpaper_pick_failed,
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
+        // Gleicher Ablauf wie iOS 18: Vorschau, „Hinzufügen“, „Als Hintergrundpaar festlegen“
+        context.startActivity(
+            Intent(Intent.ACTION_ATTACH_DATA, uri, context, SetWallpaperActivity::class.java)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
+        )
     }
     ClickablePreference(
         label = stringResource(id = R.string.lilaunch_wallpaper_pick_label),

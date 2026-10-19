@@ -43,8 +43,15 @@ class CupertinoAlert(private val context: Context) {
 
     class Action(val label: CharSequence, val destructive: Boolean = false, val onClick: () -> Unit)
 
-    fun show(title: CharSequence, message: CharSequence?, actions: List<Action>) {
+    fun show(
+        title: CharSequence,
+        message: CharSequence?,
+        actions: List<Action>,
+        cancelLabel: CharSequence = context.getText(android.R.string.cancel),
+        onCancel: () -> Unit = {},
+    ) {
         val dialog = Dialog(context)
+        dialog.setOnCancelListener { onCancel() }
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
         val box = LinearLayout(context).apply {
@@ -69,7 +76,8 @@ class CupertinoAlert(private val context: Context) {
             )
         }
 
-        val cancel = Action(context.getText(android.R.string.cancel)) {}
+        // Ohne weitere Aktion wird „Abbrechen“ zum einzigen Knopf, z. B. „OK“ bei einer Meldung
+        val cancel = Action(cancelLabel, onClick = onCancel)
         box.addView(separator(horizontal = true))
         // Nebeneinander nur, wenn beide Beschriftungen in eine Hälfte passen (Michelle 0.2.27:
         // „Vom Home-Bildschirm entfernen“ brach dreizeilig um), sonst gestapelt

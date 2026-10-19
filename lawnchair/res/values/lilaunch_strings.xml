@@ -23,12 +23,13 @@
     <string name="lilaunch_wallpaper_scrolling_label">Move Wallpaper When Swiping</string>
     <string name="lilaunch_wallpaper_scrolling_description">Off: the wallpaper stays still between pages.</string>
     <string name="lilaunch_wallpaper_pick_label">Choose Wallpaper</string>
-    <string name="lilaunch_wallpaper_pick_description">For Home and Lock Screen. Only a wallpaper chosen here or handed to LiLaunch from another app (“Use as”, “Share”) appears blurred behind the Dock and folders.</string>
+    <string name="lilaunch_wallpaper_pick_description">For Home and Lock Screen. Only a wallpaper chosen here or handed to LiLaunch from another app (“Use as Wallpaper”) appears blurred behind the Dock and folders.</string>
     <string name="lilaunch_wallpaper_pick_done">Wallpaper set</string>
     <string name="lilaunch_wallpaper_pick_failed">Couldn’t set the wallpaper</string>
-    <string name="lilaunch_wallpaper_set_label">Set as Wallpaper</string>
+    <string name="lilaunch_wallpaper_set_label">Use as Wallpaper</string>
     <string name="lilaunch_wallpaper_set_cancel">Cancel</string>
-    <string name="lilaunch_wallpaper_set_apply">Set</string>
+    <string name="lilaunch_wallpaper_set_add">Add</string>
+    <string name="lilaunch_wallpaper_set_pair">Set as Wallpaper Pair</string>
     <!-- Kontextmenü eines Ordners (iOS 18) -->
     <string name="lilaunch_folder_rename">Rename</string>
     <string name="lilaunch_edit_home_screen">Edit Home Screen</string>
