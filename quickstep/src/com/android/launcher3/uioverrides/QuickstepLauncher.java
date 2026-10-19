@@ -1041,7 +1041,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         if (BaseDepthController.sDebugFolderBlurMode == BaseDepthController.FOLDER_BLUR_OFF) {
             progress = 0f;
         }
-        getDepthController().folderDepth.setValue(Utilities.boundToRange(progress, 0f, 1f));
+        progress = Utilities.boundToRange(progress, 0f, 1f);
+        getDepthController().folderDepth.setValue(progress);
+        getDepthController().applyFolderFade(progress);
     }
 
     @Override

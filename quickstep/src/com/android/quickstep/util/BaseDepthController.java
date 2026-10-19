@@ -83,6 +83,11 @@ public class BaseDepthController {
     public static final int FOLDER_BLUR_OFF = 1;
     public static final int FOLDER_BLUR_WINDOW_ONLY = 2;
     public static final int FOLDER_BLUR_WORKSPACE_ONLY = 3;
+    // Wie Trebuchet: Fenster-Unschärfe folgt dem Ordner ab dem ersten Bild, Startseite und Dock
+    // blenden aus statt unscharf zu werden (kein RenderEffect)
+    public static final int FOLDER_BLUR_TREBUCHET = 4;
+    // Deckkraft von Startseite/Dock bei ganz geöffnetem Ordner (Modus 4)
+    private static final float FOLDER_FADE_MIN_ALPHA = 0.15f;
     public static int sDebugFolderBlurMode = FOLDER_BLUR_NORMAL;
     // Der Ordner ändert den Radius in so vielen Stufen statt bei jedem Bild
     private static final int FOLDER_BLUR_STEPS = 6;
@@ -260,7 +265,7 @@ public class BaseDepthController {
                 && !hasOpaqueBg && !mPauseBlurs
                 ? (int) (blurAmount * mMaxBlurRadius) : 0;
         boolean folderDriven = isFolderDriven();
-        if (folderDriven) {
+        if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
             int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
             newBlur = Math.min(mMaxBlurRadius, Math.round(newBlur / (float) step) * step);
         }
@@ -306,6 +311,7 @@ public class BaseDepthController {
             // folderWindowBlurFactor()
             int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
             windowBlur = sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY ? 0
+                    : sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET ? mCurrentBlur
                     : Math.round(mCurrentBlur * folderWindowBlurFactor() / step) * step;
         }
         boolean wantsEarlyWakeUp = blurAmount > 0 && blurAmount < 1;
@@ -410,7 +416,8 @@ public class BaseDepthController {
 
         // LiLaunch: Ein geöffneter Ordner macht Startseite und Dock unscharf, auch auf NORMAL.
         boolean folderBlur = folderDepth.getValue() > 0f;
-        if (folderBlur && isFolderDriven() && sDebugFolderBlurMode == FOLDER_BLUR_WINDOW_ONLY) {
+        if (folderBlur && isFolderDriven() && (sDebugFolderBlurMode == FOLDER_BLUR_WINDOW_ONLY
+                || sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET)) {
             clearWorkspaceRenderEffects();
             return false;
         }
@@ -465,6 +472,20 @@ public class BaseDepthController {
         float progress = folderDepth.getValue();
         return Utilities.boundToRange(
                 (progress - FOLDER_WINDOW_BLUR_START) / (1f - FOLDER_WINDOW_BLUR_START), 0f, 1f);
+    }
+
+    /**
+     * LiLaunch (Modus 4): Startseite und Dock mit dem Ordner-Fortschritt ausblenden. Über die
+     * Übergangs-Deckkraft, damit sich das nicht mit den Deckkräften der Launcher-Zustände mischt.
+     */
+    public void applyFolderFade(float progress) {
+        float alpha = sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET
+                ? 1f - (1f - FOLDER_FADE_MIN_ALPHA) * progress : 1f;
+        mLauncher.getDepthBlurTargets().forEach(target -> {
+            if (target.getTransitionAlpha() != alpha) {
+                target.setTransitionAlpha(alpha);
+            }
+        });
     }
 
     /** LiLaunch: true, wenn gerade der geöffnete Ordner die Tiefe bestimmt (nicht Alle Apps o. Ä.). */
