@@ -49,6 +49,8 @@ import com.android.launcher3.util.MultiPropertyFactory;
 import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.systemui.shared.system.BlurUtils;
 
+import app.lawnchair.wallpaper.LiWallpaper;
+
 /**
  * Utility class for applying depth effect
  */
@@ -246,12 +248,15 @@ public class BaseDepthController {
             mLastZoomDepth = zoomDepth;
             if (enableScalingRevealHomeAnimation()) {
                 mWallpaperManager.setWallpaperZoomOut(windowToken, zoomDepth);
+                // LiLaunch: Ausschnitte der unscharfen Fassung folgen dem Zoom des Systems
+                LiWallpaper.setWallpaperZoomOut(zoomDepth);
             } else {
                 // The API's full zoom-out is three times larger than the zoom-out we apply
                 // to the
                 // icons. To keep the two consistent throughout the animation while keeping
                 // Launcher's concept of full depth unchanged, we divide the depth by 3 here.
                 mWallpaperManager.setWallpaperZoomOut(windowToken, zoomDepth / 3);
+                LiWallpaper.setWallpaperZoomOut(zoomDepth / 3);
             }
         }
 

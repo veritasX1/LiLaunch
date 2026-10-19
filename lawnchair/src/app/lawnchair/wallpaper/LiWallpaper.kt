@@ -19,6 +19,7 @@ package app.lawnchair.wallpaper
 
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
@@ -70,6 +71,31 @@ object LiWallpaper {
     @JvmStatic
     var screen = Point()
         private set
+
+    // Zoom, den der Launcher zuletzt ans System gesendet hat (0 = Startbildschirm, 1 = ganz heraus)
+    @Volatile
+    private var zoomOut = 0f
+
+    // Größter Zoom des Systems (WallpaperController: Maßstab = lerp(1, max, 1 − zoomOut))
+    private val maxScale: Float by lazy {
+        val res = Resources.getSystem()
+        val id = res.getIdentifier("config_wallpaperMaxScale", "dimen", "android")
+        val value = if (id != 0) runCatching { res.getFloat(id) }.getOrNull() else null
+        if (value != null && value >= 1f) value else 1.1f
+    }
+
+    /** Vom DepthController bei jedem gesendeten setWallpaperZoomOut aufrufen. */
+    @JvmStatic
+    fun setWallpaperZoomOut(zoom: Float) {
+        zoomOut = zoom.coerceIn(0f, 1f)
+    }
+
+    /**
+     * Maßstab, mit dem das System das Hintergrundbild gerade um die Bildschirmmitte vergrößert
+     * zeigt (Startbildschirm ≈ 1,10, Michelle 19.10.). Die Ausschnitte müssen ihn übernehmen.
+     */
+    @JvmStatic
+    fun wallpaperScale(): Float = 1f + (maxScale - 1f) * (1f - zoomOut)
 
     /** Messschalter (nur Debug): Dock und Ordnerplatten ohne Ausschnitt, wie bis 0.2.18. */
     @Volatile

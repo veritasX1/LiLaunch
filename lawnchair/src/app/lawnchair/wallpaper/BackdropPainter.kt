@@ -33,7 +33,8 @@ import kotlin.math.roundToInt
  * LiLaunch: Pinsel für eine Fläche (Dock, Ordnerplatte), der den Ausschnitt der vorab unscharfen
  * Fassung ([LiWallpaper]) zeigt, der auf dem Bildschirm hinter ihr liegt – wie iOS 18, ohne jedes
  * Bild neu unscharf zu rechnen. Der Ausschnitt hängt an der Bildschirmlage, nicht an der Fläche:
- * Bewegt sie sich (Blättern, Ziehen, Wackeln), zeichnet [watch] sie neu.
+ * Bewegt sie sich (Blättern, Ziehen, Wackeln) oder zoomt das System das Bild (Alle Apps,
+ * App-Start), zeichnet [watch] sie neu.
  */
 class BackdropPainter {
 
@@ -50,6 +51,7 @@ class BackdropPainter {
     private val drawn = Matrix()
     private val check = Matrix()
     private var drawnValid = false
+    private var drawnScale = 1f
     private val point = IntArray(2)
     private var checkedHost: View? = null
     private var hostInLauncher = false
@@ -77,8 +79,10 @@ class BackdropPainter {
         toScreen(host, drawn)
         drawnValid = true
         if (!drawn.invert(inverse)) return null
-        // Fassung → Bildschirm → host → Leinwand
+        // Fassung → Bildschirm (vom System um die Mitte vergrößert) → host → Leinwand
+        drawnScale = LiWallpaper.wallpaperScale()
         local.setScale(screen.x / bitmap.width.toFloat(), screen.y / bitmap.height.toFloat())
+        local.postScale(drawnScale, drawnScale, screen.x / 2f, screen.y / 2f)
         local.postConcat(inverse)
         local.postTranslate(-dx, -dy)
         shader.setLocalMatrix(local)
@@ -91,7 +95,7 @@ class BackdropPainter {
         val listener = ViewTreeObserver.OnPreDrawListener {
             if (drawnValid) {
                 toScreen(host, check)
-                if (check != drawn) host.invalidate()
+                if (check != drawn || LiWallpaper.wallpaperScale() != drawnScale) host.invalidate()
             }
             true
         }

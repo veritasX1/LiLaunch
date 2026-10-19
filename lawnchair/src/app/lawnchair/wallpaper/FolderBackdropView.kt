@@ -22,6 +22,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 
@@ -35,7 +36,7 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
     private var bitmap: Bitmap? = null
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val src = Rect()
-    private val dst = Rect()
+    private val dst = RectF()
     private val location = IntArray(2)
 
     init {
@@ -51,10 +52,9 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
      */
     fun prepare(enabled: Boolean): Boolean {
         val next = if (enabled) LiWallpaper.currentBlurred() else null
-        if (next !== bitmap) {
-            bitmap = next
-            invalidate()
-        }
+        bitmap = next
+        // Auch bei gleichem Bild: der Zoom des Systems kann sich seit dem letzten Ordner geändert haben
+        invalidate()
         return next != null
     }
 
@@ -70,13 +70,17 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
 
     override fun onDraw(canvas: Canvas) {
         val bitmap = bitmap ?: return
-        // Das Bild füllt den ganzen Bildschirm (mit Leisten); die Ebene beginnt evtl. versetzt
+        // Das Bild füllt den ganzen Bildschirm (mit Leisten), vom System um die Mitte vergrößert;
+        // die Ebene beginnt evtl. versetzt
         val metrics = resources.displayMetrics
-        val screenW = maxOf(rootView.width, metrics.widthPixels)
-        val screenH = maxOf(rootView.height, metrics.heightPixels)
+        val screenW = maxOf(rootView.width, metrics.widthPixels).toFloat()
+        val screenH = maxOf(rootView.height, metrics.heightPixels).toFloat()
+        val scale = LiWallpaper.wallpaperScale()
         getLocationOnScreen(location)
         src.set(0, 0, bitmap.width, bitmap.height)
-        dst.set(-location[0], -location[1], screenW - location[0], screenH - location[1])
+        val left = (screenW - screenW * scale) / 2f - location[0]
+        val top = (screenH - screenH * scale) / 2f - location[1]
+        dst.set(left, top, left + screenW * scale, top + screenH * scale)
         canvas.drawBitmap(bitmap, src, dst, paint)
     }
 }
