@@ -32,6 +32,8 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.FrameLayout
@@ -143,9 +145,27 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             HapticFeedbackConstants.LONG_PRESS,
             HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING,
         )
+        hideStatusBar()
         showBar()
         updateBadges()
         startWiggle()
+    }
+
+    /**
+     * Wie iOS (Referenz iPhone, Michelle 19.10.): Im Wackelmodus ist die Statusleiste aus, oben stehen
+     * nur „Bearbeiten“ und „Fertig“. Der obere Abstand der Belegung bleibt (LauncherRootView).
+     */
+    private fun hideStatusBar() {
+        launcher.rootView.setKeepTopInset(true)
+        launcher.window?.insetsController?.let {
+            it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            it.hide(WindowInsets.Type.statusBars())
+        }
+    }
+
+    private fun showStatusBar() {
+        launcher.window?.insetsController?.show(WindowInsets.Type.statusBars())
+        launcher.rootView.setKeepTopInset(false)
     }
 
     /**
@@ -192,6 +212,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         touchDown.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
         bar = null
+        showStatusBar()
     }
 
     private fun startWiggle() {
@@ -343,8 +364,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
      * sie mittig zwischen dem unteren, leeren Teil der Statusleiste und den „–“ der obersten Reihe.
      */
     private fun placeBar(container: View) {
+        // Statusleiste ist aus: Die Kapseln stehen wie bei iOS ganz oben, über den „–“
         val statusBar = launcher.dragLayer.insets.top
-        val bandTop = statusBar * STATUS_BAR_USABLE
+        val bandTop = dp(BAR_TOP_DP)
         var bandBottom = statusBar + dp(BAND_FALLBACK_DP)
         val xy = FloatArray(2)
         for ((view, badge) in badges) {
@@ -355,7 +377,10 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             launcher.dragLayer.getDescendantCoordRelativeToSelf(view, xy)
             if (xy[1] > bandTop) bandBottom = minOf(bandBottom, xy[1])
         }
-        container.translationY = (bandTop + bandBottom) / 2f - container.height / 2f
+        // Sichtbare Kapsel möglichst oben (iOS: ab 3 pt), aber nie über die „–“ hinaus
+        val visualInset = (dp(MIN_TOUCH_DP) - dp(PILL_HEIGHT_DP)) / 2f
+        val top = minOf(bandTop, bandBottom - dp(PILL_HEIGHT_DP) - dp(BAR_GAP_DP))
+        container.translationY = top - visualInset
     }
 
     private fun pillButton(labelRes: Int, onClick: (View) -> Unit): TextView {
@@ -438,8 +463,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val MIN_TOUCH_DP = 34f
         private const val PILL_HEIGHT_DP = 26f
 
-        // Uhr und Symbole der Statusleiste sitzen mittig; das untere Viertel ist frei
-        private const val STATUS_BAR_USABLE = 0.75f
+        private const val BAR_TOP_DP = 4f
+        private const val BAR_GAP_DP = 2f
         private const val BAND_FALLBACK_DP = 24f
         private const val PILL_ALPHA = 220
         private const val BADGE_SIZE_DP = 22f

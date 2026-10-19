@@ -146,8 +146,25 @@ public class LauncherRootView extends InsettableFrameLayout {
     private WindowInsets updateInsets(WindowInsets insets) {
         insets = WindowManagerProxy.INSTANCE.get(getContext())
                 .normalizeWindowInsets(getContext(), insets, mTempRect);
+        if (mKeepTopInset && mTempRect.top < mInsets.top) {
+            // LiLaunch: Statusleiste ausgeblendet (Wackelmodus) – die Belegung bleibt stehen
+            mTempRect.top = mInsets.top;
+        }
         handleSystemWindowInsets(mTempRect);
         return insets;
+    }
+
+    private boolean mKeepTopInset;
+
+    /**
+     * LiLaunch: Wie iOS blendet der Wackelmodus die Statusleiste aus. Solange das gilt, bleibt der
+     * obere Abstand der Belegung, wie er war, statt um die Höhe der Leiste nach oben zu rutschen.
+     */
+    public void setKeepTopInset(boolean keep) {
+        mKeepTopInset = keep;
+        if (!keep) {
+            dispatchInsets();
+        }
     }
 
     @Override
