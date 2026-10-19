@@ -108,6 +108,7 @@ public class FolderNameEditText extends ExtendedEditText {
             Log.d(TAG, "onTextChanged " + start + "," + before + "," + count
                     + ", " + reason);
         }
+        updateClearButton();
     }
 
     @Override
@@ -163,9 +164,10 @@ public class FolderNameEditText extends ExtendedEditText {
             capsule.setCornerRadius(getHeight() > 0 ? getHeight() / 2f : 999f);
             setBackground(capsule);
             int size = getResources().getDimensionPixelSize(R.dimen.lilaunch_folder_title_clear_size);
-            Drawable clear = getContext().getDrawable(R.drawable.lilaunch_ic_clear_field);
+            Drawable clear = getContext().getDrawable(R.drawable.lilaunch_ic_clear_field).mutate();
             clear.setBounds(0, 0, size, size);
             setCompoundDrawablesRelative(null, null, clear, null);
+            updateClearButton();
             int pad = getResources().getDimensionPixelSize(R.dimen.lilaunch_folder_title_edit_padding);
             // Links so viel Platz wie rechts das ⊗ braucht, damit der Name mittig bleibt
             setPaddingRelative(pad + size, getPaddingTop(), pad, getPaddingBottom());
@@ -177,9 +179,17 @@ public class FolderNameEditText extends ExtendedEditText {
         }
     }
 
+    /** Das ⊗ zeigt sich nur, wenn es etwas zu leeren gibt; sein Platz bleibt, damit der Name nicht springt. */
+    private void updateClearButton() {
+        Drawable clear = getCompoundDrawablesRelative()[2];
+        if (clear != null) {
+            clear.setAlpha(length() > 0 ? 0xFF : 0);
+        }
+    }
+
     private boolean isOverClearButton(MotionEvent event) {
         Drawable clear = getCompoundDrawablesRelative()[2];
-        if (!mEditCapsuleShown || clear == null) {
+        if (!mEditCapsuleShown || clear == null || length() == 0) {
             return false;
         }
         // Treffer großzügiger als das Zeichen: bis Feldhöhe vom Ende

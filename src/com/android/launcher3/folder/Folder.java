@@ -364,7 +364,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp.folderLabelTextSizePx);
         mFolderName.setOnBackKeyListener(this);
         mFolderName.setOnEditorActionListener(this);
-        mFolderName.setSelectAllOnFocus(true);
+        // LiLaunch: Wie iOS kein Vorab-Markieren, der Cursor steht am Ende (startEditingFolderName)
+        mFolderName.setSelectAllOnFocus(false);
         mFolderName.setInputType(mFolderName.getInputType()
                 & ~InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -576,7 +577,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     public void startEditingFolderName() {
         showLabelSuggestions();
-        mFolderName.setHint("");
+        // LiLaunch: Leeres Feld zeigt den Platzhalter auch beim Bearbeiten
+        mFolderName.setHint(R.string.folder_hint_text);
+        if (!mFolderName.hasSelection()) {
+            mFolderName.setSelection(mFolderName.getText().length());
+        }
         mFolderName.setEditCapsuleShown(true);
         mIsEditingName = true;
     }
@@ -928,6 +933,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             @Override
             public void onAnimationStart(Animator animation) {
                 mFolderIcon.setIconVisible(false);
+                // LiLaunch: Die Beschriftung darunter schien blass durch die offene Fläche
+                mFolderIcon.mFolderName.setTextVisibility(false);
                 mFolderIcon.drawLeaveBehindIfExists();
             }
 

@@ -26,7 +26,9 @@ import androidx.core.content.ContextCompat
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.wallpaper.LiWallpaper
 import com.android.launcher3.BuildConfig
+import com.android.launcher3.CellLayout
 import com.android.launcher3.Launcher
+import com.android.launcher3.folder.FolderIcon
 import com.android.quickstep.util.BaseDepthController
 
 /**
@@ -44,6 +46,11 @@ import com.android.quickstep.util.BaseDepthController
  *
  * Dock und geschlossene Ordner: 1 mit Ausschnitt der unscharfen Fassung (normal), 0 wie bis 0.2.18
  * (nur getönte Fläche). Ohne „mode“ bleibt der Ordner-Modus unverändert.
+ *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ez bottom true
+ *
+ * Setzt den ersten Ordner der sichtbaren Seite auf den ersten freien Platz der untersten Reihe,
+ * z. B. um zu prüfen, ob der Name beim Umbenennen über der Tastatur bleibt.
  */
 class DebugFolder(private val launcher: Launcher) {
 
@@ -54,6 +61,7 @@ class DebugFolder(private val launcher: Launcher) {
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Dock/Ordnerplatten mit Ausschnitt: ${!LiWallpaper.debugSurfacesOff}")
             }
+            if (intent.getBooleanExtra(EXTRA_BOTTOM, false)) moveFolderToBottomRow()
             if (!intent.hasExtra(EXTRA_MODE)) return
             val mode = intent.getIntExtra(EXTRA_MODE, BaseDepthController.FOLDER_BLUR_NORMAL)
                 .coerceIn(BaseDepthController.FOLDER_BLUR_NORMAL, BaseDepthController.FOLDER_BLUR_WINDOW_LATE)
@@ -63,6 +71,34 @@ class DebugFolder(private val launcher: Launcher) {
     }
 
     private var registered = false
+
+    private fun moveFolderToBottomRow() {
+        val workspace = launcher.workspace
+        val page = workspace.getPageAt(workspace.currentPage) as? CellLayout ?: return
+        val children = page.shortcutsAndWidgets
+        val folder = (0 until children.childCount).map { children.getChildAt(it) }
+            .firstOrNull { it is FolderIcon } as? FolderIcon
+        if (folder == null) {
+            Log.w(TAG, "Kein Ordner auf der sichtbaren Seite")
+            return
+        }
+        val info = folder.folder.info
+        val row = page.countY - 1
+        if (info.cellY == row) {
+            Log.d(TAG, "Ordner „${info.title}“ liegt schon in der untersten Reihe")
+            return
+        }
+        val column = (0 until page.countX).firstOrNull { !page.isOccupied(it, row) }
+        if (column == null) {
+            Log.w(TAG, "Unterste Reihe ist voll")
+            return
+        }
+        launcher.modelWriter.moveItemInDatabase(
+            info, info.container, info.screenId, column, row,
+        )
+        launcher.model.forceReload()
+        Log.d(TAG, "Ordner „${info.title}“ nach Spalte $column, Reihe $row")
+    }
 
     fun register() {
         if (!BuildConfig.DEBUG || registered) return
@@ -84,5 +120,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val ACTION = "io.github.veritasx1.lilaunch.DEBUG_FOLDER"
         const val EXTRA_MODE = "mode"
         const val EXTRA_SURFACES = "surfaces"
+        const val EXTRA_BOTTOM = "bottom"
     }
 }
