@@ -304,22 +304,24 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val pad = dp(CELL_PADDING_DP).toInt()
+            // Sichtbar 24 dp, Tippfläche 44 dp (HIG); die Mitte bleibt an der Bildecke. Die Fläche
+            // liegt ganz im Rahmen – was über ein Elternteil hinausragt, bekommt keine Berührung
+            // (Michelle 0.2.46: nur 26 dp wirksam).
+            val badgeSize = dp(MINUS_TOUCH_DP).toInt()
+            val minusInset = ((badgeSize - dp(MINUS_DP)) / 2).toInt()
+            val minusOffset = (dp(MINUS_DP) / 3 + minusInset).toInt().coerceAtMost(pad)
             val root = LinearLayout(launcher).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(pad, pad, pad, pad)
+                setPadding(pad - minusOffset, pad - minusOffset, pad - minusOffset, pad)
                 layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            val frame = FrameLayout(launcher)
+            val frame = FrameLayout(launcher).apply { setPadding(minusOffset, minusOffset, minusOffset, 0) }
             val thumbnail = ImageView(launcher).apply {
                 adjustViewBounds = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
             }
             frame.addView(thumbnail, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            // Sichtbar 24 dp, Tippfläche 44 dp (HIG); die Mitte bleibt an der Bildecke
-            val badgeSize = dp(MINUS_TOUCH_DP).toInt()
-            val minusInset = ((badgeSize - dp(MINUS_DP)) / 2).toInt()
-            val minusOffset = (dp(MINUS_DP) / 3 + minusInset).toInt()
             val minus = ImageView(launcher).apply {
                 setPadding(minusInset, minusInset, minusInset, minusInset)
                 setImageDrawable(
@@ -332,10 +334,7 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
             }
             frame.addView(
                 minus,
-                FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.TOP or Gravity.START).apply {
-                    leftMargin = -minusOffset
-                    topMargin = -minusOffset
-                },
+                FrameLayout.LayoutParams(badgeSize, badgeSize, Gravity.TOP or Gravity.START),
             )
             frame.clipChildren = false
             root.clipChildren = false
