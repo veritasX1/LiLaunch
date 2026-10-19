@@ -507,7 +507,7 @@
     <string name="gesture_handler_no_op">Nichts tun</string>
     <string name="gesture_handler_sleep">Bildschirm ausschalten</string>
     <string name="gesture_handler_recents">Letzte Apps anzeigen</string>
-    <string name="gesture_handler_open_notifications">Benachrichtigungsleiste öffnen</string>
+    <string name="gesture_handler_open_notifications">Mitteilungszentrale öffnen</string>
     <string name="gesture_handler_open_quick_settings">Schnelleinstellungen öffnen</string>
     <string name="gesture_handler_open_app_option">App öffnen</string>
     <string name="gesture_handler_open_app_config">%1$s öffnen</string>
@@ -521,7 +521,7 @@
     <string name="dt2s_admin_warning">Gesten zum Display ausschalten werden deaktiviert.</string>
     <string name="d2ts_recents_a11y_hint_title">Bedienungshilfen aktivieren</string>
     <string name="sleep_a11y_hint">das Display ausschalten</string>
-    <string name="notifications_fallback_a11y_hint">Benachrichtigungsleiste öffnen</string>
+    <string name="notifications_fallback_a11y_hint">Mitteilungszentrale öffnen</string>
     <string name="quick_settings_a11y_hint">die Schnelleinstellungen öffnen</string>
     <string name="recents_screen_a11y_hint">den Anwendungsverlauf öffnen</string>
     <string name="generic_a11y_hint">Für „%1$s“ die LiLaunch-Bedienungshilfe einschalten: Tippe auf „Einstellungen öffnen“, wähle „LiLaunch“ und schalte „LiLaunch verwenden“ ein.</string>
