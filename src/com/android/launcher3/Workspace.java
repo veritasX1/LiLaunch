@@ -3700,6 +3700,46 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (!isReorderablePageGroupHidden(groupIndex)) {
             return false;
         }
+        removeReorderablePageGroup(groupIndex);
+        return true;
+    }
+
+    /**
+     * LiLaunch: Leere Seiten nach dem Wackelmodus entfernen (JiggleMode.exit). stripEmptyScreens
+     * lässt Seiten mit gespeicherter Reihenfolge stehen – seit Seiten umgeordnet werden können,
+     * also alle (Michelle 0.2.53: leere Seite blieb nach „Fertig“ und force-stop). Mindestens
+     * eine sichtbare Seite bleibt.
+     */
+    public void removeEmptyReorderablePageGroups() {
+        if (mLauncher.isWorkspaceLoading()) {
+            return;
+        }
+        IntArray starts = getReorderablePageGroupStarts();
+        for (int g = starts.size() - 1; g >= 0; g--) {
+            starts = getReorderablePageGroupStarts();
+            if (g >= starts.size()) continue;
+            int start = starts.get(g);
+            boolean empty = true;
+            for (int i = 0; i < getPanelCount() && start + i < mScreenOrder.size(); i++) {
+                int screenId = mScreenOrder.get(start + i);
+                CellLayout layout = mWorkspaceScreens.get(screenId);
+                if (isExtraEmptyScreen(screenId)
+                        || (layout != null && layout.getShortcutsAndWidgets().getChildCount() > 0)) {
+                    empty = false;
+                    break;
+                }
+            }
+            if (!empty) continue;
+            int shown = 0;
+            for (int i = 0; i < starts.size(); i++) {
+                if (i != g && !isScreenHidden(mScreenOrder.get(starts.get(i)))) shown++;
+            }
+            if (shown == 0) continue;
+            removeReorderablePageGroup(g);
+        }
+    }
+
+    private void removeReorderablePageGroup(int groupIndex) {
         int start = getReorderablePageGroupStarts().get(groupIndex);
         IntArray screenIds = new IntArray();
         for (int i = 0; i < getPanelCount() && start + i < mScreenOrder.size(); i++) {
@@ -3730,7 +3770,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         updatePageScrollValues();
         dispatchPageCountChanged();
         updateAccessibilityViewPageDescription();
-        return true;
     }
 
     private IntArray getPersistableScreenOrder() {

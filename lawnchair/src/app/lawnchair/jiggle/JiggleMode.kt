@@ -251,8 +251,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         AbstractFloatingView.closeOpenViews(launcher, true, AbstractFloatingView.TYPE_OPTIONS_POPUP_DIALOG)
         showPageDotsCapsule(false)
         showStatusBar()
-        // Leer gewordene Seiten erst jetzt entfernen (iOS 18)
-        launcher.workspace.stripEmptyScreens()
+        // Leer gewordene Seiten erst jetzt entfernen
+        launcher.workspace.removeEmptyReorderablePageGroups()
     }
 
     private fun startWiggle() {
