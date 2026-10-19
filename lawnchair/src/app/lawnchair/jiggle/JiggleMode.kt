@@ -29,6 +29,7 @@ import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
@@ -43,6 +44,7 @@ import com.android.launcher3.CellLayout
 import com.android.launcher3.LauncherState
 import com.android.launcher3.LauncherState.EDIT_MODE
 import com.android.launcher3.R
+import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.FolderInfo
@@ -50,11 +52,13 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.statemanager.StateManager
+import com.android.launcher3.touch.ItemLongClickListener
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.views.OptionsPopupView
 import com.android.launcher3.views.OptionsPopupView.OptionItem
 import java.util.WeakHashMap
 import kotlin.math.PI
+import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
@@ -75,9 +79,31 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     private val touchDown = WeakHashMap<View, PointF>()
 
     // Merkt sich, wo der Finger auf einem Symbol aufsetzt; der Klick selbst kennt keine Position.
+    private val touchSlop = ViewConfiguration.get(launcher).scaledTouchSlop
+
+    /**
+     * Merkt den Fingeraufsatz (für das „–“) und startet wie bei iOS das Ziehen, sobald der Finger
+     * sich bewegt – ohne langes Drücken. Schon ab halbem Touch-Slop, sonst nimmt der Workspace eine
+     * waagerechte Bewegung als Blättern.
+     */
     private val touchRecorder = View.OnTouchListener { v, event ->
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) touchDown[v] = PointF(event.x, event.y)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> touchDown[v] = PointF(event.x, event.y)
+            MotionEvent.ACTION_MOVE -> maybeStartDrag(v, event)
+        }
         false
+    }
+
+    private fun maybeStartDrag(view: View, event: MotionEvent) {
+        val down = touchDown[view] ?: return
+        if (!isActive || !launcher.isInState(LauncherState.NORMAL)) return
+        if (hypot(event.x - down.x, event.y - down.y) < touchSlop / 2f) return
+        if (isOnBadge(view)) return
+        val info = view.tag as? ItemInfo ?: return
+        if (!ItemLongClickListener.canStartDrag(launcher)) return
+        touchDown.remove(view)
+        view.cancelLongPress()
+        ItemLongClickListener.beginDrag(view, launcher, info, DragOptions())
     }
     private val tempRect = Rect()
 
