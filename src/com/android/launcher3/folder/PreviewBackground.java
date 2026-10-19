@@ -111,6 +111,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
     private int mBackdropTint;
     private int mFallbackPlateColor;
     private static final int FALLBACK_PLATE_ALPHA = 0x8C;
+    private static final int DARK_PLATE_TINT_ALPHA = 0xB3;
     private final BackdropPainter mDelegateBackdrop = new BackdropPainter();
     private final int[] mTempCellPoint = new int[2];
 
@@ -220,6 +221,12 @@ public class PreviewBackground extends DelegatedCellDrawing {
         // auf einem dunklen, unruhigen Foto war die Platte sonst unsichtbar (Michelle 0.2.42)
         mFallbackPlateColor = ColorUtils.setAlphaComponent(
                 context.getColor(R.color.lilaunch_dock_material), FALLBACK_PLATE_ALPHA);
+        // LiLaunch: Bei „Dunkel“/„Eingefärbt“ ist die Platte dunkel wie bei iOS 18 (Michelle 0.2.60)
+        int[] liColors = app.lawnchair.icons.LiIconStyle.INSTANCE.colors(context);
+        if (liColors != null) {
+            mBackdropTint = ColorUtils.setAlphaComponent(liColors[0], DARK_PLATE_TINT_ALPHA);
+            mFallbackPlateColor = ColorUtils.setAlphaComponent(liColors[0], FALLBACK_PLATE_ALPHA);
+        }
         ta.recycle();
 
         DeviceProfile grid = activity.getDeviceProfile();

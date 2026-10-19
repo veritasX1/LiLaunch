@@ -27,6 +27,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import com.android.launcher3.icons.BaseIconFactory
@@ -47,7 +48,7 @@ import java.io.ByteArrayOutputStream
 class LiDarkIconThemeController : IconThemeController {
 
     // Neue Kennung, damit alte Fassungen aus dem Symbol-Cache nicht weiterverwendet werden
-    override val themeID = "lilaunch-dark-2"
+    override val themeID = "lilaunch-dark-3"
 
     override fun createThemedBitmap(
         icon: AdaptiveIconDrawable,
@@ -76,32 +77,46 @@ class LiDarkIconThemeController : IconThemeController {
     ): AdaptiveIconDrawable? = darkIcon(originalIcon)
 
     private fun darkIcon(icon: AdaptiveIconDrawable): AdaptiveIconDrawable? {
-        val foreground = icon.foreground?.let(::copy)
-        val background = icon.background?.let(::copy)
-        val glyph = foreground?.let(::measure)
-        if (glyph == null || glyph.coverage < MIN_COVERAGE || glyph.coverage > MAX_COVERAGE || glyph.value < MIN_VALUE) {
-            return dimmed(icon)
+        // Die Originalebenen zeichnen statt sie zu kopieren – eine Kopie über constantState verliert
+        // das Theme der App, dann fehlten Teile (Galerie: schwarzes Rechteck, Michelle 0.2.59/0.2.60)
+        val foreground = icon.foreground?.let(::render) ?: return null
+        val background = icon.background?.let(::render)
+        val glyph = measure(foreground)
+        if (glyph.coverage < MIN_COVERAGE || glyph.coverage > MAX_COVERAGE || glyph.value < MIN_VALUE) {
+            return dimmed(foreground, background)
         }
+        val layer = BitmapDrawable(null, foreground)
         if (glyph.saturation < GREY_SATURATION) {
             val ground = background?.let(::measure)
-            if (ground != null && ground.saturation >= COLORED_SATURATION) {
+            if (ground == null || ground.saturation < COLORED_SATURATION) {
+                // Graues Zeichen auf grauem Grund: bleibt hell auf dunkel
+            } else if (glyph.coverage <= MAX_RECOLOR_COVERAGE) {
                 // Weiß × Farbe = Farbe; Schattierungen im Zeichen bleiben
-                foreground.colorFilter = PorterDuffColorFilter(glyphColor(ground.color), PorterDuff.Mode.MULTIPLY)
+                layer.colorFilter = PorterDuffColorFilter(glyphColor(ground.color), PorterDuff.Mode.MULTIPLY)
+            } else {
+                // Große weiße Fläche wäre umgefärbt nicht mehr erkennbar
+                return dimmed(foreground, background)
             }
         }
-        return AdaptiveIconDrawable(ColorDrawable(DARK_BACKGROUND), foreground)
+        return AdaptiveIconDrawable(ColorDrawable(DARK_BACKGROUND), layer)
     }
 
     /** Rückfall: beide Ebenen des Originals abgedunkelt, damit Form und Farben erkennbar bleiben. */
-    private fun dimmed(icon: AdaptiveIconDrawable): AdaptiveIconDrawable? {
+    private fun dimmed(foreground: Bitmap, background: Bitmap?): AdaptiveIconDrawable {
         val filter = ColorMatrixColorFilter(ColorMatrix().apply { setScale(DIM, DIM, DIM, 1f) })
-        val background = icon.background?.let(::copy)?.apply { colorFilter = filter }
-        val foreground = icon.foreground?.let(::copy)?.apply { colorFilter = filter }
-        if (background == null && foreground == null) return null
-        return AdaptiveIconDrawable(background ?: ColorDrawable(DARK_BACKGROUND), foreground)
+        val back = background?.let { BitmapDrawable(null, it).apply { colorFilter = filter } } ?: ColorDrawable(DARK_BACKGROUND)
+        return AdaptiveIconDrawable(back, BitmapDrawable(null, foreground).apply { colorFilter = filter })
     }
 
-    private fun copy(drawable: Drawable): Drawable? = drawable.constantState?.newDrawable()?.mutate()
+    /** Zeichnet eine Ebene in voller Ebenengröße, ohne ihre Grenzen dauerhaft zu ändern. */
+    private fun render(layer: Drawable): Bitmap {
+        val bitmap = Bitmap.createBitmap(LAYER_PX, LAYER_PX, Bitmap.Config.ARGB_8888)
+        val old = layer.copyBounds()
+        layer.setBounds(0, 0, LAYER_PX, LAYER_PX)
+        layer.draw(Canvas(bitmap))
+        layer.bounds = old
+        return bitmap
+    }
 
     private class Measure(val coverage: Float, val value: Float, val saturation: Float, val color: Int)
 
@@ -109,12 +124,9 @@ class LiDarkIconThemeController : IconThemeController {
      * Misst eine Ebene im sichtbaren Bereich (innere 72 von 108 dp): Anteil deckender Pixel sowie
      * mittlere Helligkeit, Sättigung und Farbe der deckenden Pixel.
      */
-    private fun measure(drawable: Drawable): Measure? {
-        val bitmap = Bitmap.createBitmap(SAMPLE_PX, SAMPLE_PX, Bitmap.Config.ARGB_8888)
-        drawable.setBounds(0, 0, SAMPLE_PX, SAMPLE_PX)
-        drawable.draw(Canvas(bitmap))
-        val from = SAMPLE_PX / 6
-        val to = SAMPLE_PX - from
+    private fun measure(bitmap: Bitmap): Measure {
+        val from = LAYER_PX / 6
+        val to = LAYER_PX - from
         var total = 0
         var opaque = 0
         var r = 0L
@@ -123,7 +135,7 @@ class LiDarkIconThemeController : IconThemeController {
         val hsv = FloatArray(3)
         var value = 0f
         var saturation = 0f
-        for (y in from until to) for (x in from until to) {
+        for (y in from until to step SAMPLE_STEP) for (x in from until to step SAMPLE_STEP) {
             total++
             val pixel = bitmap.getPixel(x, y)
             if (Color.alpha(pixel) < OPAQUE_ALPHA) continue
@@ -135,8 +147,6 @@ class LiDarkIconThemeController : IconThemeController {
             saturation += hsv[1]
             value += hsv[2]
         }
-        bitmap.recycle()
-        if (total == 0) return null
         if (opaque == 0) return Measure(0f, 0f, 0f, Color.TRANSPARENT)
         return Measure(
             coverage = opaque.toFloat() / total,
@@ -168,7 +178,9 @@ class LiDarkIconThemeController : IconThemeController {
     companion object {
         // iOS-Systemfarbe systemGray6 (dunkel)
         private const val DARK_BACKGROUND = 0xFF1C1C1E.toInt()
-        private const val SAMPLE_PX = 54
+        // Ebene in 108 dp bei 3× gezeichnet, gemessen wird jedes 6. Pixel
+        private const val LAYER_PX = 324
+        private const val SAMPLE_STEP = 6
         private const val OPAQUE_ALPHA = 0x80
         // Unter 3 % ist kein Zeichen da (Brave), über 80 % ist es die ganze Fläche (Galerie)
         private const val MIN_COVERAGE = 0.03f
@@ -177,6 +189,7 @@ class LiDarkIconThemeController : IconThemeController {
         private const val MIN_VALUE = 0.30f
         private const val GREY_SATURATION = 0.15f
         private const val COLORED_SATURATION = 0.30f
+        private const val MAX_RECOLOR_COVERAGE = 0.50f
         private const val MAX_GLYPH_SATURATION = 0.85f
         private const val MIN_GLYPH_VALUE = 0.90f
         private const val DIM = 0.6f
