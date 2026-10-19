@@ -22,4 +22,8 @@
     <color name="lilaunch_folder_plate_tint">#4DFFFFFF</color>
     <!-- Seiten bearbeiten: Ring einer ausgeblendeten Seite (systemGray) -->
     <color name="lilaunch_page_hidden_ring">#8E8E93</color>
+    <!-- Anpassen-Blatt: Segmente wie UISegmentedControl, Ring ums gewählte Erscheinungsbild -->
+    <color name="lilaunch_segmented_track">#1F767680</color>
+    <color name="lilaunch_segmented_thumb">#FFFFFF</color>
+    <color name="lilaunch_customize_ring">#26000000</color>
 </resources>

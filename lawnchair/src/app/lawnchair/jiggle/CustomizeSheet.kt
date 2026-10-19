@@ -23,8 +23,11 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
@@ -41,6 +44,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.icons.LiIconStyle
 import app.lawnchair.preferences.PreferenceManager
@@ -53,16 +57,20 @@ import com.android.launcher3.R
  * werden nicht mehr angezeigt), „Dunkel“, „Hell“, „Automatisch“, „Eingefärbt“ mit Schiebereglern
  * für Farbe und Sättigung und einer Pipette für eine Farbe aus dem Hintergrund.
  *
- * Nicht belegt: das Gegenstück „Klein“ (nur als Bedienungshilfen-Name), Aufbau und Maße des Blatts,
- * der Vergrößerungsfaktor für „Groß“.
+ * Aufbau und Maße nach den Bildschirmfotos von iOS 18.0 bei Ars Technica (09/2024): Blatt am
+ * unteren Rand, oben rund; Segmente „Klein | Groß“ (169 × 32 pt); vier Vorschau-Symbole (63 pt)
+ * mit Ring um das gewählte; Beschriftung hell/gedämpft statt Akzentfarbe. Solange das Blatt offen
+ * ist, ruht der Wackelmodus. Nicht belegt: der Vergrößerungsfaktor für „Groß“; der Sonnen-Knopf
+ * links (Hintergrund abdunkeln) fehlt noch.
  */
 class CustomizeSheet(private val launcher: LawnchairLauncher) {
 
     private val prefs = PreferenceManager.getInstance(launcher)
     private lateinit var dialog: Dialog
-    private val sizeButtons = HashMap<Boolean, View>()
-    private val styleButtons = HashMap<String, View>()
+    private val sizeButtons = HashMap<Boolean, TextView>()
+    private val styleButtons = HashMap<String, LinearLayout>()
     private lateinit var tintRow: View
+    private lateinit var pipette: ImageView
     private lateinit var hue: SeekBar
     private lateinit var saturation: SeekBar
 
@@ -73,38 +81,59 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         val sheet = LinearLayout(launcher).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
+            // Am unteren Rand anliegend, nur oben gerundet
             background = GradientDrawable().apply {
-                cornerRadius = dp(CORNER_DP)
+                val c = dp(CORNER_DP)
+                cornerRadii = floatArrayOf(c, c, c, c, 0f, 0f, 0f, 0f)
                 setColor(launcher.getColor(R.color.lilaunch_alert_material))
             }
-            val pad = dp(PADDING_DP).toInt()
-            setPadding(pad, pad, pad, pad)
         }
 
-        // Größe: klein (mit Namen) oder groß (ohne Namen)
-        val sizes = LinearLayout(launcher).apply { orientation = LinearLayout.HORIZONTAL }
+        // Größe: Segmente „Klein | Groß“ – klein mit Namen, groß ohne
+        val sizes = LinearLayout(launcher).apply {
+            orientation = LinearLayout.HORIZONTAL
+            // Beide Segmente gleich breit, auch bei großer Schrift
+            isMeasureWithLargestChildEnabled = true
+            minimumWidth = dp(SEGMENTED_WIDTH_DP).toInt()
+            val inset = dp(SEGMENT_INSET_DP).toInt()
+            setPadding(inset, inset, inset, inset)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(SEGMENTED_HEIGHT_DP) / 2
+                setColor(launcher.getColor(R.color.lilaunch_segmented_track))
+            }
+        }
         for (large in listOf(false, true)) {
-            val button = ImageView(launcher).apply {
-                setImageDrawable(SizeGlyph(large, launcher.getColor(R.color.lilaunch_jiggle_text)))
-                contentDescription = launcher.getString(if (large) R.string.lilaunch_customize_large else R.string.lilaunch_customize_small)
+            val segment = TextView(launcher).apply {
+                setText(if (large) R.string.lilaunch_customize_large else R.string.lilaunch_customize_small)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, SEGMENT_SP)
+                setTextColor(launcher.getColor(R.color.lilaunch_jiggle_text))
+                gravity = Gravity.CENTER
+                minHeight = dp(SEGMENTED_HEIGHT_DP - 2 * SEGMENT_INSET_DP).toInt()
+                val h = dp(SEGMENT_PADDING_DP).toInt()
+                setPadding(h, 0, h, 0)
                 setOnClickListener { setLarge(large) }
             }
-            sizeButtons[large] = button
-            sizes.addView(button, LinearLayout.LayoutParams(dp(SIZE_BUTTON_DP).toInt(), dp(SIZE_BUTTON_DP).toInt()).apply {
-                leftMargin = dp(GAP_DP).toInt() / 2
-                rightMargin = dp(GAP_DP).toInt() / 2
-            })
+            sizeButtons[large] = segment
+            sizes.addView(segment, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        sheet.addView(sizes)
+        // Obere Zeile: Segmente mittig, bei „Eingefärbt“ die Pipette rechts (Video Andrew Clare, iOS 18.0)
+        val topRow = FrameLayout(launcher)
+        topRow.addView(sizes, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        pipette = buildPipette()
+        topRow.addView(pipette, FrameLayout.LayoutParams(dp(MIN_TOUCH_DP).toInt(), dp(MIN_TOUCH_DP).toInt(), Gravity.END or Gravity.CENTER_VERTICAL))
+        sheet.addView(topRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(TOP_DP).toInt()
+        })
 
         // Erscheinungsbild – bei großer Schrift 2 × 2, damit kein Wort mitten durchbricht (Michelle S3)
         val twoRows = launcher.resources.configuration.fontScale >= LARGE_FONT_SCALE
         val styles = LinearLayout(launcher).apply { orientation = LinearLayout.VERTICAL }
         var styleRow: LinearLayout? = null
         for ((style, label) in listOf(
-            LiIconStyle.AUTO to R.string.lilaunch_customize_auto,
-            LiIconStyle.DARK to R.string.lilaunch_customize_dark,
+            // Reihenfolge wie auf dem iOS-18.0-Bildschirmfoto (Michelle)
             LiIconStyle.LIGHT to R.string.lilaunch_customize_light,
+            LiIconStyle.DARK to R.string.lilaunch_customize_dark,
+            LiIconStyle.AUTO to R.string.lilaunch_customize_auto,
             LiIconStyle.TINTED to R.string.lilaunch_customize_tinted,
         )) {
             val column = LinearLayout(launcher).apply {
@@ -113,12 +142,13 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                 contentDescription = launcher.getString(label)
                 setOnClickListener { setStyle(style) }
             }
+            val sampleSize = dp(SAMPLE_DP + 2 * RING_GAP_DP).toInt()
             column.addView(
                 View(launcher).apply {
-                    background = StyleSwatch(style)
+                    background = StyleSample(style)
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
-                LinearLayout.LayoutParams(dp(SWATCH_DP).toInt(), dp(SWATCH_DP).toInt()),
+                LinearLayout.LayoutParams(sampleSize, sampleSize),
             )
             column.addView(
                 TextView(launcher).apply {
@@ -131,7 +161,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                    topMargin = dp(LABEL_GAP_DP).toInt()
+                    topMargin = dp(LABEL_GAP_DP - RING_GAP_DP).toInt()
                 },
             )
             styleButtons[style] = column
@@ -144,16 +174,15 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             styleRow!!.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         sheet.addView(styles, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(SECTION_GAP_DP).toInt()
+            topMargin = dp(SAMPLE_GAP_DP - RING_GAP_DP).toInt()
         })
 
-        // Eingefärbt: Pipette, Farbe, Sättigung
+        // Eingefärbt: Farbe und Sättigung über die ganze Breite
         tintRow = buildTintRow()
         sheet.addView(tintRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(SECTION_GAP_DP).toInt()
         })
 
-        val side = dp(SIDE_DP).toInt()
         val frame = FrameLayout(launcher)
         frame.addView(sheet, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         // Über die Gestenleiste heben (bei Gestensteuerung ist navigationBars 0)
@@ -163,7 +192,8 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                 it.getInsets(WindowInsets.Type.mandatorySystemGestures()).bottom,
             )
         } ?: 0
-        frame.setPadding(side, 0, side, side + navBottom)
+        val side = dp(SIDE_DP).toInt()
+        sheet.setPadding(side, 0, side, dp(BOTTOM_DP).toInt() + navBottom)
 
         dialog.setContentView(frame)
         dialog.window?.apply {
@@ -175,16 +205,14 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             setDecorFitsSystemWindows(false)
         }
         dialog.setCanceledOnTouchOutside(true)
+        // Wie iOS: Solange das Blatt offen ist, stehen die Symbole still, ohne „–“ und Kapseln
+        dialog.setOnDismissListener { launcher.jiggleMode.pauseForCustomize(false) }
+        launcher.jiggleMode.pauseForCustomize(true)
         refresh()
         dialog.show()
     }
 
-    private fun buildTintRow(): View {
-        val row = LinearLayout(launcher).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val pipette = ImageView(launcher).apply {
+    private fun buildPipette() = ImageView(launcher).apply {
             setImageResource(R.drawable.lilaunch_ic_eyedropper)
             setColorFilter(launcher.getColor(R.color.lilaunch_dialog_action))
             scaleType = ImageView.ScaleType.CENTER
@@ -195,14 +223,14 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             alpha = if (available) 1f else DISABLED_ALPHA
             setOnClickListener { pickFromWallpaper() }
         }
-        row.addView(pipette, LinearLayout.LayoutParams(dp(MIN_TOUCH_DP).toInt(), dp(MIN_TOUCH_DP).toInt()))
+
+    private fun buildTintRow(): View {
         val sliders = LinearLayout(launcher).apply { orientation = LinearLayout.VERTICAL }
         hue = slider(R.string.lilaunch_customize_color, HUE_STEPS)
         saturation = slider(R.string.lilaunch_customize_saturation, SATURATION_STEPS)
         sliders.addView(hue)
         sliders.addView(saturation)
-        row.addView(sliders, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        return row
+        return sliders
     }
 
     private fun slider(description: Int, steps: Int) = SeekBar(launcher).apply {
@@ -274,29 +302,37 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
 
     private fun refresh() {
         val large = prefs.lilaunchLargeIcons.get()
-        sizeButtons.forEach { (key, view) -> mark(view, key == large, ring = true) }
+        sizeButtons.forEach { (key, view) -> markSize(view, key == large) }
         val style = prefs.lilaunchIconStyle.get()
-        styleButtons.forEach { (key, view) -> mark(view, key == style, ring = false) }
+        styleButtons.forEach { (key, view) -> markStyle(view, key == style) }
         tintRow.visibility = if (style == LiIconStyle.TINTED) View.VISIBLE else View.GONE
+        pipette.visibility = if (style == LiIconStyle.TINTED) View.VISIBLE else View.GONE
         hue.progress = (prefs.lilaunchIconTintHue.get() / 360f * HUE_STEPS).toInt()
         saturation.progress = (prefs.lilaunchIconTintSaturation.get() * SATURATION_STEPS).toInt()
         updateTracks()
     }
 
-    private fun mark(view: View, selected: Boolean, ring: Boolean) {
+    /** Gewähltes Segment auf heller Kapsel, halbfett (UISegmentedControl). */
+    private fun markSize(view: TextView, selected: Boolean) {
         view.isSelected = selected
-        val accent = launcher.getColor(R.color.lilaunch_dialog_action)
-        if (ring) {
-            view.background = GradientDrawable().apply {
-                cornerRadius = dp(SIZE_CORNER_DP)
-                setColor(Color.TRANSPARENT)
-                if (selected) setStroke(dp(RING_DP).toInt(), accent)
+        view.background = if (selected) {
+            GradientDrawable().apply {
+                cornerRadius = dp(SEGMENTED_HEIGHT_DP - 2 * SEGMENT_INSET_DP) / 2
+                setColor(launcher.getColor(R.color.lilaunch_segmented_thumb))
             }
         } else {
-            val label = (view as LinearLayout).getChildAt(1) as TextView
-            label.setTextColor(if (selected) accent else launcher.getColor(R.color.lilaunch_jiggle_text))
-            label.typeface = Typeface.create("sans-serif", if (selected) Typeface.BOLD else Typeface.NORMAL)
+            null
         }
+        view.typeface = Typeface.create(if (selected) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
+    }
+
+    /** Wie iOS 18.0: Ring ums gewählte Symbol, Beschriftung hell statt gedämpft – keine Akzentfarbe. */
+    private fun markStyle(view: LinearLayout, selected: Boolean) {
+        view.isSelected = selected
+        (view.getChildAt(0).background as StyleSample).selected = selected
+        (view.getChildAt(1) as TextView).setTextColor(
+            launcher.getColor(if (selected) R.color.lilaunch_jiggle_text else R.color.lilaunch_alert_secondary_text),
+        )
     }
 
     /** Farbverlauf der Regler: Farbkreis bzw. grau → gewählte Farbe. */
@@ -315,71 +351,95 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
     private fun dp(value: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, launcher.resources.displayMetrics)
 
-    /** Kleines Symbolbild für die Größenwahl: 3×3 kleine oder 2×2 große Felder. */
-    private class SizeGlyph(private val large: Boolean, color: Int) : Drawable() {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; alpha = 0x99 }
-        private val rect = RectF()
-
-        override fun draw(canvas: Canvas) {
-            val b = bounds
-            val n = if (large) 2 else 3
-            val inset = b.width() * 0.22f
-            val cell = (b.width() - 2 * inset) / n
-            val gap = cell * if (large) 0.18f else 0.28f
-            for (row in 0 until n) for (col in 0 until n) {
-                rect.set(
-                    b.left + inset + col * cell + gap / 2, b.top + inset + row * cell + gap / 2,
-                    b.left + inset + (col + 1) * cell - gap / 2, b.top + inset + (row + 1) * cell - gap / 2,
-                )
-                val r = rect.width() * 0.25f
-                canvas.drawRoundRect(rect, r, r, paint)
+    /**
+     * Vorschau je Erscheinungsbild wie iOS 18.0: ein Wetter-Symbol (Sonne hinter Wolke) im jeweiligen
+     * Stil, bei „Automatisch“ diagonal geteilt (oben links hell). Gewählt: Ring mit Abstand ums Symbol.
+     */
+    private inner class StyleSample(private val style: String) : Drawable() {
+        var selected = false
+            set(value) {
+                field = value
+                invalidateSelf()
             }
-        }
-
-        override fun setAlpha(alpha: Int) = Unit
-        override fun setColorFilter(colorFilter: ColorFilter?) = Unit
-
-        @Deprecated("Deprecated in Java")
-        override fun getOpacity() = PixelFormat.TRANSLUCENT
-    }
-
-    /** Vorschaufeld je Erscheinungsbild: hell, dunkel, halb/halb (Automatisch), eingefärbt. */
-    private inner class StyleSwatch(private val style: String) : Drawable() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val rect = RectF()
+        private val clip = Path()
+        private val cloud = Path()
 
         override fun draw(canvas: Canvas) {
             rect.set(bounds)
-            val r = rect.width() * 0.225f
-            val colors = when (style) {
-                LiIconStyle.DARK -> intArrayOf(Color.rgb(0x1C, 0x1C, 0x1E), Color.rgb(0x1C, 0x1C, 0x1E))
-                LiIconStyle.TINTED -> LiIconStyle.tintColors(prefs.lilaunchIconTintHue.get(), prefs.lilaunchIconTintSaturation.get())
-                LiIconStyle.AUTO -> intArrayOf(Color.WHITE, Color.rgb(0x1C, 0x1C, 0x1E))
-                else -> intArrayOf(Color.WHITE, Color.WHITE)
-            }
-            paint.style = Paint.Style.FILL
+            rect.inset(dp(RING_GAP_DP), dp(RING_GAP_DP))
+            val r = rect.width() * ICON_CORNER
             if (style == LiIconStyle.AUTO) {
+                clip.reset()
+                clip.moveTo(rect.left, rect.top)
+                clip.lineTo(rect.right, rect.top)
+                clip.lineTo(rect.left, rect.bottom)
+                clip.close()
                 canvas.save()
-                canvas.clipRect(rect.left, rect.top, rect.centerX(), rect.bottom)
-                paint.color = colors[0]
-                canvas.drawRoundRect(rect, r, r, paint)
+                canvas.clipPath(clip)
+                drawIcon(canvas, LiIconStyle.LIGHT, r)
                 canvas.restore()
                 canvas.save()
-                canvas.clipRect(rect.centerX(), rect.top, rect.right, rect.bottom)
-                paint.color = colors[1]
-                canvas.drawRoundRect(rect, r, r, paint)
+                canvas.clipOutPath(clip)
+                drawIcon(canvas, LiIconStyle.DARK, r)
                 canvas.restore()
             } else {
-                paint.color = colors[0]
+                drawIcon(canvas, style, r)
+            }
+            paint.shader = null
+            paint.style = Paint.Style.STROKE
+            if (selected) {
+                paint.strokeWidth = dp(RING_DP)
+                paint.color = launcher.getColor(R.color.lilaunch_customize_ring)
+                val half = dp(RING_GAP_DP) - dp(RING_DP) / 2
+                val outer = RectF(rect).apply { inset(-half, -half) }
+                canvas.drawRoundRect(outer, r + half, r + half, paint)
+            } else if (style != LiIconStyle.LIGHT && com.android.launcher3.Utilities.isDarkTheme(launcher)) {
+                // Im Dunkeln feiner heller Rand, sonst verschwinden Dunkel/Eingefärbt im Blatt (Michelle D2)
+                paint.strokeWidth = dp(1f)
+                paint.color = Color.argb(0x33, 0xFF, 0xFF, 0xFF)
                 canvas.drawRoundRect(rect, r, r, paint)
             }
-            paint.style = Paint.Style.STROKE
-            // Im Dunkeln heller Rand, sonst verschwinden Dunkel/Eingefärbt im Blatt (Michelle D2)
-            val dark = com.android.launcher3.Utilities.isDarkTheme(launcher)
-            paint.strokeWidth = dp(if (dark) 1.5f else 1f)
-            paint.color = if (dark) Color.argb(0x66, 0xFF, 0xFF, 0xFF) else Color.argb(0x33, 0, 0, 0)
-            canvas.drawRoundRect(rect, r, r, paint)
+            paint.style = Paint.Style.FILL
         }
+
+        private fun drawIcon(canvas: Canvas, look: String, r: Float) {
+            val w = rect.width()
+            val tint = LiIconStyle.tintColors(prefs.lilaunchIconTintHue.get(), prefs.lilaunchIconTintSaturation.get())
+            val (bgTop, bgBottom) = when (look) {
+                LiIconStyle.LIGHT -> Color.rgb(0x1E, 0x5B, 0xC6) to Color.rgb(0x4F, 0xA3, 0xEC)
+                LiIconStyle.TINTED -> tint[0] to darker(tint[0])
+                else -> Color.rgb(0x2C, 0x2C, 0x2E) to Color.rgb(0x0E, 0x0E, 0x0F)
+            }
+            paint.style = Paint.Style.FILL
+            paint.shader = LinearGradient(0f, rect.top, 0f, rect.bottom, bgTop, bgBottom, Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(rect, r, r, paint)
+
+            // Sonne hinter der Wolke
+            paint.shader = null
+            paint.color = if (look == LiIconStyle.TINTED) ColorUtils.setAlphaComponent(tint[1], 0xB0) else Color.rgb(0xF8, 0xD6, 0x4E)
+            canvas.drawCircle(rect.left + w * 0.62f, rect.top + w * 0.37f, w * 0.16f, paint)
+
+            cloud.reset()
+            cloud.addCircle(rect.left + w * 0.45f, rect.top + w * 0.52f, w * 0.15f, Path.Direction.CW)
+            cloud.addCircle(rect.left + w * 0.31f, rect.top + w * 0.60f, w * 0.10f, Path.Direction.CW)
+            cloud.addCircle(rect.left + w * 0.60f, rect.top + w * 0.59f, w * 0.11f, Path.Direction.CW)
+            cloud.addRoundRect(
+                rect.left + w * 0.21f, rect.top + w * 0.56f, rect.left + w * 0.71f, rect.top + w * 0.70f,
+                w * 0.07f, w * 0.07f, Path.Direction.CW,
+            )
+            val (cloudTop, cloudBottom) = when (look) {
+                LiIconStyle.LIGHT -> Color.WHITE to Color.rgb(0xC9, 0xDB, 0xF0)
+                LiIconStyle.TINTED -> tint[1] to darker(tint[1])
+                else -> Color.rgb(0xF2, 0xF2, 0xF7) to Color.rgb(0x8E, 0x8E, 0x93)
+            }
+            paint.shader = LinearGradient(0f, rect.top + w * 0.37f, 0f, rect.top + w * 0.70f, cloudTop, cloudBottom, Shader.TileMode.CLAMP)
+            canvas.drawPath(cloud, paint)
+            paint.shader = null
+        }
+
+        private fun darker(color: Int) = ColorUtils.blendARGB(color, Color.BLACK, 0.35f)
 
         override fun setAlpha(alpha: Int) = Unit
         override fun setColorFilter(colorFilter: ColorFilter?) = Unit
@@ -389,20 +449,28 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
     }
 
     private companion object {
-        const val SIDE_DP = 8f
-        const val CORNER_DP = 14f
-        const val PADDING_DP = 16f
-        const val GAP_DP = 24f
+        // Maße aus dem iOS-18.0-Bildschirmfoto (1290 px breit, 3×)
+        const val SIDE_DP = 16f
+        const val CORNER_DP = 33f
+        const val TOP_DP = 12f
+        const val BOTTOM_DP = 16f
         const val SECTION_GAP_DP = 16f
-        const val SIZE_BUTTON_DP = 64f
-        const val SIZE_CORNER_DP = 14f
-        const val RING_DP = 2.5f
-        const val SWATCH_DP = 44f
-        const val LABEL_SP = 13f
-        const val LABEL_GAP_DP = 6f
+        const val SEGMENTED_WIDTH_DP = 169f
+        const val SEGMENTED_HEIGHT_DP = 32f
+        const val SEGMENT_INSET_DP = 2f
+        const val SEGMENT_PADDING_DP = 12f
+        const val SEGMENT_SP = 15f
+        const val SAMPLE_DP = 60f
+        const val SAMPLE_GAP_DP = 20f
+        const val ICON_CORNER = 0.225f
+        const val RING_GAP_DP = 5f
+        const val RING_DP = 1.5f
+        const val LABEL_SP = 15f
+        const val LABEL_GAP_DP = 8f
         const val MIN_TOUCH_DP = 44f
+        // Dicke Regler wie iOS 18.0, der Griff so hoch wie die Spur
         const val THUMB_DP = 26f
-        const val TRACK_DP = 8f
+        const val TRACK_DP = 26f
         const val HUE_STEPS = 360
         const val SATURATION_STEPS = 100
         const val DISABLED_ALPHA = 0.4f

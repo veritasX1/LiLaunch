@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiLaunch: wie „apps.iphone“ – Bearbeiten › Seiten bearbeiten (iOS 18) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Gehäuse als Umriss -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M8,2H16A3,3 0,0 1,19 5V19A3,3 0,0 1,16 22H8A3,3 0,0 1,5 19V5A3,3 0,0 1,8 2ZM8,3.6A1.4,1.4 0,0 0,6.6 5V19A1.4,1.4 0,0 0,8 20.4H16A1.4,1.4 0,0 0,17.4 19V5A1.4,1.4 0,0 0,16 3.6Z" />
+    <!-- 2 × 3 App-Felder -->
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M8.4,6.2h2.6v2.6h-2.6zM13,6.2h2.6v2.6h-2.6zM8.4,10.4h2.6v2.6h-2.6zM13,10.4h2.6v2.6h-2.6zM8.4,14.6h2.6v2.6h-2.6zM13,14.6h2.6v2.6h-2.6z" />
+</vector>

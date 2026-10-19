@@ -178,6 +178,29 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         }
     }
 
+    /**
+     * Wie iOS 18.0 (Bildschirmfotos Ars Technica 09/2024): Solange „Anpassen“ offen ist, stehen die
+     * Symbole still, „–“, „Bearbeiten“/„Fertig“ und die Seitenkapsel sind weg, die Statusleiste ist da.
+     */
+    fun pauseForCustomize(paused: Boolean) {
+        if (!isActive) return
+        if (paused) {
+            animator?.cancel()
+            animator = null
+            forEachItemView { it.rotation = 0f }
+            showStatusBar()
+        } else {
+            hideStatusBar()
+            startWiggle()
+        }
+        for ((view, badge) in badges) {
+            badge.alpha = if (paused) 0 else 0xFF
+            view.invalidate()
+        }
+        bar?.visibility = if (paused) View.INVISIBLE else View.VISIBLE
+        showPageDotsCapsule(!paused)
+    }
+
     fun openPageOverview() {
         if (!isActive) return
         if (AbstractFloatingView.getOpenView<PageOverviewView>(launcher, AbstractFloatingView.TYPE_OPTIONS_POPUP_DIALOG) != null) return
@@ -462,8 +485,13 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
 
     /** „Bearbeiten“: dasselbe iOS-Menü wie beim langen Drücken (Michelle 0.2.57, S2). */
     private fun showEditMenu(anchor: View) {
-        val onScreen = Rect()
-        launcher.dragLayer.getDescendantRectRelativeToSelf(anchor, onScreen)
+        // Über Bildschirmkoordinaten, damit die translationY der Leiste zählt – das Menü hängt
+        // unter „Bearbeiten“, der Knopf bleibt sichtbar (Michelle, Ars-Bild step-2)
+        val a = IntArray(2)
+        val d = IntArray(2)
+        anchor.getLocationOnScreen(a)
+        launcher.dragLayer.getLocationOnScreen(d)
+        val onScreen = Rect(a[0] - d[0], a[1] - d[1], a[0] - d[0] + anchor.width, a[1] - d[1] + anchor.height)
         val items = listOf(
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_jiggle_add_widget),
@@ -474,6 +502,10 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                 launcher.getText(R.string.lilaunch_jiggle_customize),
                 ContextCompat.getDrawable(launcher, R.drawable.ic_palette),
             ) { CustomizeSheet(launcher).show() },
+            CupertinoMenuView.Item(
+                launcher.getText(R.string.lilaunch_jiggle_edit_pages),
+                ContextCompat.getDrawable(launcher, R.drawable.lilaunch_ic_edit_pages),
+            ) { openPageOverview() },
             // Nicht in iOS 18 (dort über den Sperrbildschirm); ohne das Lawnchair-Menü sonst nicht erreichbar
             CupertinoMenuView.Item(
                 launcher.getText(R.string.wallpapers),
