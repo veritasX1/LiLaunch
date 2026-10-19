@@ -111,9 +111,11 @@
             </intent-filter>
         </activity>
 
+        <!-- LiLaunch (Karte e1d1bae5): Verknüpfungen startet LiLaunch selbst bzw. Android im Namen
+             von LiLaunch – fremde Apps brauchen diesen Einstieg nicht. -->
         <activity
             android:name="app.lawnchair.gestures.ui.RunHandlerActivity"
-            android:exported="true"
+            android:exported="false"
             android:theme="@style/Theme.Lawnchair">
             <intent-filter>
                 <action android:name="app.lawnchair.START_ACTION" />
