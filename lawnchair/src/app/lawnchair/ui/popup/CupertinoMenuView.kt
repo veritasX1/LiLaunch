@@ -27,6 +27,7 @@ import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextPaint
@@ -245,7 +246,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                         item.loadIcon?.let { load ->
                             Executors.UI_HELPER_EXECUTOR.execute {
                                 val drawable = runCatching(load).getOrNull()
-                                if (drawable != null) post { setImageDrawable(drawable) }
+                                if (drawable != null) post { setLoadedIcon(this, drawable) }
                             }
                         }
                         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -264,6 +265,21 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                     postDelayedOnRoot(CLOSE_MS) { item.onClick() }
                 }
             }
+        }
+    }
+
+    /**
+     * Kürzel kommen als adaptive Symbole: Der sichtbare Kern liegt mitten in viel Rand und wäre im
+     * 20-dp-Feld winzig (Michelle 0.2.31). Darum nur die Vordergrund-Ebene, so vergrößert, dass der
+     * Kern das Feld füllt – nicht eingefärbt, manche Vordergründe sind farbige Bilder.
+     */
+    private fun setLoadedIcon(view: ImageView, drawable: Drawable) {
+        if (drawable is AdaptiveIconDrawable && drawable.foreground != null) {
+            view.setImageDrawable(drawable.foreground)
+            view.scaleX = ADAPTIVE_SCALE
+            view.scaleY = ADAPTIVE_SCALE
+        } else {
+            view.setImageDrawable(drawable)
         }
     }
 
@@ -325,6 +341,9 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         const val WIDTH_DP = 250f
         const val ROW_HEIGHT_DP = 44f
         const val GROUP_GAP_DP = 8f
+
+        // Kern eines adaptiven Symbols ≈ 48 von 108 Einheiten → ≈ 2,25 auf die volle Fläche
+        const val ADAPTIVE_SCALE = 2.25f
         const val ROW_SIDE_DP = 16f
         const val ICON_DP = 20f
         const val TEXT_SP = 17f
