@@ -22,4 +22,8 @@
     <string name="lilaunch_folder_untitled">Folder</string>
     <string name="lilaunch_wallpaper_scrolling_label">Move Wallpaper When Swiping</string>
     <string name="lilaunch_wallpaper_scrolling_description">Off: the wallpaper stays still between pages.</string>
+    <string name="lilaunch_wallpaper_pick_label">Choose Wallpaper</string>
+    <string name="lilaunch_wallpaper_pick_description">For Home and Lock Screen. Only a wallpaper chosen here appears blurred behind open folders.</string>
+    <string name="lilaunch_wallpaper_pick_done">Wallpaper set</string>
+    <string name="lilaunch_wallpaper_pick_failed">Couldn’t set the wallpaper</string>
 </resources>

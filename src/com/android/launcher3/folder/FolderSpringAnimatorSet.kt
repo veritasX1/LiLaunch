@@ -338,10 +338,16 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             val scrimView = launcher.scrimView
             val workspace = launcher.workspace
             val hotseat = launcher.hotseat
-            // LiLaunch: wie iOS 18 deutlich abgedunkelt; die Unschärfe kommt über folderBlur.
-            // Ohne System-Unschärfe stärker, damit der Ordner sich trotzdem abhebt.
-            val blurOn = Utilities.ATLEAST_S &&
-                context.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+            // LiLaunch: wie iOS 18 deutlich abgedunkelt; die Unschärfe kommt über folderBlur bzw.
+            // die vorab unscharfe Fassung des Hintergrundbilds. Ohne sie stärker, damit der
+            // Ordner sich trotzdem abhebt.
+            val backdropReady = launcher.prepareFolderBackdrop()
+            val blurOn = if (launcher.usesFolderBackdrop()) {
+                backdropReady
+            } else {
+                Utilities.ATLEAST_S &&
+                    context.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+            }
             val finalScrimAlpha = when {
                 blurOn -> if (isDarkTheme(context)) 0.4f else 0.25f
                 else -> if (isDarkTheme(context)) 0.6f else 0.45f

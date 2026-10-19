@@ -2759,6 +2759,24 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     /**
+     * LiLaunch: Ebene mit der vorab unscharfen Fassung des Hintergrundbilds für den nächsten
+     * Ordner bereitstellen.
+     *
+     * @return true, wenn es sie gibt; false = Rückfall auf die abgedunkelte Fläche.
+     */
+    public boolean prepareFolderBackdrop() {
+        return false;
+    }
+
+    /**
+     * LiLaunch: true, wenn der Ordner die vorab unscharfe Fassung statt Fenster-Unschärfe nutzt
+     * (ohne Fassung dann nur abgedunkelt).
+     */
+    public boolean usesFolderBackdrop() {
+        return false;
+    }
+
+    /**
      * LiLaunch: Unschärfe des Hintergrundbilds hinter dem Ordner – erst wenn er offen steht.
      */
     public void setFolderWindowBlurEnabled(boolean enabled) {

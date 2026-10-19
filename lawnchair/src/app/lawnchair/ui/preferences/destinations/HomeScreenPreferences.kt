@@ -18,6 +18,9 @@ package app.lawnchair.ui.preferences.destinations
 
 import android.content.Context
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,12 +50,15 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.HomeScreenGrid
 import app.lawnchair.util.collectAsStateBlocking
+import app.lawnchair.wallpaper.LiWallpaper
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.celllayout.CellPosMapper
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 object HomeScreenRoutes {
     const val GRID = "grid"
@@ -133,6 +139,7 @@ fun HomeScreenPreferences(
             )
         }
         PreferenceGroup(heading = stringResource(id = R.string.wallpaper)) {
+            LiWallpaperPreference()
             SwitchPreference(
                 prefs.wallpaperScrolling.getAdapter(),
                 label = stringResource(id = R.string.lilaunch_wallpaper_scrolling_label),
@@ -292,5 +299,34 @@ fun HomeScreenTextColorPreference(
         entries = ColorMode.entries(),
         label = stringResource(id = R.string.home_screen_text_color),
         modifier = modifier,
+    )
+}
+
+/**
+ * LiLaunch: Hintergrundbild über den System-Fotoauswähler (keine Berechtigung) wählen. Nur so
+ * kann LiLaunch die unscharfe Fassung für den Ordner vorab rechnen.
+ */
+@Composable
+private fun LiWallpaperPreference() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val appContext = context.applicationContext
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) { LiWallpaper.set(appContext, uri) }
+            Toast.makeText(
+                appContext,
+                if (ok) R.string.lilaunch_wallpaper_pick_done else R.string.lilaunch_wallpaper_pick_failed,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+    ClickablePreference(
+        label = stringResource(id = R.string.lilaunch_wallpaper_pick_label),
+        subtitle = stringResource(id = R.string.lilaunch_wallpaper_pick_description),
+        onClick = {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
     )
 }

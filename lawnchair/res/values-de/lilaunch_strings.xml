@@ -21,4 +21,8 @@
     <string name="lilaunch_folder_untitled">Ordner</string>
     <string name="lilaunch_wallpaper_scrolling_label">Hintergrund beim Blättern bewegen</string>
     <string name="lilaunch_wallpaper_scrolling_description">Aus: Der Hintergrund steht zwischen den Seiten still.</string>
+    <string name="lilaunch_wallpaper_pick_label">Hintergrundbild wählen</string>
+    <string name="lilaunch_wallpaper_pick_description">Für Home- und Sperrbildschirm. Nur ein hier gewähltes Bild erscheint unscharf hinter geöffneten Ordnern.</string>
+    <string name="lilaunch_wallpaper_pick_done">Hintergrundbild gesetzt</string>
+    <string name="lilaunch_wallpaper_pick_failed">Hintergrundbild konnte nicht gesetzt werden</string>
 </resources>

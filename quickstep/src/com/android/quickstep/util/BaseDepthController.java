@@ -79,6 +79,8 @@ public class BaseDepthController {
      * LiLaunch (nur Debug, siehe app.lawnchair.debug.DebugFolder): Teile der Ordner-Unschärfe
      * einzeln abschalten, um Leistung zu messen.
      */
+    // Vorab unscharfe Fassung des Hintergrundbilds wird überblendet (app.lawnchair.wallpaper),
+    // ohne sie nur Abdunkelung – keine Fenster-Unschärfe, kein RenderEffect
     public static final int FOLDER_BLUR_NORMAL = 0;
     public static final int FOLDER_BLUR_OFF = 1;
     public static final int FOLDER_BLUR_WINDOW_ONLY = 2;
@@ -86,6 +88,8 @@ public class BaseDepthController {
     // Wie Trebuchet: Fenster-Unschärfe folgt dem Ordner ab dem ersten Bild, Startseite und Dock
     // blenden aus statt unscharf zu werden (kein RenderEffect)
     public static final int FOLDER_BLUR_TREBUCHET = 4;
+    // Bisheriger Weg bis 0.2.17: Fenster-Unschärfe ab Fortschritt 0,6, Startseite per RenderEffect
+    public static final int FOLDER_BLUR_WINDOW_LATE = 5;
     // Deckkraft von Startseite/Dock bei ganz geöffnetem Ordner (Modus 4)
     private static final float FOLDER_FADE_MIN_ALPHA = 0.15f;
     public static int sDebugFolderBlurMode = FOLDER_BLUR_NORMAL;
@@ -147,6 +151,7 @@ public class BaseDepthController {
     private int mWorkspaceBlurRadius = -1;
     // LiLaunch: Fenster-Unschärfe beim Ordner erlaubt (ab Start des Öffnens bis Start des Schließens)
     private boolean mFolderWindowBlurEnabled = false;
+    private boolean mFolderBackdropActive = false;
     // Ab diesem Ordner-Fortschritt setzt die Fenster-Unschärfe ein
     private static final float FOLDER_WINDOW_BLUR_START = 0.6f;
     private SurfaceControl mAppliedBlurSurface;
@@ -265,7 +270,10 @@ public class BaseDepthController {
                 && !hasOpaqueBg && !mPauseBlurs
                 ? (int) (blurAmount * mMaxBlurRadius) : 0;
         boolean folderDriven = isFolderDriven();
-        if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
+        if (folderDriven && sDebugFolderBlurMode == FOLDER_BLUR_NORMAL) {
+            // LiLaunch: Der Ordner rechnet nichts unscharf, siehe FolderBackdropView
+            newBlur = 0;
+        } else if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
             int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
             newBlur = Math.min(mMaxBlurRadius, Math.round(newBlur / (float) step) * step);
         }
@@ -479,13 +487,23 @@ public class BaseDepthController {
      * Übergangs-Deckkraft, damit sich das nicht mit den Deckkräften der Launcher-Zustände mischt.
      */
     public void applyFolderFade(float progress) {
-        float alpha = sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET
-                ? 1f - (1f - FOLDER_FADE_MIN_ALPHA) * progress : 1f;
+        boolean fade = sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET
+                || (sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive);
+        float alpha = fade ? 1f - (1f - FOLDER_FADE_MIN_ALPHA) * progress : 1f;
         mLauncher.getDepthBlurTargets().forEach(target -> {
             if (target.getTransitionAlpha() != alpha) {
                 target.setTransitionAlpha(alpha);
             }
         });
+    }
+
+    /**
+     * LiLaunch: Liegt für den nächsten Ordner die vorab unscharfe Fassung bereit, blenden
+     * Startseite und Dock mit dem Ordner aus (wie Modus 4); sonst bleiben sie und werden nur
+     * abgedunkelt.
+     */
+    public void setFolderBackdropActive(boolean active) {
+        mFolderBackdropActive = active;
     }
 
     /** LiLaunch: true, wenn gerade der geöffnete Ordner die Tiefe bestimmt (nicht Alle Apps o. Ä.). */

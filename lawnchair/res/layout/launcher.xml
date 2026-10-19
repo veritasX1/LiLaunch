@@ -35,6 +35,12 @@
             android:contentDescription="@string/home_screen"
             />
 
+        <!-- LiLaunch: unscharfe Fassung des Hintergrundbilds hinter dem geöffneten Ordner -->
+        <app.lawnchair.wallpaper.FolderBackdropView
+            android:id="@+id/folder_backdrop"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
         <!-- The workspace contains 5 screens of cells -->
         <!-- DO NOT CHANGE THE ID -->
         <com.android.launcher3.Workspace

@@ -53,7 +53,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 |---|---|
 | Alle Apps sehen (`QUERY_ALL_PACKAGES`) | Ein Startbildschirm muss alle Apps anzeigen und starten können |
 | App-Verknüpfungen (`ACCESS_SHORTCUTS`) | Kurzbefehle beim langen Drücken auf ein Symbol |
-| Hintergrundbild setzen (`SET_WALLPAPER`, `SET_WALLPAPER_HINTS`) | Hintergrund ändern |
+| Hintergrundbild setzen (`SET_WALLPAPER`, `SET_WALLPAPER_HINTS`) | Hintergrund ändern; „Hintergrundbild wählen“ setzt das gewählte Bild für Home- und Sperrbildschirm (ohne Sicherung durch Android) |
 | Vibrieren (`VIBRATE`) | Rückmeldung beim Ziehen, Wackelmodus |
 | Taschenlampe (`FLASHLIGHT`) | Taschenlampen-Aktion im Smartspace (Lawnchair) |
 | Statusleiste aufklappen (`EXPAND_STATUS_BAR`) | Geste „Nach unten wischen“ öffnet die Benachrichtigungen |
@@ -67,6 +67,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Berechtigung | Wofür | Wann gefragt |
 |---|---|---|
 | Kontakte (`READ_CONTACTS`) | Kontakte in der Suche | erst wenn du „Personen“ in der Suche einschaltest |
+| Foto für das Hintergrundbild (System-Fotoauswahl, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte Foto | nur wenn du Home-Bildschirm › Hintergrund › „Hintergrundbild wählen“ antippst. LiLaunch legt davon eine verkleinerte, unscharfe Fassung für geöffnete Ordner im App-Speicher ab (nicht in Sicherungen) und löscht sie, sobald ein anderes Hintergrundbild gesetzt wird |
 | Ordner für die Dateisuche (Systemauswahl, keine Berechtigung) | Dateisuche nach Dateinamen | nur Ordner, die du unter Suche › Dateien selbst hinzufügst; „Entfernen“ gibt die Freigabe an Android zurück |
 | Private Bereiche (`ACCESS_HIDDEN_PROFILES`) | privaten Bereich von Android 15 anzeigen | Android gibt sie nur, solange LiLaunch Standard-Startbildschirm ist |
 | Benachrichtigungen anzeigen (`POST_NOTIFICATIONS`) | Hinweis nach einem Absturz mit Fehlerbericht | Android fragt beim ersten Mal |

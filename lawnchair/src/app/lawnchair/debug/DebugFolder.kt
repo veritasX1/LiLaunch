@@ -31,18 +31,19 @@ import com.android.quickstep.util.BaseDepthController
  * LiLaunch (nur Debug-Build): Teile der Ordner-Unschärfe einzeln abschalten, damit sich in
  * derselben APK messen lässt, welcher Teil Zeit kostet.
  *
- *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ei mode <0–4>
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ei mode <0–5>
  *
- * 0 normal, 1 ohne Unschärfe (Lawnchairs Feder-Animation pur), 2 nur Fenster-Unschärfe des
+ * 0 normal (vorab unscharfe Fassung des Hintergrundbilds wird überblendet), 1 ohne Unschärfe (Lawnchairs Feder-Animation pur), 2 nur Fenster-Unschärfe des
  * Hintergrundbilds, 3 nur Unschärfe von Startseite und Dock, 4 wie Trebuchet (Fenster-Unschärfe
- * folgt dem Ordner von Anfang an, Startseite und Dock blenden aus). Gilt bis zum nächsten Start.
+ * folgt dem Ordner von Anfang an, Startseite und Dock blenden aus), 5 bisheriger Weg bis 0.2.17
+ * (Fenster-Unschärfe ab Fortschritt 0,6). Gilt bis zum nächsten Start.
  */
 class DebugFolder(private val launcher: Launcher) {
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val mode = intent.getIntExtra(EXTRA_MODE, BaseDepthController.FOLDER_BLUR_NORMAL)
-                .coerceIn(BaseDepthController.FOLDER_BLUR_NORMAL, BaseDepthController.FOLDER_BLUR_TREBUCHET)
+                .coerceIn(BaseDepthController.FOLDER_BLUR_NORMAL, BaseDepthController.FOLDER_BLUR_WINDOW_LATE)
             BaseDepthController.sDebugFolderBlurMode = mode
             Log.d(TAG, "Ordner-Unschärfe Modus $mode")
         }

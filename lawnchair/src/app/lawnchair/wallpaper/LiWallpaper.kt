@@ -1,0 +1,222 @@
+/*
+ * Copyright 2026, LiSoftware
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package app.lawnchair.wallpaper
+
+import android.app.WallpaperManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.Point
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import android.view.WindowManager
+import androidx.annotation.WorkerThread
+import java.io.File
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * LiLaunch: Hintergrundbild, das LiLaunch selbst setzt, mit einer einmal vorab gerechneten
+ * unscharfen Fassung für den geöffneten Ordner (wie iOS 18 – überblenden statt jedes Bild neu
+ * unscharf rechnen).
+ *
+ * Fremde Apps dürfen das Hintergrundbild ab Android 14 nicht lesen. Deshalb gibt es die unscharfe
+ * Fassung nur für ein Bild, das in LiLaunch gewählt wurde. Sie liegt im App-Speicher ohne
+ * Sicherung (noBackupFilesDir); der Dateiname enthält die Kennung des Hintergrundbilds. Setzt
+ * jemand anderes ein Bild, stimmt die Kennung nicht mehr – die Datei wird gelöscht und der Ordner
+ * fällt auf die abgedunkelte Fläche zurück.
+ */
+object LiWallpaper {
+
+    private const val TAG = "LiWallpaper"
+    private const val PREFIX = "lilaunch-wallpaper-blur-"
+    private const val SUFFIX = ".png"
+
+    // Die unscharfe Fassung wird so stark verkleinert; beim Zeichnen wird sie wieder aufgezogen
+    private const val SCALE = 8
+
+    // Unschärfe der vollen Bildgröße in dp (Gauß-Sigma), etwa wie iOS 18 hinter dem Ordner
+    private const val BLUR_SIGMA_DP = 18f
+
+    @Volatile
+    private var cached: Pair<Int, Bitmap>? = null
+
+    /**
+     * Setzt das Bild als Hintergrund für Start- und Sperrbildschirm (mittig auf Bildschirmgröße
+     * zugeschnitten) und legt die unscharfe Fassung ab. Gibt false zurück, wenn es nicht geklappt hat.
+     */
+    @WorkerThread
+    fun set(context: Context, uri: Uri): Boolean = try {
+        val size = screenSize(context)
+        val bitmap = cropToScreen(decode(context, uri, size), size)
+        val manager = WallpaperManager.getInstance(context)
+        // Keine Sicherung des Bilds durch Android (Olaf: keine Sicherungen außer Haus)
+        manager.setBitmap(
+            bitmap, null, false,
+            WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK,
+        )
+        val id = manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        val blurred = blur(bitmap, context.resources.displayMetrics.density)
+        bitmap.recycle()
+        deleteFiles(context)
+        File(context.noBackupFilesDir, "$PREFIX$id$SUFFIX").outputStream().use {
+            blurred.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        cached = id to blurred
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "Hintergrundbild nicht gesetzt", e)
+        false
+    }
+
+    /**
+     * Die unscharfe Fassung, wenn das aktuelle Hintergrundbild noch das in LiLaunch gewählte ist,
+     * sonst null (Rückfall). Liest die Datei nur, wenn sie noch nicht geladen ist – dafür
+     * vorher [preload] im Hintergrund aufrufen.
+     */
+    fun blurredIfCurrent(context: Context): Bitmap? {
+        val id = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        cached?.let { (cachedId, bitmap) ->
+            if (cachedId == id) return bitmap
+        }
+        val file = storedFile(context) ?: return null
+        if (file.name != "$PREFIX$id$SUFFIX") {
+            // Bild wurde außerhalb von LiLaunch geändert
+            cached = null
+            deleteFiles(context)
+            return null
+        }
+        return null
+    }
+
+    /** Lädt die abgelegte unscharfe Fassung in den Speicher (beim Start des Launchers). */
+    @WorkerThread
+    fun preload(context: Context) {
+        if (cached != null) return
+        val file = storedFile(context) ?: return
+        val id = file.name.removePrefix(PREFIX).removeSuffix(SUFFIX).toIntOrNull() ?: return
+        BitmapFactory.decodeFile(file.path)?.let { cached = id to it }
+    }
+
+    private fun storedFile(context: Context): File? =
+        context.noBackupFilesDir.listFiles { _, name -> name.startsWith(PREFIX) }?.firstOrNull()
+
+    private fun deleteFiles(context: Context) {
+        context.noBackupFilesDir.listFiles { _, name -> name.startsWith(PREFIX) }
+            ?.forEach { it.delete() }
+    }
+
+    /** Bildschirmgröße im Hochformat, mit Statusleiste und Navigationsleiste. */
+    private fun screenSize(context: Context): Point {
+        val wm = context.getSystemService(WindowManager::class.java)
+        val point = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            wm.maximumWindowMetrics.bounds.let { Point(it.width(), it.height()) }
+        } else {
+            @Suppress("DEPRECATION")
+            Point().also { wm.defaultDisplay.getRealSize(it) }
+        }
+        return Point(min(point.x, point.y), max(point.x, point.y))
+    }
+
+    private fun decode(context: Context, uri: Uri, size: Point): Bitmap {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                // Große Fotos gleich kleiner lesen, aber nie unter Bildschirmgröße
+                val sample = min(info.size.width / size.x, info.size.height / size.y)
+                if (sample > 1) decoder.setTargetSampleSize(sample)
+            }
+        }
+        return context.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it) }
+            ?: error("Bild nicht lesbar")
+    }
+
+    /** Mittig auf das Seitenverhältnis des Bildschirms zuschneiden und auf seine Größe bringen. */
+    private fun cropToScreen(source: Bitmap, size: Point): Bitmap {
+        val scale = max(size.x / source.width.toFloat(), size.y / source.height.toFloat())
+        val cropW = (size.x / scale).roundToInt().coerceAtMost(source.width)
+        val cropH = (size.y / scale).roundToInt().coerceAtMost(source.height)
+        val cropped = Bitmap.createBitmap(
+            source, (source.width - cropW) / 2, (source.height - cropH) / 2, cropW, cropH,
+        )
+        val result = Bitmap.createScaledBitmap(cropped, size.x, size.y, true)
+        if (cropped !== source && cropped !== result) cropped.recycle()
+        if (source !== result) source.recycle()
+        return result
+    }
+
+    /** Verkleinert und weichgezeichnet (dreimal Kastenfilter ≈ Gauß). */
+    private fun blur(bitmap: Bitmap, density: Float): Bitmap {
+        val small = Bitmap.createScaledBitmap(
+            bitmap, max(1, bitmap.width / SCALE), max(1, bitmap.height / SCALE), true,
+        ).copy(Bitmap.Config.ARGB_8888, true)
+        val sigma = BLUR_SIGMA_DP * density / SCALE
+        // Drei Kastenfilter der Breite 2r+1 haben zusammen die Varianz r(r+1)
+        val radius = max(1, ((sqrt(1f + 4f * sigma * sigma) - 1f) / 2f).roundToInt())
+        val w = small.width
+        val h = small.height
+        val pixels = IntArray(w * h)
+        small.getPixels(pixels, 0, w, 0, 0, w, h)
+        val buffer = IntArray(w * h)
+        repeat(3) {
+            boxBlur(pixels, buffer, w, h, radius, horizontal = true)
+            boxBlur(buffer, pixels, w, h, radius, horizontal = false)
+        }
+        small.setPixels(pixels, 0, w, 0, 0, w, h)
+        return small
+    }
+
+    /** Ein Durchgang Kastenfilter in einer Richtung, Ränder werden fortgesetzt. */
+    private fun boxBlur(src: IntArray, dst: IntArray, w: Int, h: Int, r: Int, horizontal: Boolean) {
+        val lines = if (horizontal) h else w
+        val length = if (horizontal) w else h
+        val div = 2 * r + 1
+        for (line in 0 until lines) {
+            fun at(i: Int): Int {
+                val p = i.coerceIn(0, length - 1)
+                return src[if (horizontal) line * w + p else p * w + line]
+            }
+            var a = 0
+            var red = 0
+            var green = 0
+            var blue = 0
+            for (i in -r..r) {
+                val c = at(i)
+                a += c ushr 24
+                red += (c shr 16) and 0xFF
+                green += (c shr 8) and 0xFF
+                blue += c and 0xFF
+            }
+            for (i in 0 until length) {
+                dst[if (horizontal) line * w + i else i * w + line] =
+                    ((a / div) shl 24) or ((red / div) shl 16) or ((green / div) shl 8) or (blue / div)
+                val add = at(i + r + 1)
+                val remove = at(i - r)
+                a += (add ushr 24) - (remove ushr 24)
+                red += ((add shr 16) and 0xFF) - ((remove shr 16) and 0xFF)
+                green += ((add shr 8) and 0xFF) - ((remove shr 8) and 0xFF)
+                blue += (add and 0xFF) - (remove and 0xFF)
+            }
+        }
+    }
+}

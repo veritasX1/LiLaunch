@@ -52,6 +52,7 @@ import app.lawnchair.ui.popup.LawnchairShortcut
 import app.lawnchair.util.getThemedIconPacksInstalled
 import app.lawnchair.util.unsafeLazy
 import app.lawnchair.views.LawnchairFloatingSurfaceView
+import app.lawnchair.wallpaper.LiWallpaper
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BaseActivity
 import com.android.launcher3.BubbleTextView
@@ -169,6 +170,9 @@ class LawnchairLauncher : QuickstepLauncher() {
         launcher.stateManager.addStateListener(clearSearchStateListener)
         debugBadges.register()
         debugFolder.register()
+        // Unscharfe Fassung des in LiLaunch gewählten Hintergrundbilds für den Ordner laden
+        val appContext = applicationContext
+        Executors.UI_HELPER_EXECUTOR.execute { LiWallpaper.preload(appContext) }
 
         preferenceManager2.showStatusBar.get().distinctUntilChanged().onEach {
             with(insetsController) {

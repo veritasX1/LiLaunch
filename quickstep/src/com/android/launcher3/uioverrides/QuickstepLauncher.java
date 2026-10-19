@@ -241,6 +241,7 @@ import java.util.stream.Stream;
 
 import app.lawnchair.LawnchairApp;
 import app.lawnchair.compat.LawnchairQuickstepCompat;
+import app.lawnchair.wallpaper.FolderBackdropView;
 
 public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         SystemShortcut.BubbleActivityStarter {
@@ -250,6 +251,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             SystemProperties.get("persist.debug.trace_request_layout_class", null);
 
     protected static final String RING_APPEAR_ANIMATION_PREFIX = "RingAppearAnimation\t";
+
+    private FolderBackdropView mFolderBackdrop;
 
     private PredictedContainerInfo mAllAppsPredictions;
     // LC-Note: Lawnchair Prediction
@@ -1044,6 +1047,31 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         progress = Utilities.boundToRange(progress, 0f, 1f);
         getDepthController().folderDepth.setValue(progress);
         getDepthController().applyFolderFade(progress);
+        FolderBackdropView backdrop = getFolderBackdrop();
+        if (backdrop != null) {
+            backdrop.setProgress(progress);
+        }
+    }
+
+    @Override
+    public boolean prepareFolderBackdrop() {
+        FolderBackdropView backdrop = getFolderBackdrop();
+        boolean ready = backdrop != null && backdrop.prepare(usesFolderBackdrop());
+        getDepthController().setFolderBackdropActive(ready);
+        return ready;
+    }
+
+    /** LiLaunch: Ebene mit der unscharfen Fassung (läuft bei jedem Bild des Ordners mit). */
+    private FolderBackdropView getFolderBackdrop() {
+        if (mFolderBackdrop == null) {
+            mFolderBackdrop = findViewById(R.id.folder_backdrop);
+        }
+        return mFolderBackdrop;
+    }
+
+    @Override
+    public boolean usesFolderBackdrop() {
+        return BaseDepthController.sDebugFolderBlurMode == BaseDepthController.FOLDER_BLUR_NORMAL;
     }
 
     @Override
