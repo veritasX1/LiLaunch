@@ -146,7 +146,11 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             topMargin = top.toInt()
         }
 
-        dragLayer.addView(this, BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Ganze DragLayer ohne Ränder für die Systemleisten – sonst läge alles um die Statusleiste
+        // tiefer als in DragLayer-Koordinaten gerechnet (Michelle 0.2.28, unterste Reihe)
+        val lp = BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        lp.ignoreInsets = true
+        dragLayer.addView(this, lp)
         mIsOpen = true
 
         // Wächst aus dem Symbol heraus
