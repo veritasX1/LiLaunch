@@ -251,24 +251,24 @@ class SetWallpaperActivity : Activity() {
         // verschoben – die Lage des Containers allein stimmte nicht, Michelle 0.2.55)
         val icons = launcher.hotseat.shortcutsAndWidgets
         if (icons != null && icons.childCount > 0) {
-            val plateBounds = RectF()
             val placed = ArrayList<Pair<View, android.graphics.Rect>>()
             for (i in 0 until icons.childCount) {
                 val child = icons.getChildAt(i)
                 val rect = android.graphics.Rect(0, 0, child.width, child.height)
                 dragLayer.getDescendantRectRelativeToSelf(child, rect)
                 placed += child to rect
-                val iconRect = android.graphics.Rect()
-                if (child is com.android.launcher3.BubbleTextView) child.getIconBounds(iconRect) else iconRect.set(0, 0, child.width, child.height)
-                dragLayer.getDescendantRectRelativeToSelf(child, iconRect)
-                val r = RectF(iconRect)
-                if (plateBounds.isEmpty) plateBounds.set(r) else plateBounds.union(r)
             }
-            plateBounds.inset(-dp(DOCK_PAD_DP).toFloat(), -dp(DOCK_PAD_DP).toFloat())
-            val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = ColorUtils.setAlphaComponent(getColor(R.color.lilaunch_dock_material), DOCK_ALPHA)
+            // Dieselbe Fläche wie das echte Dock: volle Breite, egal welche Stellen belegt sind
+            val hotseat = launcher.hotseat
+            val dock = android.graphics.Rect()
+            val corner = hotseat.getLiLaunchDockBounds(dock)
+            if (!dock.isEmpty) {
+                dragLayer.getDescendantRectRelativeToSelf(hotseat, dock)
+                val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = ColorUtils.setAlphaComponent(getColor(R.color.lilaunch_dock_material), DOCK_ALPHA)
+                }
+                canvas.drawRoundRect(RectF(dock), corner, corner, plate)
             }
-            canvas.drawRoundRect(plateBounds, plateBounds.height() * DOCK_CORNER, plateBounds.height() * DOCK_CORNER, plate)
             for ((child, rect) in placed) {
                 canvas.withTranslation(rect.left.toFloat(), rect.top.toFloat()) { child.draw(this) }
             }
@@ -499,9 +499,7 @@ class SetWallpaperActivity : Activity() {
         const val STAGE_CORNER_DP = 40f
         const val STAGE_GAP_DP = 12f
         const val STAGE_MS = 250L
-        const val DOCK_PAD_DP = 14f
         const val DOCK_ALPHA = 0x8C
-        const val DOCK_CORNER = 0.3f
         val MATERIAL = ColorUtils.setAlphaComponent(Color.rgb(0x3A, 0x3A, 0x3C), 0xB3)
 
         fun imageUri(intent: Intent?): Uri? {

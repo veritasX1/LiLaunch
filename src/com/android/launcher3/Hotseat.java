@@ -797,6 +797,18 @@ public class Hotseat extends FrameLayout implements Insettable {
         mFloatingDockBounds.set(side, top, getWidth() - side, bottom);
     }
 
+    /**
+     * LiLaunch: Fläche und Eckradius des schwebenden Docks (Hotseat-Koordinaten), z. B. für die
+     * Vorschau in „Home-Bildschirm anpassen“ – immer volle Dockbreite (Michelle 0.2.56).
+     */
+    public float getLiLaunchDockBounds(Rect out) {
+        out.set(mFloatingDockBounds);
+        float corner = mFloatingDockCornerFollowsHeight
+                ? out.height() * FLOATING_DOCK_CORNER_HEIGHT_FACTOR
+                : mFloatingDockCornerRadius;
+        return Math.min(corner, Math.min(out.width(), out.height()) / 2f);
+    }
+
     private int dpToPx(int dp) {
         return Math.round(TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()));
