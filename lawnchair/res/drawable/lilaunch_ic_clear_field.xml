@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiLaunch: ⊗ zum Leeren eines Eingabefelds (iOS 18 „xmark.circle.fill“), Kreuz ausgespart -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+
+    <path
+        android:fillColor="#99FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M10,0A10,10 0,1 1,10 20A10,10 0,1 1,10 0Z
+            M6.3,5.24L5.24,6.3L8.94,10L5.24,13.7L6.3,14.76L10,11.06L13.7,14.76L14.76,13.7L11.06,10L14.76,6.3L13.7,5.24L10,8.94Z" />
+</vector>

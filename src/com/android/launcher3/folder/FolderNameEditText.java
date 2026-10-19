@@ -16,6 +16,9 @@
 package com.android.launcher3.folder;
 
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -26,7 +29,10 @@ import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.InputMethodManager;
 
+import androidx.core.graphics.ColorUtils;
+
 import com.android.launcher3.ExtendedEditText;
+import com.android.launcher3.R;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 
 import java.util.List;
@@ -46,6 +52,9 @@ public class FolderNameEditText extends ExtendedEditText {
     private final PreferenceManager2 mPreferenceManager2 = PreferenceManager2.getInstance(getContext());
 
     private boolean mEnteredCompose = false;
+    private boolean mEditCapsuleShown = false;
+    private int mPlainPaddingStart;
+    private int mPlainPaddingEnd;
 
     public FolderNameEditText(Context context) {
         super(context);
@@ -137,9 +146,58 @@ public class FolderNameEditText extends ExtendedEditText {
         hideKeyboard();
     }
 
+    /**
+     * LiLaunch: Beim Umbenennen steht der Name wie bei iOS 18 in einer Kapsel, am Ende ein ⊗,
+     * das den Namen leert. Ohne Bearbeiten bleibt das Feld ohne Fläche.
+     */
+    public void setEditCapsuleShown(boolean shown) {
+        if (shown == mEditCapsuleShown) {
+            return;
+        }
+        mEditCapsuleShown = shown;
+        if (shown) {
+            mPlainPaddingStart = getPaddingStart();
+            mPlainPaddingEnd = getPaddingEnd();
+            GradientDrawable capsule = new GradientDrawable();
+            capsule.setColor(ColorUtils.setAlphaComponent(Color.WHITE, 0x38));
+            capsule.setCornerRadius(getHeight() > 0 ? getHeight() / 2f : 999f);
+            setBackground(capsule);
+            int size = getResources().getDimensionPixelSize(R.dimen.lilaunch_folder_title_clear_size);
+            Drawable clear = getContext().getDrawable(R.drawable.lilaunch_ic_clear_field);
+            clear.setBounds(0, 0, size, size);
+            setCompoundDrawablesRelative(null, null, clear, null);
+            int pad = getResources().getDimensionPixelSize(R.dimen.lilaunch_folder_title_edit_padding);
+            // Links so viel Platz wie rechts das ⊗ braucht, damit der Name mittig bleibt
+            setPaddingRelative(pad + size, getPaddingTop(), pad, getPaddingBottom());
+        } else {
+            setBackground(null);
+            setCompoundDrawablesRelative(null, null, null, null);
+            setPaddingRelative(mPlainPaddingStart, getPaddingTop(), mPlainPaddingEnd,
+                    getPaddingBottom());
+        }
+    }
+
+    private boolean isOverClearButton(MotionEvent event) {
+        Drawable clear = getCompoundDrawablesRelative()[2];
+        if (!mEditCapsuleShown || clear == null) {
+            return false;
+        }
+        // Treffer großzügiger als das Zeichen: bis Feldhöhe vom Ende
+        int area = Math.max(getHeight(), clear.getBounds().width() + getPaddingEnd() * 2);
+        return getLayoutDirection() == LAYOUT_DIRECTION_RTL
+                ? event.getX() <= area
+                : event.getX() >= getWidth() - area;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getLockHomeScreen())) return true;
+        if (isOverClearButton(event)) {
+            if (event.getActionMasked() == MotionEvent.ACTION_UP) {
+                setText("");
+            }
+            return true;
+        }
         return super.onTouchEvent(event);
     }
 }

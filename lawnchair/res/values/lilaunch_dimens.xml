@@ -5,4 +5,7 @@
     <dimen name="lilaunch_folder_title_text_size">28sp</dimen>
     <dimen name="lilaunch_folder_title_height">44dp</dimen>
     <dimen name="lilaunch_folder_title_gap">16dp</dimen>
+    <!-- Umbenennen: Name in einer Kapsel mit ⊗ am Ende -->
+    <dimen name="lilaunch_folder_title_edit_padding">14dp</dimen>
+    <dimen name="lilaunch_folder_title_clear_size">20dp</dimen>
 </resources>

@@ -577,6 +577,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public void startEditingFolderName() {
         showLabelSuggestions();
         mFolderName.setHint("");
+        mFolderName.setEditCapsuleShown(true);
         mIsEditingName = true;
     }
 
@@ -607,6 +608,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFolderName.clearFocus();
 
         Selection.setSelection(mFolderName.getText(), 0, 0);
+        mFolderName.setEditCapsuleShown(false);
         mIsEditingName = false;
         return true;
     }
@@ -621,6 +623,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             return true;
         }
         return false;
+    }
+
+    @Override
+    public void setTranslationY(float translationY) {
+        super.setTranslationY(translationY);
+        // LiLaunch: Der Name ist eine eigene Ansicht in der DragLayer (placeTitleAbove) und rutscht
+        // mit der Fläche über die Tastatur; beim Öffnen/Schließen blendet er nur ein und aus.
+        if (mFolderName != null && mState != STATE_ANIMATING) {
+            mFolderName.setTranslationY(translationY);
+        }
     }
 
     @Override
@@ -883,6 +895,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             if (mFolderName.getParent() == null) {
                 dragLayer.addView(mFolderName);
             }
+            mFolderName.setTranslationY(0);
         } else {
             if (FeatureFlags.IS_STUDIO_BUILD) {
                 Log.e(TAG, "Opening folder (" + this + ") which already has a parent:"
@@ -2027,7 +2040,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     return true;
                 }
                 return false;
-            } else if (!dl.isEventOverView(this, ev)) {
+            } else if (!isEventOverFolderOrTitle(dl, ev)) {
                 // Defer folder close to ACTION_UP so multi-finger gestures
                 // (e.g. 3-finger screenshot, palm swipe) don't dismiss the
                 // folder before they're recognized by the system. See issue
@@ -2039,6 +2052,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             }
         }
         return false;
+    }
+
+    /**
+     * LiLaunch: Der Name steht über der Fläche (siehe placeTitleAbove). Ein Tipp darauf darf den
+     * Ordner nicht schließen, sondern geht an das Textfeld und startet das Umbenennen.
+     */
+    private boolean isEventOverFolderOrTitle(BaseDragLayer dl, MotionEvent ev) {
+        return dl.isEventOverView(this, ev)
+                || (mFolderName.getParent() == dl && mFolderName.isShown()
+                        && dl.isEventOverView(mFolderName, ev));
     }
 
     @Override
@@ -2066,7 +2089,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                             && !dl.isEventOverView(mFolderName, ev)) {
                         mFolderName.dispatchBackKey();
                     } else if (mPendingOutsideClose
-                            && !dl.isEventOverView(this, ev)) {
+                            && !isEventOverFolderOrTitle(dl, ev)) {
                         mLauncherDelegate.interceptOutsideTouch(ev, dl, this);
                     }
                 }
