@@ -24,9 +24,11 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import android.text.format.DateFormat
 import android.util.Log
 import android.util.TypedValue
@@ -43,6 +45,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.palette.graphics.Palette
 import app.lawnchair.ui.CupertinoActionSheet
 import app.lawnchair.ui.CupertinoAlert
 import com.android.launcher3.R
@@ -67,6 +70,22 @@ class SetWallpaperActivity : Activity() {
     private var preview: Bitmap? = null
     private var busy = false
 
+    // „Home-Bildschirm anpassen“ (iPhone-Handbuch iOS 18): Farbe, eigenes Foto, „Weichzeichnen“
+    private lateinit var image: ImageView
+    private lateinit var clock: View
+    private lateinit var cancel: TextView
+    private lateinit var add: TextView
+    private lateinit var editor: View
+    private lateinit var soften: TextView
+    private val choices = HashMap<LiWallpaper.HomeStyle, View>()
+    private var editing = false
+    private var style = LiWallpaper.HomeStyle.PAIR
+    private var softened = false
+    private var homeColor = Color.DKGRAY
+    private var homeUri: Uri? = null
+    private var homePreview: Bitmap? = null
+    private val softPreviews = HashMap<Bitmap, Bitmap>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         uri = imageUri(intent)
@@ -88,12 +107,12 @@ class SetWallpaperActivity : Activity() {
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         // Mittig auf Bildschirmgröße zugeschnitten – genau so setzt LiWallpaper.set das Bild
-        val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
         root.addView(image, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // Sperrbildschirm-Vorschau: Datum über der großen Uhrzeit, mittig (iOS 18)
         val now = Date()
-        val clock = LinearLayout(this).apply {
+        clock = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             addView(label(DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), now), DATE_SP, 600))
@@ -103,17 +122,27 @@ class SetWallpaperActivity : Activity() {
         }
         root.addView(clock, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
 
-        val cancel = pill(R.string.lilaunch_wallpaper_set_cancel, bold = false) { finish() }
-        val add = pill(R.string.lilaunch_wallpaper_set_add, bold = true) { askHowToSet() }
+        cancel = pill(R.string.lilaunch_wallpaper_set_cancel, bold = false) { if (editing) showEditor(false) else finish() }
+        add = pill(R.string.lilaunch_wallpaper_set_add, bold = true) { if (editing) apply() else askHowToSet() }
         val side = dp(16f)
         root.addView(cancel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { leftMargin = side })
         root.addView(add, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { rightMargin = side })
+        editor = buildEditor()
+        root.addView(editor, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         root.setOnApplyWindowInsetsListener { _, insets ->
             // Ausgeblendete Statusleiste: oben nur Kamera-Aussparung beachten
             val top = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.displayCutout()).top + dp(8f)
             listOf(cancel, add).forEach { (it.layoutParams as FrameLayout.LayoutParams).topMargin = top; it.requestLayout() }
             (clock.layoutParams as FrameLayout.LayoutParams).topMargin = top + dp(CLOCK_TOP_DP)
             clock.requestLayout()
+            // Bei Gestensteuerung ist navigationBars 0, die Zone steckt in mandatorySystemGestures
+            val compat = WindowInsetsCompat.toWindowInsetsCompat(insets)
+            val bottom = maxOf(
+                compat.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom,
+                compat.getInsets(WindowInsetsCompat.Type.mandatorySystemGestures()).bottom,
+            )
+            (editor.layoutParams as FrameLayout.LayoutParams).bottomMargin = bottom + dp(EDITOR_BOTTOM_DP)
+            editor.requestLayout()
             insets
         }
         setContentView(root)
@@ -121,16 +150,7 @@ class SetWallpaperActivity : Activity() {
         val target = uri!!
         val metrics = resources.displayMetrics
         worker.execute {
-            val bitmap = try {
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, target)) { decoder, info, _ ->
-                    // Vorschau nur in Bildschirmgröße dekodieren
-                    val scale = maxOf(metrics.widthPixels.toFloat() / info.size.width, metrics.heightPixels.toFloat() / info.size.height)
-                    if (scale < 1f) decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
-                }
-            } catch (e: Exception) {
-                Log.w(TAG, "Bild nicht lesbar", e)
-                null
-            }
+            val bitmap = decodePreview(target, metrics.widthPixels, metrics.heightPixels)
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 if (bitmap == null) {
@@ -138,6 +158,10 @@ class SetWallpaperActivity : Activity() {
                 } else {
                     preview = bitmap
                     image.setImageBitmap(bitmap)
+                    // Farbe aus dem Bild, wie iOS sie für „Farbe“ vorschlägt
+                    homeColor = Palette.from(bitmap).generate().let { it.getMutedColor(it.getDominantColor(Color.DKGRAY)) }
+                    (choices[LiWallpaper.HomeStyle.COLOR]?.background as? GradientDrawable)?.setColor(homeColor)
+                    (choices[LiWallpaper.HomeStyle.PAIR] as? ImageView)?.setImageBitmap(bitmap)
                 }
             }
         }
@@ -147,8 +171,151 @@ class SetWallpaperActivity : Activity() {
         if (busy || preview == null) return
         CupertinoActionSheet(this).show(
             null,
-            listOf(CupertinoAlert.Action(getText(R.string.lilaunch_wallpaper_set_pair)) { apply() }),
+            listOf(
+                CupertinoAlert.Action(getText(R.string.lilaunch_wallpaper_set_pair)) {
+                    style = LiWallpaper.HomeStyle.PAIR
+                    softened = false
+                    apply()
+                },
+                CupertinoAlert.Action(getText(R.string.lilaunch_wallpaper_set_customize)) { showEditor(true) },
+            ),
         )
+    }
+
+    /** Wechselt zwischen Sperrbildschirm-Vorschau und „Home-Bildschirm anpassen“. */
+    private fun showEditor(show: Boolean) {
+        editing = show
+        clock.visibility = if (show) View.GONE else View.VISIBLE
+        editor.visibility = if (show) View.VISIBLE else View.GONE
+        add.setText(if (show) R.string.lilaunch_jiggle_done else R.string.lilaunch_wallpaper_set_add)
+        updateHomePreview()
+    }
+
+    private fun buildEditor(): View {
+        val column = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            visibility = View.GONE
+        }
+        soften = pill(R.string.lilaunch_wallpaper_home_soften, bold = false) {
+            if (style == LiWallpaper.HomeStyle.COLOR) return@pill
+            softened = !softened
+            updateHomePreview()
+        }
+        column.addView(soften, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val size = dp(CHOICE_DP)
+        fun circle(target: LiWallpaper.HomeStyle, description: Int, view: View) {
+            view.contentDescription = getText(description)
+            view.clipToOutline = true
+            view.setOnClickListener {
+                if (target == LiWallpaper.HomeStyle.PHOTO) pickHomePhoto() else {
+                    style = target
+                    updateHomePreview()
+                }
+            }
+            choices[target] = view
+            row.addView(view, LinearLayout.LayoutParams(size, size).apply {
+                leftMargin = dp(CHOICE_GAP_DP) / 2
+                rightMargin = dp(CHOICE_GAP_DP) / 2
+            })
+        }
+        circle(LiWallpaper.HomeStyle.PAIR, R.string.lilaunch_wallpaper_home_pair, ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.DKGRAY) }
+        })
+        circle(LiWallpaper.HomeStyle.COLOR, R.string.lilaunch_wallpaper_home_color, View(this).apply {
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(homeColor) }
+        })
+        circle(LiWallpaper.HomeStyle.PHOTO, R.string.lilaunch_wallpaper_home_photo, ImageView(this).apply {
+            setImageResource(R.drawable.lilaunch_ic_photo)
+            scaleType = ImageView.ScaleType.CENTER
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(MATERIAL) }
+        })
+        column.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(EDITOR_GAP_DP)
+        })
+        return column
+    }
+
+    @Deprecated("Activity-API für die Fotoauswahl")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_HOME_PHOTO || resultCode != RESULT_OK) return
+        val picked = data?.data ?: return
+        val metrics = resources.displayMetrics
+        worker.execute {
+            val bitmap = decodePreview(picked, metrics.widthPixels, metrics.heightPixels)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                if (bitmap == null) {
+                    showFailure(R.string.lilaunch_wallpaper_open_failed)
+                } else {
+                    homeUri = picked
+                    homePreview = bitmap
+                    (choices[LiWallpaper.HomeStyle.PHOTO] as? ImageView)?.apply {
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        setImageBitmap(bitmap)
+                    }
+                    style = LiWallpaper.HomeStyle.PHOTO
+                    updateHomePreview()
+                }
+            }
+        }
+    }
+
+    private fun pickHomePhoto() {
+        if (homePreview != null && style != LiWallpaper.HomeStyle.PHOTO) {
+            style = LiWallpaper.HomeStyle.PHOTO
+            updateHomePreview()
+            return
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), REQUEST_HOME_PHOTO)
+    }
+
+    /** Zeigt das Bild, das der Home-Bildschirm bekäme; im Sperrbildschirm-Modus das Original. */
+    private fun updateHomePreview() {
+        val base = preview ?: return
+        choices.forEach { (key, view) ->
+            view.foreground = if (editing && key == style) {
+                GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(RING_DP), Color.WHITE) }
+            } else {
+                null
+            }
+        }
+        val color = style == LiWallpaper.HomeStyle.COLOR
+        soften.alpha = if (color) DISABLED_ALPHA else 1f
+        soften.isSelected = softened
+        soften.setTypeface(Typeface.create("sans-serif", if (softened && !color) Typeface.BOLD else Typeface.NORMAL))
+        soften.contentDescription = getString(R.string.lilaunch_wallpaper_home_soften)
+        soften.stateDescription = getString(if (softened) R.string.lilaunch_state_on else R.string.lilaunch_state_off)
+        if (!editing) {
+            image.setImageBitmap(base)
+            return
+        }
+        val photo = when (style) {
+            LiWallpaper.HomeStyle.PAIR -> base
+            LiWallpaper.HomeStyle.PHOTO -> homePreview ?: base
+            LiWallpaper.HomeStyle.COLOR -> {
+                image.setImageDrawable(ColorDrawable(homeColor))
+                return
+            }
+        }
+        if (!softened) {
+            image.setImageBitmap(photo)
+            return
+        }
+        softPreviews[photo]?.let { image.setImageBitmap(it); return }
+        val density = resources.displayMetrics.density
+        worker.execute {
+            val soft = LiWallpaper.softenedPreview(photo, density)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                softPreviews[photo] = soft
+                updateHomePreview()
+            }
+        }
     }
 
     private fun apply() {
@@ -157,7 +324,11 @@ class SetWallpaperActivity : Activity() {
         busy = true
         val appContext = applicationContext
         worker.execute {
-            val ok = LiWallpaper.set(appContext, target)
+            val ok = if (editing) {
+                LiWallpaper.setCustom(appContext, target, style, homeColor, homeUri, softened)
+            } else {
+                LiWallpaper.set(appContext, target)
+            }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 if (ok) {
@@ -169,6 +340,18 @@ class SetWallpaperActivity : Activity() {
                 }
             }
         }
+    }
+
+    /** Vorschau nur in Bildschirmgröße dekodieren; Software-Bitmap, damit Palette sie lesen kann. */
+    private fun decodePreview(target: Uri, width: Int, height: Int): Bitmap? = try {
+        ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, target)) { decoder, info, _ ->
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            val scale = maxOf(width.toFloat() / info.size.width, height.toFloat() / info.size.height)
+            if (scale < 1f) decoder.setTargetSize((info.size.width * scale).toInt().coerceAtLeast(1), (info.size.height * scale).toInt().coerceAtLeast(1))
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Bild nicht lesbar", e)
+        null
     }
 
     private fun showFailure(message: Int) {
@@ -219,6 +402,14 @@ class SetWallpaperActivity : Activity() {
         const val DATE_SP = 20f
         const val TIME_SP = 92f
         const val CLOCK_TOP_DP = 44f
+        const val CHOICE_DP = 52f
+        const val CHOICE_GAP_DP = 20f
+        const val RING_DP = 3f
+        const val EDITOR_GAP_DP = 20f
+        const val EDITOR_BOTTOM_DP = 28f
+        const val DISABLED_ALPHA = 0.4f
+        const val REQUEST_HOME_PHOTO = 41
+        val MATERIAL = ColorUtils.setAlphaComponent(Color.rgb(0x3A, 0x3A, 0x3C), 0xB3)
 
         fun imageUri(intent: Intent?): Uri? {
             intent ?: return null

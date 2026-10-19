@@ -171,17 +171,48 @@ object LiWallpaper {
      * zugeschnitten) und legt die unscharfe Fassung ab. Gibt false zurück, wenn es nicht geklappt hat.
      */
     @WorkerThread
-    fun set(context: Context, uri: Uri): Boolean = try {
+    fun set(context: Context, uri: Uri): Boolean = setCustom(context, uri, HomeStyle.PAIR, 0, null, false)
+
+    /** Hintergrund des Home-Bildschirms nach „Home-Bildschirm anpassen“ (iOS 18). */
+    enum class HomeStyle { PAIR, COLOR, PHOTO }
+
+    /**
+     * Wie [set], aber mit eigenem Home-Bildschirm: Der Sperrbildschirm bekommt das Bild [lockUri],
+     * der Home-Bildschirm dasselbe Bild ([HomeStyle.PAIR]), eine Farbe oder ein eigenes Foto
+     * [homeUri] – auf Wunsch weichgezeichnet. Die unscharfe Fassung entsteht aus dem Home-Bild.
+     */
+    @WorkerThread
+    fun setCustom(
+        context: Context,
+        lockUri: Uri,
+        style: HomeStyle,
+        color: Int,
+        homeUri: Uri?,
+        soften: Boolean,
+    ): Boolean = try {
         val size = screenSize(context)
-        val bitmap = cropToScreen(decode(context, uri, size), size)
+        val density = context.resources.displayMetrics.density
+        val lock = cropToScreen(decode(context, lockUri, size), size)
+        var home = when (style) {
+            HomeStyle.PAIR -> lock
+            HomeStyle.COLOR -> Bitmap.createBitmap(size.x, size.y, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+            HomeStyle.PHOTO -> cropToScreen(decode(context, homeUri ?: error("Kein Foto"), size), size)
+        }
+        if (soften && style != HomeStyle.COLOR) {
+            home = Bitmap.createScaledBitmap(blur(home, density), size.x, size.y, true)
+        }
         val manager = WallpaperManager.getInstance(context)
         // Keine Sicherung des Bilds durch Android (Olaf: keine Sicherungen außer Haus)
-        manager.setBitmap(
-            bitmap, null, false,
-            WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK,
-        )
+        if (home === lock) {
+            manager.setBitmap(lock, null, false, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
+        } else {
+            manager.setBitmap(lock, null, false, WallpaperManager.FLAG_LOCK)
+            manager.setBitmap(home, null, false, WallpaperManager.FLAG_SYSTEM)
+            lock.recycle()
+        }
+        val bitmap = home
         val id = manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
-        val blurred = blur(bitmap, context.resources.displayMetrics.density)
+        val blurred = blur(bitmap, density)
         bitmap.recycle()
         deleteFiles(context)
         File(context.noBackupFilesDir, "$PREFIX$id$SUFFIX").outputStream().use {
@@ -272,6 +303,9 @@ object LiWallpaper {
         if (source !== result) source.recycle()
         return result
     }
+
+    /** Weichgezeichnete Vorschau für „Weichzeichnen“ (gleiches Verfahren wie beim Setzen). */
+    fun softenedPreview(bitmap: Bitmap, density: Float): Bitmap = blur(bitmap, density)
 
     /** Verkleinert und weichgezeichnet (dreimal Kastenfilter ≈ Gauß). */
     private fun blur(bitmap: Bitmap, density: Float): Bitmap {

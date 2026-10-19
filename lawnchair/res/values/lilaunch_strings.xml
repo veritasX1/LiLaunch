@@ -31,6 +31,13 @@
     <string name="lilaunch_wallpaper_set_cancel">Cancel</string>
     <string name="lilaunch_wallpaper_set_add">Add</string>
     <string name="lilaunch_wallpaper_set_pair">Set as Wallpaper Pair</string>
+    <string name="lilaunch_wallpaper_set_customize">Customize Home Screen</string>
+    <string name="lilaunch_wallpaper_home_pair">Pair</string>
+    <string name="lilaunch_wallpaper_home_color">Color</string>
+    <string name="lilaunch_wallpaper_home_photo">Choose Photo</string>
+    <string name="lilaunch_wallpaper_home_soften">Blur</string>
+    <string name="lilaunch_state_on">On</string>
+    <string name="lilaunch_state_off">Off</string>
     <!-- Kontextmenü eines Ordners (iOS 18) -->
     <string name="lilaunch_folder_rename">Rename</string>
     <string name="lilaunch_edit_home_screen">Edit Home Screen</string>
