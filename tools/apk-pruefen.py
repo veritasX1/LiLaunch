@@ -6,7 +6,11 @@
 1. Jeder Feldzugriff auf LiLaunch-/Launcher3-Klassen trifft ein vorhandenes Feld, auch über
    Oberklassen (fand am 18.10. den Absturz NoSuchFieldError $stable aus einem inkrementellen Build).
 2. Keine INTERNET-Berechtigung, kein Vordergrunddienst.
-3. Mit „release“: keine LeakCanary-Klassen im APK.
+3. Jede exportierte Komponente ist mit einem Recht geschützt, das Android selbst anlegt oder das
+   APK mit Schutzstufe „signature“ anlegt; sonst könnte eine fremde App ein gleichnamiges Recht
+   anlegen und sich selbst geben (Michelle 19.10., LauncherProvider, Karte e1d1bae5). Exportierte
+   Komponenten ganz ohne Recht werden aufgelistet.
+4. Mit „release“: keine LeakCanary-Klassen im APK.
 """
 import glob
 import hashlib
@@ -92,6 +96,8 @@ def main():
         else:
             print(f"  ✔ kein {recht}")
 
+    fehler |= pruefe_exportierte(apk)
+
     if release:
         if any(k.startswith("Lleakcanary/") for k in klassen):
             print("  ✘ LeakCanary im Release-APK")
@@ -101,6 +107,65 @@ def main():
 
     print("ERGEBNIS:", "NICHT bestanden" if fehler else "bestanden")
     sys.exit(1 if fehler else 0)
+
+
+KOMPONENTEN = ("activity", "activity-alias", "service", "receiver", "provider")
+ANDROID = "http://schemas.android.com/apk/res/android:"
+
+
+def pruefe_exportierte(apk):
+    baum = subprocess.run([werkzeug("aapt2"), "dump", "xmltree", "--file", "AndroidManifest.xml", apk],
+                          capture_output=True, text=True).stdout
+    elemente = []  # (Einrückung, Name, {Attribut: Wert})
+    for zeile in baum.splitlines():
+        e = re.match(r"(\s*)E: ([\w-]+)", zeile)
+        if e:
+            elemente.append((len(e.group(1)), e.group(2), {}))
+            continue
+        a = re.match(r"\s*A: " + re.escape(ANDROID) + r"(\w+)\([^)]*\)=(?:\"([^\"]*)\"|(\S+))", zeile)
+        if a and elemente:
+            elemente[-1][2][a.group(1)] = a.group(2) if a.group(2) is not None else a.group(3)
+
+    eigene = {}
+    for _, name, attr in elemente:
+        if name == "permission" and "name" in attr:
+            eigene[attr["name"]] = int(attr.get("protectionLevel", "0"), 0)
+
+    fehler, offen, geprueft = False, [], 0
+    for i, (tiefe, name, attr) in enumerate(elemente):
+        if name not in KOMPONENTEN:
+            continue
+        exportiert = attr.get("exported")
+        if exportiert is None:
+            # ohne Angabe exportiert nur, wer einen intent-filter hat (vor Android 12 erlaubt)
+            kinder = []
+            for t, n, _ in elemente[i + 1:]:
+                if t <= tiefe:
+                    break
+                kinder.append(n)
+            exportiert = "true" if "intent-filter" in kinder else "false"
+        if exportiert != "true":
+            continue
+        geprueft += 1
+        rechte = [attr[k] for k in ("permission", "readPermission", "writePermission") if k in attr]
+        if not rechte:
+            offen.append(f"{name} {attr.get('name')}")
+        for recht in rechte:
+            if recht.startswith("android.permission."):
+                continue
+            stufe = eigene.get(recht)
+            if stufe is None:
+                print(f"  ✘ {name} {attr.get('name')}: Recht {recht} ist nirgends angelegt")
+                fehler = True
+            elif stufe & 0xF not in (2, 3):  # signature bzw. signatureOrSystem
+                print(f"  ✘ {name} {attr.get('name')}: Recht {recht} nicht „signature“ (0x{stufe:x})")
+                fehler = True
+    print(f"Exportierte Komponenten geprüft: {geprueft}")
+    if not fehler:
+        print("  ✔ alle Schutzrechte angelegt und „signature“ oder von Android")
+    for o in offen:
+        print("  · ohne Recht exportiert:", o)
+    return fehler
 
 
 if __name__ == "__main__":

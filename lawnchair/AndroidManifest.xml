@@ -63,6 +63,16 @@
         tools:node="remove" />
 
     <application>
+        <!-- LiLaunch (Karte e1d1bae5): Die Startbildschirm-Belegung ist nur für LiLaunch selbst.
+             Die Rechte READ_/WRITE_SETTINGS sind oben entfernt, ein exportierter Provider wäre
+             sonst über ein selbst angelegtes gleichnamiges Recht von fremden Apps lesbar. -->
+        <provider
+            android:name="com.android.launcher3.LauncherProvider"
+            android:authorities="${applicationId}.settings"
+            android:exported="false"
+            tools:remove="android:readPermission,android:writePermission"
+            tools:replace="android:exported" />
+
         <meta-data
             android:name="preloaded_fonts"
             android:resource="@array/preloaded_fonts" />

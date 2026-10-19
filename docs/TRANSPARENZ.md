@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 18.10.2026, LiLaunch 0.1.2, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 19.10.2026, LiLaunch 0.2.27, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, Prüfung durch Michelle 🔵 steht aus. Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -13,7 +13,9 @@ des Repos wird dieser Bericht fertiggestellt.
 - Zugriffe auf Kontakte, Benachrichtigungen, Nutzungsstatistik und Bedienungshilfen gibt es nur,
   wenn du sie ausdrücklich einschaltest. Auf Dateien greift LiLaunch nur in Ordnern zu, die du
   selbst freigibst.
-- Jede APK wird vor der Übergabe mit `tools/apk-pruefen.py` geprüft.
+- Jede APK wird vor der Übergabe mit `tools/apk-pruefen.py` geprüft: keine Internet-Berechtigung,
+  kein Vordergrunddienst, und jede von außen erreichbare Komponente ist mit einem Recht geschützt,
+  das Android selbst oder LiLaunch mit Schutzstufe „signature“ anlegt.
 
 ## Was gegenüber Lawnchair ausgebaut ist
 
@@ -38,8 +40,28 @@ Weiter vorhanden, aber ohne Netz durch LiLaunch:
   zusätzlich installierten Brücken-App. Wird in Phase 2 durch die Heute-Ansicht ersetzt.
 
 Nur in Testfassungen (Debug-Build, nie in der Release-Fassung): zwei Empfänger für Befehle
-über `adb` (`DEBUG_BADGE` Beispielzahlen an Symbolen, `DEBUG_FOLDER` Teile der Ordner-Unschärfe
-abschalten). Sie lesen keine Mitteilungen und senden nichts.
+über `adb`. `DEBUG_BADGE` setzt Beispielzahlen an Symbolen. `DEBUG_FOLDER` schaltet Teile der
+Ordner-Unschärfe ab (`mode`, `surfaces`) und setzt mit `bottom` den ersten Ordner der sichtbaren
+Seite in die unterste Reihe (verändert die Belegung des Startbildschirms). Sie lesen keine
+Mitteilungen und senden nichts.
+
+## Von außen erreichbar
+
+Was andere Apps bei LiLaunch aufrufen können, prüft `tools/apk-pruefen.py` bei jeder APK.
+
+- **Belegung des Startbildschirms** (`LauncherProvider`): nur für LiLaunch selbst (seit 0.2.27,
+  Karte e1d1bae5). Vorher war er nach außen offen und mit zwei Rechten geschützt, die in LiLaunch
+  gar nicht angelegt waren. Eine fremde App hätte sie selbst anlegen und die Belegung lesen oder
+  ändern können.
+- **Raster-Vorschau für die Hintergrundbild-Auswahl** (`LauncherCustomizationProvider`): prüft
+  im Code, dass der Aufrufer `BIND_WALLPAPER` (nur das System) oder das eigene Recht
+  `GRID_CONTROL` (signature) hat.
+- **Gesten-Aktionen von außen** (`RunHandlerActivity`, für Verknüpfungen auf dem Startbildschirm):
+  Fremde Apps können nur drei Aktionen auslösen: App-Übersicht öffnen, Suche öffnen oder eine App
+  starten. Sperren, Mitteilungen und Übersicht sind von außen gesperrt, und es fließen keine
+  Daten zurück. Nebenwirkung: Ein solcher Aufruf beendet den Wackelmodus.
+- **Startbildschirm, Einstellungen, Widget hinzufügen, Symbolpaket anwenden**: normale
+  Android-Einstiege, die jede Startbildschirm-App anbietet.
 
 ## Berechtigungen
 
