@@ -56,6 +56,11 @@ import com.android.quickstep.util.BaseDepthController
  *
  * Ruft nach <ms> denselben Abbruch auf wie ein echter Fokusverlust (Karte 53d904b7) – so lässt
  * sich ein hängendes Ziehen prüfen, ohne die Mitteilungsleiste zu öffnen.
+ *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --es a11yremove "<Name>"
+ *
+ * Löst im Wackelmodus die Bedienungshilfe-Aktion „Entfernen“ am Symbol mit diesem Namen aus, wie
+ * ein Bildschirmleser es täte (Karte 926fb979); das Ergebnis steht im Logcat.
  */
 class DebugFolder(private val launcher: Launcher) {
 
@@ -67,6 +72,10 @@ class DebugFolder(private val launcher: Launcher) {
                 Log.d(TAG, "Dock/Ordnerplatten mit Ausschnitt: ${!LiWallpaper.debugSurfacesOff}")
             }
             if (intent.getBooleanExtra(EXTRA_BOTTOM, false)) moveFolderToBottomRow()
+            intent.getStringExtra(EXTRA_A11Y_REMOVE)?.let { name ->
+                val result = (launcher as? LawnchairLauncher)?.jiggleMode?.debugPerformRemoveAction(name)
+                Log.d(TAG, "Bedienungshilfe-Aktion: $result")
+            }
             if (intent.hasExtra(EXTRA_FOCUS_LOSS)) {
                 val delay = intent.getIntExtra(EXTRA_FOCUS_LOSS, 0).toLong().coerceAtLeast(0)
                 launcher.dragLayer.postDelayed({
@@ -134,5 +143,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_SURFACES = "surfaces"
         const val EXTRA_BOTTOM = "bottom"
         const val EXTRA_FOCUS_LOSS = "focusloss"
+        const val EXTRA_A11Y_REMOVE = "a11yremove"
     }
 }

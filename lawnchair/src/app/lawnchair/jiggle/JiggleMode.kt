@@ -86,6 +86,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
 
     // Karte 926fb979: Bedienungshilfe-Aktion „Entfernen“ je Symbol (das „–“ ist nur gezeichnet)
     private val removeActions = WeakHashMap<View, Int>()
+    private val removeActionTitles = WeakHashMap<View, String>()
 
     // Merkt sich, wo der Finger auf einem Symbol aufsetzt; der Klick selbst kennt keine Position.
     private val touchSlop = ViewConfiguration.get(launcher).scaledTouchSlop
@@ -191,6 +192,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         }
         for ((view, id) in removeActions) ViewCompat.removeAccessibilityAction(view, id)
         removeActions.clear()
+        removeActionTitles.clear()
         badges.clear()
         touchDown.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
@@ -259,11 +261,24 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         addRemoveAction(view)
     }
 
+    /**
+     * Nur für den Debug-Broadcast (DEBUG_FOLDER --es a11yremove): löst die Bedienungshilfe-Aktion
+     * am Symbol mit diesem Namen genauso aus wie ein Bildschirmleser. Liefert, was gefunden wurde.
+     */
+    fun debugPerformRemoveAction(title: String): String {
+        if (!isActive) return "Wackelmodus ist aus"
+        val view = removeActionTitles.entries.firstOrNull { it.value == title }?.key
+            ?: return "kein Symbol „$title“, vorhanden: ${removeActionTitles.values.sorted()}"
+        val id = removeActions[view] ?: return "keine Aktion an „$title“"
+        return "„$title“ Aktion $id ausgelöst: ${view.performAccessibilityAction(id, null)}"
+    }
+
     private fun addRemoveAction(view: View) {
         val title = when (view) {
             is FolderIcon -> view.mInfo.title?.takeIf { it.isNotBlank() } ?: launcher.getString(R.string.lilaunch_folder_untitled)
             else -> (view.tag as? ItemInfo)?.title ?: return
         }
+        removeActionTitles[view] = title.toString()
         removeActions[view] = ViewCompat.addAccessibilityAction(
             view,
             launcher.getString(R.string.lilaunch_remove_action, title),
