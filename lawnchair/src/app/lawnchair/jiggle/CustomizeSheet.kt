@@ -97,8 +97,10 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         }
         sheet.addView(sizes)
 
-        // Erscheinungsbild
-        val styles = LinearLayout(launcher).apply { orientation = LinearLayout.HORIZONTAL }
+        // Erscheinungsbild – bei großer Schrift 2 × 2, damit kein Wort mitten durchbricht (Michelle S3)
+        val twoRows = launcher.resources.configuration.fontScale >= LARGE_FONT_SCALE
+        val styles = LinearLayout(launcher).apply { orientation = LinearLayout.VERTICAL }
+        var styleRow: LinearLayout? = null
         for ((style, label) in listOf(
             LiIconStyle.AUTO to R.string.lilaunch_customize_auto,
             LiIconStyle.DARK to R.string.lilaunch_customize_dark,
@@ -124,6 +126,8 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_SP)
                     setTextColor(launcher.getColor(R.color.lilaunch_jiggle_text))
                     gravity = Gravity.CENTER
+                    breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+                    hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -131,7 +135,13 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                 },
             )
             styleButtons[style] = column
-            styles.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (styleRow == null || styleRow.childCount == (if (twoRows) 2 else 4)) {
+                styleRow = LinearLayout(launcher).apply { orientation = LinearLayout.HORIZONTAL }
+                styles.addView(styleRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    if (styles.childCount > 0) topMargin = dp(SECTION_GAP_DP).toInt()
+                })
+            }
+            styleRow!!.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
         sheet.addView(styles, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(SECTION_GAP_DP).toInt()
@@ -364,8 +374,10 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                 canvas.drawRoundRect(rect, r, r, paint)
             }
             paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 1f
-            paint.color = Color.argb(0x33, 0, 0, 0)
+            // Im Dunkeln heller Rand, sonst verschwinden Dunkel/Eingefärbt im Blatt (Michelle D2)
+            val dark = com.android.launcher3.Utilities.isDarkTheme(launcher)
+            paint.strokeWidth = dp(if (dark) 1.5f else 1f)
+            paint.color = if (dark) Color.argb(0x66, 0xFF, 0xFF, 0xFF) else Color.argb(0x33, 0, 0, 0)
             canvas.drawRoundRect(rect, r, r, paint)
         }
 
@@ -394,6 +406,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         const val HUE_STEPS = 360
         const val SATURATION_STEPS = 100
         const val DISABLED_ALPHA = 0.4f
+        const val LARGE_FONT_SCALE = 1.3f
         const val MIN_PICKED_SATURATION = 0.25f
     }
 }

@@ -158,7 +158,10 @@ class SetWallpaperActivity : Activity() {
             // Ausgeblendete Statusleiste: oben nur Kamera-Aussparung beachten
             val top = WindowInsetsCompat.toWindowInsetsCompat(insets).getInsets(WindowInsetsCompat.Type.displayCutout()).top + dp(8f)
             listOf(cancel, add).forEach { (it.layoutParams as FrameLayout.LayoutParams).topMargin = top; it.requestLayout() }
-            (clock.layoutParams as FrameLayout.LayoutParams).topMargin = top + dp(CLOCK_TOP_DP)
+            // Uhr unter den Kapseln, auch bei großer Schrift (Michelle 0.2.57, S4)
+            add.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+            (clock.layoutParams as FrameLayout.LayoutParams).topMargin =
+                top + maxOf(add.measuredHeight, cancel.measuredHeight) + dp(CLOCK_GAP_DP)
             clock.requestLayout()
             // Bei Gestensteuerung ist navigationBars 0, die Zone steckt in mandatorySystemGestures
             val compat = WindowInsetsCompat.toWindowInsetsCompat(insets)
@@ -491,7 +494,7 @@ class SetWallpaperActivity : Activity() {
         const val TAG = "LiLaunchSetWallpaper"
         const val DATE_SP = 20f
         const val TIME_SP = 92f
-        const val CLOCK_TOP_DP = 44f
+        const val CLOCK_GAP_DP = 16f
         const val CHOICE_DP = 52f
         const val CHOICE_GAP_DP = 20f
         const val RING_DP = 3f

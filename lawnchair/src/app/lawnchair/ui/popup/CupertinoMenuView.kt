@@ -31,7 +31,6 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.text.TextPaint
-import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -232,8 +231,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP)
                     setTextColor(color)
                     typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-                    isSingleLine = true
-                    ellipsize = TextUtils.TruncateAt.END
+                    // Wie iOS umbrechen statt abschneiden (Michelle 0.2.57, Schrift 200 %)
+                    isSingleLine = false
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),

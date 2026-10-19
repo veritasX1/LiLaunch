@@ -87,6 +87,7 @@ class CupertinoActionSheet(private val context: Context) {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.BOTTOM)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(DIM)
             setDecorFitsSystemWindows(false)
         }
@@ -150,6 +151,6 @@ class CupertinoActionSheet(private val context: Context) {
         const val TITLE_SP = 13f
         const val TITLE_SIDE_DP = 16f
         const val TITLE_VERTICAL_DP = 14f
-        const val DIM = 0.2f
+        const val DIM = 0.3f
     }
 }

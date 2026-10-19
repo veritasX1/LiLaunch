@@ -100,6 +100,8 @@ class CupertinoAlert(private val context: Context) {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(dp(WIDTH_DP).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
+            // Wie iOS abdunkeln – ohne FLAG_DIM_BEHIND wirkte die Stärke nicht (Michelle 0.2.57, D1)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(DIM)
         }
         dialog.show()
@@ -164,6 +166,6 @@ class CupertinoAlert(private val context: Context) {
         const val TITLE_SP = 17f
         const val MESSAGE_SP = 13f
         const val BUTTON_SP = 17f
-        const val DIM = 0.2f
+        const val DIM = 0.3f
     }
 }

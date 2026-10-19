@@ -128,7 +128,11 @@ constructor(
 
         // LiLaunch: Dunkel und Eingefärbt färben wie iOS alle Symbole ein, auch ohne eigene
         // einfarbige Ebene (die wird dann aus dem Symbol erzeugt)
-        val themeController = if (LiIconStyle.effective(context) != LiIconStyle.LIGHT) {
+        val style = LiIconStyle.effective(context)
+        val themeController = if (style == LiIconStyle.DARK) {
+            // Wie iOS 18: farbiges Zeichen auf dunklem Grund (Michelle 0.2.57)
+            DARK_THEME_CONTROLLER
+        } else if (style != LiIconStyle.LIGHT) {
             FORCED_MONO_THEME_CONTROLLER
         } else {
             iconControllerFactory.createThemeController()?.let {
@@ -154,4 +158,5 @@ constructor(
 // Reuse controllers to allow the equality check in verifyIconState.
 private val MONO_THEME_CONTROLLER = MonoIconThemeController()
 private val FORCED_MONO_THEME_CONTROLLER = MonoIconThemeController(shouldForceThemeIcon = true)
+private val DARK_THEME_CONTROLLER = LiDarkIconThemeController()
 private const val TAG = "LawnchairThemeManager"

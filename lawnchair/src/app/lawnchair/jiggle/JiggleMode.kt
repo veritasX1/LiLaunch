@@ -21,6 +21,8 @@ import android.animation.ValueAnimator
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
+import androidx.core.content.ContextCompat
+import app.lawnchair.ui.popup.CupertinoMenuView
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
@@ -53,17 +55,14 @@ import com.android.launcher3.R
 import com.android.launcher3.accessibility.LauncherAccessibilityDelegate
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.folder.FolderIcon
-import com.android.launcher3.logging.StatsLogManager.LauncherEvent
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.pageindicators.PageIndicatorDots
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.popup.SystemShortcut
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.touch.ItemLongClickListener
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.views.OptionsPopupView
-import com.android.launcher3.views.OptionsPopupView.OptionItem
 import java.util.WeakHashMap
 import kotlin.math.PI
 import kotlin.math.hypot
@@ -461,31 +460,31 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         }
     }
 
+    /** „Bearbeiten“: dasselbe iOS-Menü wie beim langen Drücken (Michelle 0.2.57, S2). */
     private fun showEditMenu(anchor: View) {
-        val pos = IntArray(2)
-        anchor.getLocationInWindow(pos)
-        val target = RectF(
-            pos[0].toFloat(),
-            pos[1].toFloat(),
-            (pos[0] + anchor.width).toFloat(),
-            (pos[1] + anchor.height).toFloat(),
-        )
+        val onScreen = Rect()
+        launcher.dragLayer.getDescendantRectRelativeToSelf(anchor, onScreen)
         val items = listOf(
-            OptionItem(launcher, R.string.lilaunch_jiggle_add_widget, SystemShortcut.Widgets.getDrawableId(), LauncherEvent.IGNORE) {
-                launcher.openWidgetPicker()
-            },
-            OptionItem(launcher, R.string.lilaunch_jiggle_customize, R.drawable.ic_palette, LauncherEvent.IGNORE) {
-                // Wie iOS 18: Blatt mit Größe und Erscheinungsbild, der Wackelmodus bleibt
-                CustomizeSheet(launcher).show()
-                true
-            },
+            CupertinoMenuView.Item(
+                launcher.getText(R.string.lilaunch_jiggle_add_widget),
+                ContextCompat.getDrawable(launcher, R.drawable.ic_widget),
+            ) { launcher.openWidgetPicker() },
+            // Wie iOS 18: Blatt mit Größe und Erscheinungsbild, der Wackelmodus bleibt
+            CupertinoMenuView.Item(
+                launcher.getText(R.string.lilaunch_jiggle_customize),
+                ContextCompat.getDrawable(launcher, R.drawable.ic_palette),
+            ) { CustomizeSheet(launcher).show() },
             // Nicht in iOS 18 (dort über den Sperrbildschirm); ohne das Lawnchair-Menü sonst nicht erreichbar
-            OptionItem(launcher, R.string.wallpapers, R.drawable.ic_wallpaper, LauncherEvent.IGNORE) {
+            CupertinoMenuView.Item(
+                launcher.getText(R.string.wallpapers),
+                ContextCompat.getDrawable(launcher, R.drawable.ic_wallpaper),
+                group = 1,
+            ) {
                 exit()
-                OptionsPopupView.startWallpaperPicker(it)
+                OptionsPopupView.startWallpaperPicker(anchor)
             },
         )
-        OptionsPopupView.show<LawnchairLauncher>(launcher, target, items, false)
+        CupertinoMenuView(launcher).show(launcher.dragLayer, RectF(onScreen), items)
     }
 
     companion object {
