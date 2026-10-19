@@ -96,6 +96,8 @@ fun <T> ReorderablePreferenceGroup(
                                     .a11yDrag(
                                         index = index,
                                         items = items,
+                                        moveUpLabel = stringResource(R.string.reorderable_move_up),
+                                        moveDownLabel = stringResource(R.string.reorderable_move_down),
                                         onMoveUp = {
                                             localItems = it
                                             onOrderChange(it)
@@ -149,12 +151,15 @@ fun <T> ReorderablePreferenceGroup(
 fun <T> Modifier.a11yDrag(
     index: Int,
     items: List<T>,
+    // LiLaunch: übersetzte Beschriftungen statt fest eingebautem Englisch (Karte 3dae5695)
+    moveUpLabel: String,
+    moveDownLabel: String,
     onMoveUp: (List<T>) -> Unit,
     onMoveDown: (List<T>) -> Unit,
 ) = this.semantics {
     customActions = listOf(
         CustomAccessibilityAction(
-            label = "Move up",
+            label = moveUpLabel,
             action = {
                 if (index > 0) {
                     onMoveUp(
@@ -171,7 +176,7 @@ fun <T> Modifier.a11yDrag(
             },
         ),
         CustomAccessibilityAction(
-            label = "Move down",
+            label = moveDownLabel,
             action = {
                 if (index < items.size - 1) {
                     onMoveDown(

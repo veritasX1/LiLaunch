@@ -137,9 +137,9 @@
     <string name="settings">Einstellungen</string>
     <string name="general_label">Allgemein</string>
     <string name="general_description">Farben, Symbolpakete, Benachrichtigungspunkte</string>
-    <string name="home_screen_label">Startbildschirm</string>
+    <string name="home_screen_label">Home-Bildschirm</string>
     <string name="home_screen_description">Feed, Raster, Symbole</string>
-    <string name="home_screen_actions">Startbildschirm-Aktionen</string>
+    <string name="home_screen_actions">Home-Bildschirm-Aktionen</string>
     <string name="dock_label">Dock</string>
     <string name="dock_description">Suchleiste, Symbolanzahl</string>
     <string name="app_drawer_label">App-Übersicht</string>
@@ -173,7 +173,7 @@
     <string name="always_reload_icons_description">Die Verwendung zwischengespeicherter Symbole aus Symbol-Paketen vermeiden</string>
     <string name="always_reload_icons_warning">Die Symbole werden dann regelmäßig neu geladen, das kostet Leistung. Schalte es aus, wenn sich das Symbolpaket nicht regelmäßig ändert.</string>
     <string name="show_deck_layout">Deck-Layout</string>
-    <string name="show_deck_layout_description">Eine Layout-Option anzeigen, um die App-Übersicht auszublenden und neue Apps automatisch zum Startbildschirm hinzuzufügen</string>
+    <string name="show_deck_layout_description">Eine Layout-Option anzeigen, um die App-Übersicht auszublenden und neue Apps automatisch zum Home-Bildschirm hinzuzufügen</string>
     <string name="material_expressive_label">Material 3 Expressive</string>
     <string name="material_expressive_description">Änderungen von Material 3 Expressive auf dem Home-Bildschirm verwenden</string>
     <string name="folder_shape_label">Ordnerform</string>
@@ -183,7 +183,7 @@
     <string name="gesturenavcontract_description">Androids erweiterte Animationen bei der Gestensteuerung unterstützen</string>
     <string name="gesturenavcontract_warning_incompatibility">Dein Gerät wird nicht vollständig unterstützt. Manche Animationen können fehlerhaft aussehen.</string>
     <string name="vibration_feedback_level_label">Vibrations-Feedback-Level</string>
-    <string name="vibration_feedback_no_feedback_choice">Keines</string>
+    <string name="vibration_feedback_no_feedback_choice">Aus</string>
     <string name="vibration_feedback_minimal_choice">Minimal</string>
     <string name="vibration_feedback_default_choice">Standard</string>
     <string name="vibration_feedback_expressive_choice">Ausdrucksvoll</string>
@@ -194,7 +194,7 @@
     <string name="overlay_fade_in">Einblenden</string>
     <string name="overlay_suck_in">Einsaugen</string>
     <string name="overlay_label">Overlay</string>
-    <string name="overlay_none">Keines</string>
+    <string name="overlay_none">Keine</string>
     <!--
     App suggestions
     -->
@@ -244,11 +244,11 @@
     <string name="auto_adaptive_icons_description">Für alle nicht adaptiven Symbole</string>
     <string name="shadow_bg_icons_label">Schatten hinter Symbolen anzeigen</string>
     <string name="background_lightness_label">Hintergrundhelligkeit</string>
-    <string name="adaptive_icon_background_description">Verwende 100% Hintergrundhelligkeit für Weiß</string>
+    <string name="adaptive_icon_background_description">100 % Hintergrundhelligkeit für Weiß verwenden</string>
     <string name="reset_custom_icons">Benutzerdefinierte Symbole zurücksetzen</string>
     <string name="reset_custom_icons_confirmation">Alle benutzerdefinierten Symbole werden zurückgesetzt. Möchtest du fortfahren?</string>
-    <string name="remove_all_views_from_home_screen">Startbildschirm leeren</string>
-    <string name="remove_all_views_from_home_screen_desc">Startbildschirm wird geleert. Möchtest Du fortfahren?</string>
+    <string name="remove_all_views_from_home_screen">Home-Bildschirm leeren</string>
+    <string name="remove_all_views_from_home_screen_desc">Home-Bildschirm wird geleert. Möchtest Du fortfahren?</string>
     <!-- Icon picker -->
     <string name="icon_picker_default_category">Symbole</string>
     <string name="icon_picker_reset_to_default">Zurücksetzen auf Standard</string>
@@ -313,8 +313,8 @@
     <string name="force_monochrome_description">Nicht unterstützte Apps in der aktuellen Akzentfarbe einfärben.</string>
     <string name="themed_icon_title">Symboldesigns</string>
     <string name="themed_icons_off_label">Aus</string>
-    <string name="themed_icons_home_label">Startbildschirm</string>
-    <string name="themed_icons_home_and_drawer_label">Startbildschirm und App-Übersicht</string>
+    <string name="themed_icons_home_label">Home-Bildschirm</string>
+    <string name="themed_icons_home_and_drawer_label">Home-Bildschirm und App-Übersicht</string>
     <string name="lawnicons_not_installed_description">Keine unterstützten Symbolpakete</string>
     <!-- Fonts -->
     <string name="pref_fonts_add_fonts">Schriftarten hinzufügen</string>
@@ -411,7 +411,7 @@
     <string name="torch_action_off">Zum Ausschalten tippen</string>
     <!-- Onboarding strings -->
     <string name="onboarding_open_settings_title">LiLaunch einrichten</string>
-    <string name="onboarding_open_settings_subtitle">Lange auf den Startbildschirm drücken, um die Einstellungen zu öffnen</string>
+    <string name="onboarding_open_settings_subtitle">Lange auf den Home-Bildschirm drücken, um die Einstellungen zu öffnen</string>
     <string name="onboarding_major_upgrade_title">Das neue LiLaunch</string>
     <string name="onboarding_major_upgrade_subtitle">Neuerungen ansehen</string>
     <string name="onboarding_welcome">Willkommen bei LiLaunch!</string>
@@ -424,7 +424,7 @@
     <string name="smartspace_requires_setup">Zum Einrichten tippen</string>
     <string name="event_provider_missing_notification_dots">Für %1$s die Kennzeichen an App-Symbolen einschalten</string>
     <!-- Toggle button for enabling Smartspace -->
-    <string name="smartspace_widget_toggle_label">Auf Startbildschirm anzeigen</string>
+    <string name="smartspace_widget_toggle_label">Auf Home-Bildschirm anzeigen</string>
     <string name="smartspace_widget_toggle_description">„Auf einen Blick“ lässt sich mit dem LiLaunch-Widget zum Home-Bildschirm hinzufügen</string>
     <!-- List of available providers -->
     <string name="smartspace_mode_label">At a Glance Anbieter</string>
@@ -505,7 +505,7 @@
     <string name="gesture_swipe_left">Nach links wischen</string>
     <string name="gesture_swipe_right">Nach rechts wischen</string>
     <string name="gesture_handler_no_op">Nichts tun</string>
-    <string name="gesture_handler_sleep">Ruhezustand</string>
+    <string name="gesture_handler_sleep">Bildschirm ausschalten</string>
     <string name="gesture_handler_recents">Letzte Apps anzeigen</string>
     <string name="gesture_handler_open_notifications">Benachrichtigungsleiste öffnen</string>
     <string name="gesture_handler_open_quick_settings">Schnelleinstellungen öffnen</string>
@@ -526,7 +526,7 @@
     <string name="recents_screen_a11y_hint">den Anwendungsverlauf öffnen</string>
     <string name="generic_a11y_hint">Für „%1$s“ die LiLaunch-Bedienungshilfe einschalten: Tippe auf „Einstellungen öffnen“, wähle „LiLaunch“ und schalte „LiLaunch verwenden“ ein.</string>
     <string name="generic_a11y_disclaimer">LiLaunch verwendet die \"performGlobalAction\"-Bedienungshilfe, um diese Aktion auszuführen. Dies ist eine sensible Berechtigung, die die Überwachung anderer Apps erlaubt. LiLaunch ist jedoch nicht für diese Funktionalität konfiguriert und empfängt keine Ereignisse.</string>
-    <string name="sleep_mode_label">Ruhemodus</string>
+    <string name="sleep_mode_label">Art des Ausschaltens</string>
     <string name="sleep_mode_auto">Automatisch</string>
     <string name="sleep_mode_root">Root</string>
     <string name="sleep_mode_accessibility">Bedienungshilfeeinstellung</string>
@@ -551,7 +551,7 @@
 
     -->
     <!-- General and home screen settings -->
-    <string name="home_screen_rotation_label">Startbildschirm-Drehung</string>
+    <string name="home_screen_rotation_label">Home-Bildschirm-Drehung</string>
     <string name="home_screen_rotation_description">Home-Bildschirm mitdrehen, wenn das Gerät gedreht wird</string>
     <string name="auto_updater_label">Automatisch nach Aktualisierungen suchen</string>
     <string name="auto_updater_description">Sucht beim Öffnen von „Über“ nach Nightly-Aktualisierungen</string>
@@ -563,7 +563,7 @@
     <string name="home_lawn_deck_label">Deck</string>
     <string name="home_lawn_deck_label_beta">Deck (Beta)</string>
     <string name="home_lawn_deck_description">Alle Apps direkt auf dem Home-Bildschirm, ohne App-Übersicht – einfach und übersichtlich</string>
-    <string name="auto_add_shortcuts_label">Neue Apps zum Startbildschirm hinzufügen</string>
+    <string name="auto_add_shortcuts_label">Neue Apps zum Home-Bildschirm hinzufügen</string>
     <string name="minus_one_enable">Feed anzeigen</string>
     <string name="minus_one_unavailable">Keine Feed-Apps installiert</string>
     <string name="minus_one">Feed</string>
@@ -572,13 +572,13 @@
     <string name="wallpaper_depth_effect_label">Hintergrundbild-Tiefeneffekt</string>
     <string name="wallpaper_depth_effect_description">Beim Wechsel der Launcher-Bereiche Bildschirmhintergrund rein- und rauszoomen</string>
     <string name="show_sys_ui_scrim">Oberer Schatten</string>
-    <string name="infinite_scrolling_label">Unendliches Scrollen</string>
+    <string name="infinite_scrolling_label">Endlos blättern</string>
     <string name="infinite_scrolling_description">Von der letzten Seite zur ersten wischen</string>
-    <string name="home_screen_grid">Startbildschirm-Raster</string>
-    <string name="home_screen_lock">Startbildschirm sperren</string>
-    <string name="home_screen_unlock">Startbildschirm entsperren</string>
-    <string name="home_screen_locked">Startbildschirm ist gesperrt</string>
-    <string name="home_screen_lock_description">Verhindert Änderungen am Startbildschirm-Layout</string>
+    <string name="home_screen_grid">Home-Bildschirm-Raster</string>
+    <string name="home_screen_lock">Home-Bildschirm sperren</string>
+    <string name="home_screen_unlock">Home-Bildschirm entsperren</string>
+    <string name="home_screen_locked">Home-Bildschirm ist gesperrt</string>
+    <string name="home_screen_lock_description">Verhindert Änderungen am Home-Bildschirm-Layout</string>
     <string name="horizontal_padding_label">Horizontaler Abstand</string>
     <string name="vertical_padding_label">Abstand oben und unten</string>
     <string name="top_padding_label">Abstand oben</string>
@@ -709,7 +709,7 @@
     <string name="override_window_corner_radius_label">Benutzerdefinierter Radius der Bildschirmecken</string>
     <string name="window_corner_radius_description">Wenn du nach oben wischst, um auf die zuletzt verwendeten Apps zuzugreifen, folgt die geöffnete App deinem Finger und verkleinert sich zu einer Karte. Verwende diesen Regler, um den Eckenradius der Karte anzupassen, wenn sie fast im Vollbildmodus ist, sodass er mit den Ecken deines Bildschirms übereinstimmt.</string>
     <string name="taskbar_label">Taskleiste</string>
-    <string name="enable_taskbar_experimental">Taskbar anzeigen (experimentell)</string>
+    <string name="enable_taskbar_experimental">Taskleiste anzeigen (experimentell)</string>
     <!--
 
     All Apps search
@@ -817,7 +817,7 @@
     <string name="permissions_needed">Berechtigung benötigt</string>
     <string name="grant_requested_permissions_tap">Tippen um Berechtigungen zu erteilen</string>
     <!-- Message shown when all home screen views are removed -->
-    <string name="home_screen_all_views_removed_msg">Startbildschirm geleert</string>
+    <string name="home_screen_all_views_removed_msg">Home-Bildschirm geleert</string>
     <string name="lawnchair_actions">Aktionen</string>
     <string name="lawnchair_action_failed">Aktion fehlgeschlagen</string>
     <string name="please_wait">Bitte warten…</string>

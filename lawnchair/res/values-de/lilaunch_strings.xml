@@ -29,4 +29,7 @@
     <string name="lilaunch_edit_home_screen">Home-Bildschirm bearbeiten</string>
     <string name="lilaunch_remove_folder">Ordner entfernen</string>
     <string name="lilaunch_remove_app">App entfernen</string>
+    <string name="lilaunch_drag_handle">Zum Sortieren ziehen</string>
+    <string name="lilaunch_pick_preference">Wähle links eine Einstellung</string>
+    <string name="lilaunch_manage_apps">Apps auswählen</string>
 </resources>

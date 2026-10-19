@@ -31,4 +31,8 @@
     <string name="lilaunch_edit_home_screen">Edit Home Screen</string>
     <string name="lilaunch_remove_folder">Remove Folder</string>
     <string name="lilaunch_remove_app">Remove App</string>
+    <!-- 3dae5695: vorher fest eingebaut englisch -->
+    <string name="lilaunch_drag_handle">Drag to reorder</string>
+    <string name="lilaunch_pick_preference">Choose a setting on the left</string>
+    <string name="lilaunch_manage_apps">Choose apps</string>
 </resources>
