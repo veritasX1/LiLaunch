@@ -18,6 +18,7 @@ package app.lawnchair
 
 import android.animation.AnimatorSet
 import android.app.ActivityOptions
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.RectF
@@ -170,9 +171,10 @@ class LawnchairLauncher : QuickstepLauncher() {
         launcher.stateManager.addStateListener(clearSearchStateListener)
         debugBadges.register()
         debugFolder.register()
-        // Unscharfe Fassung des in LiLaunch gewählten Hintergrundbilds für den Ordner laden
-        val appContext = applicationContext
-        Executors.UI_HELPER_EXECUTOR.execute { LiWallpaper.preload(appContext) }
+        // Unscharfe Fassung des in LiLaunch gewählten Hintergrundbilds für Ordner und Dock laden
+        refreshWallpaperSurfaces()
+        WallpaperManager.getInstance(this)
+            .addOnColorsChangedListener(wallpaperColorsListener, Executors.MAIN_EXECUTOR.handler)
 
         preferenceManager2.showStatusBar.get().distinctUntilChanged().onEach {
             with(insetsController) {
@@ -504,6 +506,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         restartIfPending()
+        refreshWallpaperSurfaces()
         refreshPredictionContainersFromModel()
 
         dragLayer.viewTreeObserver.addOnDrawListener(
@@ -535,11 +538,36 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.onDestroy()
         debugBadges.unregister()
         debugFolder.unregister()
+        WallpaperManager.getInstance(this).removeOnColorsChangedListener(wallpaperColorsListener)
         // Only actually closes if required, safe to call if not enabled
         SmartspacerClient.close()
     }
 
     override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
+
+    // LiLaunch: Bildwechsel (auch durch andere Apps) – die alte Fassung nicht bis zum ersten Ordner liegen lassen
+    private val wallpaperColorsListener = WallpaperManager.OnColorsChangedListener { _, which ->
+        if (which and WallpaperManager.FLAG_SYSTEM != 0) refreshWallpaperSurfaces()
+    }
+
+    /** LiLaunch: Fassung mit dem aktuellen Hintergrundbild abgleichen, Dock und Ordner neu zeichnen. */
+    private fun refreshWallpaperSurfaces() {
+        val appContext = applicationContext
+        Executors.UI_HELPER_EXECUTOR.execute {
+            if (LiWallpaper.refresh(appContext)) {
+                Executors.MAIN_EXECUTOR.execute { invalidateWallpaperSurfaces() }
+            }
+        }
+    }
+
+    /** LiLaunch: Dock und Ordnerplatten zeigen einen Ausschnitt der Fassung – neu zeichnen. */
+    fun invalidateWallpaperSurfaces() {
+        hotseat?.invalidate()
+        workspace?.mapOverItems { _, view ->
+            if (view is FolderIcon) view.invalidate()
+            false
+        }
+    }
 
     fun recreateIfNotScheduled() {
         if (sRestartFlags == 0) {

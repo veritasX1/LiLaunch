@@ -9,4 +9,7 @@
     <color name="lilaunch_dialog_destructive">#FF3B30</color>
     <!-- Geöffneter Ordner: durchscheinendes Material über dem unscharfen Startbildschirm -->
     <color name="lilaunch_folder_material">#99F2F2F7</color>
+    <!-- Tönung über dem Ausschnitt der unscharfen Fassung (Dock, Ordnerplatte), wie iOS 18 -->
+    <color name="lilaunch_dock_tint">#59FFFFFF</color>
+    <color name="lilaunch_folder_plate_tint">#4DFFFFFF</color>
 </resources>

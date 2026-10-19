@@ -23,6 +23,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
 import androidx.core.content.ContextCompat
+import app.lawnchair.LawnchairLauncher
+import app.lawnchair.wallpaper.LiWallpaper
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.Launcher
 import com.android.quickstep.util.BaseDepthController
@@ -37,11 +39,22 @@ import com.android.quickstep.util.BaseDepthController
  * Hintergrundbilds, 3 nur Unschärfe von Startseite und Dock, 4 wie Trebuchet (Fenster-Unschärfe
  * folgt dem Ordner von Anfang an, Startseite und Dock blenden aus), 5 bisheriger Weg bis 0.2.17
  * (Fenster-Unschärfe ab Fortschritt 0,6). Gilt bis zum nächsten Start.
+ *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ei surfaces <0|1>
+ *
+ * Dock und geschlossene Ordner: 1 mit Ausschnitt der unscharfen Fassung (normal), 0 wie bis 0.2.18
+ * (nur getönte Fläche). Ohne „mode“ bleibt der Ordner-Modus unverändert.
  */
 class DebugFolder(private val launcher: Launcher) {
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.hasExtra(EXTRA_SURFACES)) {
+                LiWallpaper.debugSurfacesOff = intent.getIntExtra(EXTRA_SURFACES, 1) == 0
+                (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
+                Log.d(TAG, "Dock/Ordnerplatten mit Ausschnitt: ${!LiWallpaper.debugSurfacesOff}")
+            }
+            if (!intent.hasExtra(EXTRA_MODE)) return
             val mode = intent.getIntExtra(EXTRA_MODE, BaseDepthController.FOLDER_BLUR_NORMAL)
                 .coerceIn(BaseDepthController.FOLDER_BLUR_NORMAL, BaseDepthController.FOLDER_BLUR_WINDOW_LATE)
             BaseDepthController.sDebugFolderBlurMode = mode
@@ -70,5 +83,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val TAG = "LiLaunchDebugFolder"
         const val ACTION = "io.github.veritasx1.lilaunch.DEBUG_FOLDER"
         const val EXTRA_MODE = "mode"
+        const val EXTRA_SURFACES = "surfaces"
     }
 }

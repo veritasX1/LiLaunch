@@ -28,6 +28,7 @@ import android.os.Build
 import android.util.Log
 import android.view.WindowManager
 import androidx.annotation.WorkerThread
+import app.lawnchair.preferences.PreferenceManager
 import java.io.File
 import kotlin.math.max
 import kotlin.math.min
@@ -60,6 +61,50 @@ object LiWallpaper {
     @Volatile
     private var cached: Pair<Int, Bitmap>? = null
 
+    // Fassung für Dock und Ordnerplatten, nur wenn das Bild aktuell ist und stillsteht ([refresh])
+    @Volatile
+    private var surface: Bitmap? = null
+
+    /** Bildschirmgröße, auf die das Bild zugeschnitten ist (Maßstab für die Ausschnitte). */
+    @Volatile
+    @JvmStatic
+    var screen = Point()
+        private set
+
+    /** Messschalter (nur Debug): Dock und Ordnerplatten ohne Ausschnitt, wie bis 0.2.18. */
+    @Volatile
+    @JvmStatic
+    var debugSurfacesOff = false
+
+    /**
+     * Die unscharfe Fassung für Dock, Ordnerplatten und den geöffneten Ordner – ohne Rückfrage beim
+     * System, Stand des letzten [refresh]. null = Rückfall auf die abgedunkelte Fläche.
+     */
+    fun currentBlurred(): Bitmap? = surface
+
+    /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
+    fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else surface
+
+    /**
+     * Abgleich mit dem aktuellen Hintergrundbild (Start, onResume, Bildwechsel): lädt die Fassung
+     * bei Bedarf, löscht sie sofort, wenn ein fremdes Bild gesetzt wurde. Gibt true zurück, wenn
+     * sich etwas geändert hat und Dock und Ordner neu gezeichnet werden müssen.
+     */
+    @WorkerThread
+    fun refresh(context: Context): Boolean {
+        val before = surface
+        val oldScreen = screen
+        screen = screenSize(context)
+        val blurred = blurredIfCurrent(context) ?: run {
+            preload(context)
+            blurredIfCurrent(context)
+        }
+        // Bewegt sich das Bild beim Blättern, läge der Ausschnitt nicht mehr deckungsgleich
+        val still = !PreferenceManager.getInstance(context).wallpaperScrolling.get()
+        surface = if (still) blurred else null
+        return surface !== before || screen != oldScreen
+    }
+
     /**
      * Setzt das Bild als Hintergrund für Start- und Sperrbildschirm (mittig auf Bildschirmgröße
      * zugeschnitten) und legt die unscharfe Fassung ab. Gibt false zurück, wenn es nicht geklappt hat.
@@ -82,6 +127,8 @@ object LiWallpaper {
             blurred.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         cached = id to blurred
+        surface = if (PreferenceManager.getInstance(context).wallpaperScrolling.get()) null else blurred
+        screen = size
         true
     } catch (e: Exception) {
         Log.w(TAG, "Hintergrundbild nicht gesetzt", e)
@@ -91,26 +138,26 @@ object LiWallpaper {
     /**
      * Die unscharfe Fassung, wenn das aktuelle Hintergrundbild noch das in LiLaunch gewählte ist,
      * sonst null (Rückfall). Liest die Datei nur, wenn sie noch nicht geladen ist – dafür
-     * vorher [preload] im Hintergrund aufrufen.
+     * vorher [preload] aufrufen. Fragt das System (Binder) – nicht beim Zeichnen benutzen.
      */
-    fun blurredIfCurrent(context: Context): Bitmap? {
+    @WorkerThread
+    private fun blurredIfCurrent(context: Context): Bitmap? {
         val id = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
         cached?.let { (cachedId, bitmap) ->
             if (cachedId == id) return bitmap
+            cached = null
         }
         val file = storedFile(context) ?: return null
         if (file.name != "$PREFIX$id$SUFFIX") {
             // Bild wurde außerhalb von LiLaunch geändert
-            cached = null
             deleteFiles(context)
-            return null
         }
         return null
     }
 
-    /** Lädt die abgelegte unscharfe Fassung in den Speicher (beim Start des Launchers). */
+    /** Lädt die abgelegte unscharfe Fassung in den Speicher. */
     @WorkerThread
-    fun preload(context: Context) {
+    private fun preload(context: Context) {
         if (cached != null) return
         val file = storedFile(context) ?: return
         val id = file.name.removePrefix(PREFIX).removeSuffix(SUFFIX).toIntOrNull() ?: return

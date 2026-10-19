@@ -1,0 +1,137 @@
+/*
+ * Copyright 2026, LiSoftware
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package app.lawnchair.wallpaper
+
+import android.content.Context
+import android.content.ContextWrapper
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Shader
+import android.view.View
+import android.view.ViewTreeObserver
+import com.android.launcher3.Launcher
+import kotlin.math.roundToInt
+
+/**
+ * LiLaunch: Pinsel für eine Fläche (Dock, Ordnerplatte), der den Ausschnitt der vorab unscharfen
+ * Fassung ([LiWallpaper]) zeigt, der auf dem Bildschirm hinter ihr liegt – wie iOS 18, ohne jedes
+ * Bild neu unscharf zu rechnen. Der Ausschnitt hängt an der Bildschirmlage, nicht an der Fläche:
+ * Bewegt sie sich (Blättern, Ziehen, Wackeln), zeichnet [watch] sie neu.
+ */
+class BackdropPainter {
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    /** Tönung über dem Ausschnitt (hell/dunkel), Farbe setzt der Aufrufer. */
+    @JvmField
+    val tint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private var shader: BitmapShader? = null
+    private var shaderBitmap: Bitmap? = null
+    private val local = Matrix()
+    private val inverse = Matrix()
+    private val drawn = Matrix()
+    private val check = Matrix()
+    private var drawnValid = false
+    private val point = IntArray(2)
+    private var checkedHost: View? = null
+    private var hostInLauncher = false
+
+    /**
+     * Pinsel mit dem Ausschnitt oder null (Rückfall auf die bisherige Farbe). Die Leinwand steht in
+     * den Koordinaten von [host], um ([dx], [dy]) verschoben.
+     */
+    fun paint(host: View, dx: Float, dy: Float, alpha: Float): Paint? {
+        val bitmap = LiWallpaper.surfaceBitmap()
+        val screen = LiWallpaper.screen
+        if (bitmap == null || screen.x == 0 || screen.y == 0 || !inLauncher(host)) {
+            drawnValid = false
+            return null
+        }
+        val shader = if (bitmap === shaderBitmap) {
+            shader!!
+        } else {
+            BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
+                shader = it
+                shaderBitmap = bitmap
+                paint.shader = it
+            }
+        }
+        toScreen(host, drawn)
+        drawnValid = true
+        if (!drawn.invert(inverse)) return null
+        // Fassung → Bildschirm → host → Leinwand
+        local.setScale(screen.x / bitmap.width.toFloat(), screen.y / bitmap.height.toFloat())
+        local.postConcat(inverse)
+        local.postTranslate(-dx, -dy)
+        shader.setLocalMatrix(local)
+        paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
+        return paint
+    }
+
+    /** Zeichnet [host] neu, sobald er auf dem Bildschirm woanders steht als beim letzten Zeichnen. */
+    fun watch(host: View) {
+        val listener = ViewTreeObserver.OnPreDrawListener {
+            if (drawnValid) {
+                toScreen(host, check)
+                if (check != drawn) host.invalidate()
+            }
+            true
+        }
+        host.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                v.viewTreeObserver.addOnPreDrawListener(listener)
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                v.viewTreeObserver.removeOnPreDrawListener(listener)
+            }
+        })
+        if (host.isAttachedToWindow) host.viewTreeObserver.addOnPreDrawListener(listener)
+    }
+
+    /** Nur im Launcher-Fenster – in Vorschauen (z. B. Hintergrund-Auswahl) stimmt die Lage nicht. */
+    private fun inLauncher(host: View): Boolean {
+        if (host !== checkedHost) {
+            checkedHost = host
+            var context: Context? = host.context
+            while (context is ContextWrapper && context !is Launcher) context = context.baseContext
+            hostInLauncher = context is Launcher
+        }
+        return hostInLauncher
+    }
+
+    /** View-Koordinaten → Bildschirm, mit Verschiebung, Drehung und Größe aller Eltern. */
+    private fun toScreen(view: View, out: Matrix) {
+        out.reset()
+        var v = view
+        while (true) {
+            val m = v.matrix
+            if (!m.isIdentity) out.postConcat(m)
+            out.postTranslate(v.left.toFloat(), v.top.toFloat())
+            val parent = v.parent as? View ?: break
+            out.postTranslate(-parent.scrollX.toFloat(), -parent.scrollY.toFloat())
+            v = parent
+        }
+        // Lage des Fensters (Wurzel-View) auf dem Bildschirm
+        v.getLocationOnScreen(point)
+        out.postTranslate((point[0] - v.left).toFloat(), (point[1] - v.top).toFloat())
+    }
+}

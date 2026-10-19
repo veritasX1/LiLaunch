@@ -69,6 +69,7 @@ import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
+import app.lawnchair.wallpaper.BackdropPainter;
 
 /**
  * View class that represents the bottom dock of the home screen.
@@ -138,6 +139,9 @@ public class Hotseat extends FrameLayout implements Insettable {
     private final Path mFloatingDockPath = new Path();
     private final Rect mFloatingDockBounds = new Rect();
     private final Rect mTempIconBounds = new Rect();
+    // LiLaunch: Ausschnitt der unscharfen Fassung des Hintergrundbilds, nur bei Standardfarbe
+    private final BackdropPainter mDockBackdrop = new BackdropPainter();
+    private boolean mFloatingDockMaterial;
 
     PreferenceManager2 preferenceManager2;
     PreferenceManager preferenceManager;
@@ -233,6 +237,7 @@ public class Hotseat extends FrameLayout implements Insettable {
         var baseColor = bgColor instanceof ColorOption.Default
                 ? getContext().getColor(R.color.lilaunch_dock_material)
                 : bgColor.getColorPreferenceEntry().getLightColor().invoke(getContext());
+        mFloatingDockMaterial = bgColor instanceof ColorOption.Default;
         var finalColor = Color.argb(alphaValue, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor));
         int insetHorizontalLeft = preferenceManager.getHotseatBGHorizontalInsetLeft().get();
         int insetHorizontalRight = preferenceManager.getHotseatBGHorizontalInsetRight().get();
@@ -253,6 +258,9 @@ public class Hotseat extends FrameLayout implements Insettable {
             mFloatingDockCornerRadius = cornerRadius;
             mFloatingDockCornerFollowsHeight = cornerRadiusDp == FLOATING_DOCK_DEFAULT_CORNER_DP;
             mFloatingDockBackground = background;
+            if (mFloatingDockMaterial) {
+                mDockBackdrop.watch(this);
+            }
             return;
         }
         InsetDrawable bg = new InsetDrawable(background,
@@ -736,6 +744,17 @@ public class Hotseat extends FrameLayout implements Insettable {
         p.lineTo(l, t + corner);
         p.cubicTo(l, t + c, l + c, t, l + corner, t);
         p.close();
+        float alpha = mIconsContainer.getAlpha();
+        Paint backdrop = mFloatingDockMaterial
+                ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha) : null;
+        if (backdrop != null) {
+            canvas.drawPath(mFloatingDockPath, backdrop);
+            int tint = getContext().getColor(R.color.lilaunch_dock_tint);
+            mDockBackdrop.tint.setColor(tint);
+            mDockBackdrop.tint.setAlpha(Math.round(Color.alpha(tint) * alpha));
+            canvas.drawPath(mFloatingDockPath, mDockBackdrop.tint);
+            return;
+        }
         int color = mFloatingDockBackground.getColor() != null
                 ? mFloatingDockBackground.getColor().getDefaultColor() : Color.TRANSPARENT;
         mFloatingDockPaint.setColor(color);

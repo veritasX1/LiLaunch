@@ -60,6 +60,7 @@ import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.util.LawnchairUtilsKt;
+import app.lawnchair.wallpaper.BackdropPainter;
 
 /**
  * This object represents a FolderIcon preview background. It stores drawing /
@@ -103,6 +104,12 @@ public class PreviewBackground extends DelegatedCellDrawing {
     int basePreviewOffsetY;
 
     private CellLayout mDrawingDelegate;
+
+    // LiLaunch: Platte mit Ausschnitt der unscharfen Fassung (nur Standardfarbe, nicht in Alle Apps)
+    private boolean mUseBackdrop;
+    private int mBackdropTint;
+    private final BackdropPainter mDelegateBackdrop = new BackdropPainter();
+    private final int[] mTempCellPoint = new int[2];
 
     // When the PreviewBackground is drawn under an icon (for creating a folder) the
     // border
@@ -167,7 +174,15 @@ public class PreviewBackground extends DelegatedCellDrawing {
      */
     @Override
     public void drawUnderItem(Canvas canvas) {
-        drawBackground(canvas);
+        if (mDrawingDelegate != null && mDelegateCellX >= 0 && mDelegateCellY >= 0) {
+            // Leinwand der CellLayout, auf die Zelle verschoben (siehe CellLayout.onDraw)
+            mDrawingDelegate.cellToPoint(mDelegateCellX, mDelegateCellY, mTempCellPoint);
+            drawBackground(canvas, mDelegateBackdrop, mDrawingDelegate,
+                    mTempCellPoint[0] - mDrawingDelegate.getScrollX(),
+                    mTempCellPoint[1] - mDrawingDelegate.getScrollY());
+        } else {
+            drawBackground(canvas);
+        }
         if (!isClipping) {
             drawBackgroundStroke(canvas);
         }
@@ -194,6 +209,10 @@ public class PreviewBackground extends DelegatedCellDrawing {
         mDotColor = dotColorOption.getColorPreferenceEntry().getLightColor().invoke(context);
         mStrokeColor = ColorTokens.FolderIconBorderColor.resolveColor(context);
         mBgColor = LawnchairUtilsKt.resolveFolderPreviewColor(context);
+        mUseBackdrop = LawnchairUtilsKt.getCustomFolderColor(context) == 0
+                && !(invalidateDelegate instanceof FolderIcon
+                        && ((FolderIcon) invalidateDelegate).isInAppDrawer());
+        mBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint);
         ta.recycle();
 
         DeviceProfile grid = activity.getDeviceProfile();
@@ -288,6 +307,27 @@ public class PreviewBackground extends DelegatedCellDrawing {
         mPaint.setColor(getBgColor());
 
         getShape().drawShape(canvas, getOffsetX(), getOffsetY(), getScaledRadius(), mPaint);
+        drawShadow(canvas);
+    }
+
+    /**
+     * LiLaunch: Platte mit dem Ausschnitt der unscharfen Fassung, der auf dem Bildschirm hinter ihr
+     * liegt, getönt wie iOS 18. Die Leinwand steht in den Koordinaten von {@code host}, um
+     * ({@code dx}, {@code dy}) verschoben. Ohne Fassung wie {@link #drawBackground(Canvas)}.
+     */
+    public void drawBackground(Canvas canvas, BackdropPainter backdrop, View host,
+            float dx, float dy) {
+        Paint paint = mUseBackdrop ? backdrop.paint(host, dx, dy, 1f) : null;
+        if (paint == null) {
+            drawBackground(canvas);
+            return;
+        }
+        int offsetX = getOffsetX();
+        int offsetY = getOffsetY();
+        int radius = getScaledRadius();
+        getShape().drawShape(canvas, offsetX, offsetY, radius, paint);
+        backdrop.tint.setColor(mBackdropTint);
+        getShape().drawShape(canvas, offsetX, offsetY, radius, backdrop.tint);
         drawShadow(canvas);
     }
 

@@ -24,7 +24,6 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.View
-import app.lawnchair.preferences.PreferenceManager
 
 /**
  * LiLaunch: Ebene unter Startseite und Dock mit der unscharfen Fassung des Hintergrundbilds
@@ -48,11 +47,10 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
     /**
      * Holt die unscharfe Fassung für den nächsten Ordner; false = Rückfall (keine Fassung).
      * Mit [enabled] false (Messmodi) bleibt die Ebene leer, ebenso wenn sich der Hintergrund beim
-     * Blättern bewegt (dann läge sie nicht mehr deckungsgleich).
+     * Blättern bewegt (dann läge sie nicht mehr deckungsgleich, siehe [LiWallpaper.refresh]).
      */
     fun prepare(enabled: Boolean): Boolean {
-        val still = !PreferenceManager.getInstance(context).wallpaperScrolling.get()
-        val next = if (enabled && still) LiWallpaper.blurredIfCurrent(context) else null
+        val next = if (enabled) LiWallpaper.currentBlurred() else null
         if (next !== bitmap) {
             bitmap = next
             invalidate()
