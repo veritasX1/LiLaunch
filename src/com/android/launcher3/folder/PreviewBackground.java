@@ -44,6 +44,7 @@ import android.view.View;
 import android.view.animation.Interpolator;
 
 import androidx.annotation.VisibleForTesting;
+import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
@@ -108,6 +109,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
     // LiLaunch: Platte mit Ausschnitt der unscharfen Fassung (nur Standardfarbe, nicht in Alle Apps)
     private boolean mUseBackdrop;
     private int mBackdropTint;
+    private int mFallbackPlateColor;
+    private static final int FALLBACK_PLATE_ALPHA = 0x8C;
     private final BackdropPainter mDelegateBackdrop = new BackdropPainter();
     private final int[] mTempCellPoint = new int[2];
 
@@ -213,6 +216,10 @@ public class PreviewBackground extends DelegatedCellDrawing {
                 && !(invalidateDelegate instanceof FolderIcon
                         && ((FolderIcon) invalidateDelegate).isInAppDrawer());
         mBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint);
+        // Ohne vorab unscharfe Fassung: helles Material wie das Dock statt nur 24 % Abdunklung –
+        // auf einem dunklen, unruhigen Foto war die Platte sonst unsichtbar (Michelle 0.2.42)
+        mFallbackPlateColor = ColorUtils.setAlphaComponent(
+                context.getColor(R.color.lilaunch_dock_material), FALLBACK_PLATE_ALPHA);
         ta.recycle();
 
         DeviceProfile grid = activity.getDeviceProfile();
@@ -329,7 +336,14 @@ public class PreviewBackground extends DelegatedCellDrawing {
             float dx, float dy) {
         Paint paint = mUseBackdrop ? backdrop.paint(host, dx, dy, 1f) : null;
         if (paint == null) {
-            drawBackground(canvas);
+            if (mUseBackdrop) {
+                mPaint.setStyle(Paint.Style.FILL);
+                mPaint.setColor(mFallbackPlateColor);
+                getShape().drawShape(canvas, getOffsetX(), getOffsetY(), getScaledRadius(), mPaint);
+                drawShadow(canvas);
+            } else {
+                drawBackground(canvas);
+            }
             return;
         }
         int offsetX = getOffsetX();
