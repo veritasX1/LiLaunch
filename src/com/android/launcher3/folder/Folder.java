@@ -379,7 +379,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFolderName.setLayoutParams(new BaseDragLayer.LayoutParams(0, 0));
         mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(
                 R.dimen.lilaunch_folder_title_text_size));
-        mFolderName.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+        mFolderName.setFixedTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         mFolderName.setTextColor(Color.WHITE);
         mFolderName.setHintTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 0x99));
         mFolderName.setShadowLayer(TITLE_SHADOW_RADIUS, 0, 0,

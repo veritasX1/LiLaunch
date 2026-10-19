@@ -17,6 +17,7 @@ package com.android.launcher3.folder;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.util.AttributeSet;
@@ -29,6 +30,7 @@ import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
 import android.view.inputmethod.InputMethodManager;
 
+import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
 import com.android.launcher3.ExtendedEditText;
@@ -55,6 +57,8 @@ public class FolderNameEditText extends ExtendedEditText {
     private boolean mEditCapsuleShown = false;
     private int mPlainPaddingStart;
     private int mPlainPaddingEnd;
+    @Nullable
+    private Typeface mFixedTypeface;
 
     public FolderNameEditText(Context context) {
         super(context);
@@ -145,6 +149,21 @@ public class FolderNameEditText extends ExtendedEditText {
             }
         }
         hideKeyboard();
+    }
+
+    /**
+     * LiLaunch: Feste Schrift für den Namen über dem Ordner. Lawnchairs FontManager setzt seine
+     * Schrift asynchron und überschrieb sie beim Kaltstart, nach einem Konfigurationswechsel nicht
+     * (Michelle 19.10.: mal Google Sans, mal fett) – jetzt gilt in jedem Zustand diese.
+     */
+    public void setFixedTypeface(@Nullable Typeface typeface) {
+        mFixedTypeface = typeface;
+        super.setTypeface(typeface);
+    }
+
+    @Override
+    public void setTypeface(@Nullable Typeface typeface) {
+        super.setTypeface(mFixedTypeface != null ? mFixedTypeface : typeface);
     }
 
     /**
