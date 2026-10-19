@@ -2777,6 +2777,14 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     /**
+     * LiLaunch: Ordner-Unschärfe ganz eingeblendet halten, bis ein Ordner fertig geöffnet ist
+     * (Übergabe vom Kontextmenü an „Umbenennen“ ohne scharfes Zwischenbild).
+     */
+    public void holdFolderBlur(boolean hold) {
+        // No-Op
+    }
+
+    /**
      * LiLaunch: Unschärfe des Hintergrundbilds hinter dem Ordner – erst wenn er offen steht.
      */
     public void setFolderWindowBlurEnabled(boolean enabled) {

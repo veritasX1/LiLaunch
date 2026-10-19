@@ -67,6 +67,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     /**
      * Ein Eintrag. Einträge mit anderer [group] trennt eine breite Fuge (HIG: höchstens etwa drei
      * Gruppen). [loadIcon] lädt ein Symbol im Hintergrund nach (z. B. Kürzel einer App).
+     * [handsOverBackdrop]: Die Unschärfe bleibt beim Schließen stehen, [onClick] übernimmt sie
+     * sofort (z. B. ein Ordner, der sich öffnet).
      */
     class Item(
         val label: CharSequence,
@@ -74,6 +76,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         val destructive: Boolean = false,
         val group: Int = 0,
         val loadIcon: (() -> Drawable?)? = null,
+        val handsOverBackdrop: Boolean = false,
         val onClick: () -> Unit,
     )
 
@@ -96,6 +99,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private var backdrop: Backdrop? = null
     private var backdropAnimator: ValueAnimator? = null
     private var backdropProgress = 0f
+    private var keepBackdrop = false
     private var lifted: Bitmap? = null
     private val liftedRect = RectF()
     private val liftedClip = RectF()
@@ -250,9 +254,15 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                 )
             }
             setOnClickListener {
-                close(true)
-                // Erst nach dem Ausblenden, damit z. B. ein Ordner seine eigene Unschärfe übernimmt
-                postDelayedOnRoot(CLOSE_MS) { item.onClick() }
+                if (item.handsOverBackdrop) {
+                    keepBackdrop = true
+                    close(true)
+                    item.onClick()
+                } else {
+                    close(true)
+                    // Erst nach dem Ausblenden, damit die Unschärfe nicht gegen etwas Neues läuft
+                    postDelayedOnRoot(CLOSE_MS) { item.onClick() }
+                }
             }
         }
     }
@@ -272,13 +282,18 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     override fun handleClose(animate: Boolean) {
         animate().cancel()
         card.animate().cancel()
-        if (!animate) {
+        if (keepBackdrop) {
+            backdropAnimator?.cancel()
+        } else if (!animate) {
             backdropAnimator?.cancel()
             backdrop?.setProgress(0f)
+        } else {
+            animateBackdrop(0f, CLOSE_MS)
+        }
+        if (!animate) {
             removeFromParent()
             return
         }
-        animateBackdrop(0f, CLOSE_MS)
         animate().alpha(0f).setDuration(CLOSE_MS).setListener(object : AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: Animator) = removeFromParent()
         }).start()

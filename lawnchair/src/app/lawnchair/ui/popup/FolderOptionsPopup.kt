@@ -34,6 +34,8 @@ import com.android.launcher3.folder.FolderIcon
  */
 object FolderOptionsPopup {
 
+    private const val HOLD_TIMEOUT_MS = 1000L
+
     /** Zeigt das Menü und liefert die Bedingung für das Ziehen, oder null ohne Menü. */
     @JvmStatic
     fun show(launcher: LawnchairLauncher, icon: FolderIcon): DragOptions.PreDragCondition? {
@@ -44,7 +46,17 @@ object FolderOptionsPopup {
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_folder_rename),
                 ContextCompat.getDrawable(launcher, R.drawable.ic_edit),
-            ) { icon.folder.openForRename() },
+                handsOverBackdrop = true,
+            ) {
+                // Unschärfe bleibt stehen, bis der Ordner offen ist (Michelle 0.2.30: scharfes
+                // bzw. schwarzes Zwischenbild); geht er nicht auf, nach 1 s sicher zurück
+                launcher.holdFolderBlur(true)
+                icon.folder.openForRename()
+                icon.postDelayed({
+                    launcher.holdFolderBlur(false)
+                    if (!icon.folder.isOpen) launcher.setFolderBlurProgress(0f)
+                }, HOLD_TIMEOUT_MS)
+            },
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_edit_home_screen),
                 ContextCompat.getDrawable(launcher, R.drawable.ic_apps),

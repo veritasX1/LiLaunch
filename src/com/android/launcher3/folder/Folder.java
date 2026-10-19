@@ -954,6 +954,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             @Override
             public void onAnimationEnd(Animator animation) {
                 setState(STATE_OPEN);
+                if (mActivityContext instanceof Launcher launcher) {
+                    // LiLaunch: Übergabe vom Kontextmenü beendet (siehe Launcher.holdFolderBlur)
+                    launcher.holdFolderBlur(false);
+                }
                 if (mRenameWhenOpen) {
                     mRenameWhenOpen = false;
                     // Fokus allein öffnet die Tastatur nicht (Michelle 0.2.24); ein Bild später

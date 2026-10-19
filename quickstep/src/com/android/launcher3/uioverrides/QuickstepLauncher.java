@@ -253,6 +253,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     protected static final String RING_APPEAR_ANIMATION_PREFIX = "RingAppearAnimation\t";
 
     private FolderBackdropView mFolderBackdrop;
+    private boolean mHoldFolderBlur;
 
     private PredictedContainerInfo mAllAppsPredictions;
     // LC-Note: Lawnchair Prediction
@@ -1044,12 +1045,20 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         if (BaseDepthController.sDebugFolderBlurMode == BaseDepthController.FOLDER_BLUR_OFF) {
             progress = 0f;
         }
-        progress = Utilities.boundToRange(progress, 0f, 1f);
+        progress = mHoldFolderBlur ? 1f : Utilities.boundToRange(progress, 0f, 1f);
         getDepthController().folderDepth.setValue(progress);
         getDepthController().applyFolderFade(progress);
         FolderBackdropView backdrop = getFolderBackdrop();
         if (backdrop != null) {
             backdrop.setProgress(progress);
+        }
+    }
+
+    @Override
+    public void holdFolderBlur(boolean hold) {
+        mHoldFolderBlur = hold;
+        if (hold) {
+            setFolderBlurProgress(1f);
         }
     }
 
