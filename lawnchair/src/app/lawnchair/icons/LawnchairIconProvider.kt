@@ -56,7 +56,9 @@ class LawnchairIconProvider @Inject constructor(
     themeManager,
 ) {
     private val prefs = PreferenceManager.getInstance(context)
-    private val themedIconsEnabled get() = prefs.themedIcons.get()
+    // LiLaunch: Dunkel/Eingefärbt aus Bearbeiten › Anpassen braucht die einfarbigen Symbole auch
+    // ohne Lawnchairs Schalter (Michelle 0.2.55: Symbole blieben farbig)
+    private val themedIconsEnabled get() = prefs.themedIcons.get() || LiIconStyle.effective(context) != LiIconStyle.LIGHT
 
     private val iconPackPref = prefs.iconPackPackage
     private val themedIconSourcePref = prefs.themedIconPackPackage
@@ -227,6 +229,7 @@ class LawnchairIconProvider @Inject constructor(
             "ti=${prefs.themedIcons.get()}," +
             "dti=${prefs.drawerThemedIcons.get()}," +
             "fm=${prefs.forceIconMonochrome.get()}," +
+            "lis=${LiIconStyle.effective(context)},${prefs.lilaunchIconTintHue.get()},${prefs.lilaunchIconTintSaturation.get()}," +
             "tb=${prefs.tintIconPackBackgrounds.get()}," +
             "ov=$overrideState"
     }

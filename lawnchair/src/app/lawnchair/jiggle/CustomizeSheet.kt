@@ -44,11 +44,8 @@ import android.widget.TextView
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.icons.LiIconStyle
 import app.lawnchair.preferences.PreferenceManager
-import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.wallpaper.LiWallpaper
 import com.android.launcher3.R
-import com.patrykmichalik.opto.core.firstBlocking
-import com.patrykmichalik.opto.core.setBlocking
 
 /**
  * LiLaunch: Bearbeiten › Anpassen wie iOS 18 (Karte 85e17801). Wortlaut nach dem iPhone-Handbuch
@@ -62,7 +59,6 @@ import com.patrykmichalik.opto.core.setBlocking
 class CustomizeSheet(private val launcher: LawnchairLauncher) {
 
     private val prefs = PreferenceManager.getInstance(launcher)
-    private val prefs2 = PreferenceManager2.getInstance(launcher)
     private lateinit var dialog: Dialog
     private val sizeButtons = HashMap<Boolean, View>()
     private val styleButtons = HashMap<String, View>()
@@ -226,9 +222,10 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
     }
 
     private fun setLarge(large: Boolean) {
-        prefs2.homeIconSizeFactor.setBlocking(if (large) LARGE_ICON_FACTOR else 1f)
-        // „In der großen Ansicht werden die Namen der Apps nicht mehr angezeigt.“
-        prefs2.showIconLabelsOnHomeScreen.setBlocking(!large)
+        // „In der großen Ansicht werden die Namen der Apps nicht mehr angezeigt.“ Ohne Neuaufbau
+        // des Rasters: das Blatt bleibt offen, die Belegung rutscht nicht (Michelle 0.2.55)
+        prefs.lilaunchLargeIcons.set(large)
+        LargeIcons.applyAll(launcher)
         refresh()
     }
 
@@ -266,7 +263,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
     }
 
     private fun refresh() {
-        val large = !prefs2.showIconLabelsOnHomeScreen.firstBlocking()
+        val large = prefs.lilaunchLargeIcons.get()
         sizeButtons.forEach { (key, view) -> mark(view, key == large, ring = true) }
         val style = prefs.lilaunchIconStyle.get()
         styleButtons.forEach { (key, view) -> mark(view, key == style, ring = false) }
@@ -398,8 +395,5 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         const val SATURATION_STEPS = 100
         const val DISABLED_ALPHA = 0.4f
         const val MIN_PICKED_SATURATION = 0.25f
-
-        // Nicht belegt: iOS nennt keinen Faktor für „Groß“
-        const val LARGE_ICON_FACTOR = 1.2f
     }
 }

@@ -194,7 +194,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private boolean mLayoutHorizontal;
     private final boolean mIsRtl;
-    private final int mIconSize;
+    private int mIconSize;
+    // LiLaunch: „Groß“ aus Bearbeiten › Anpassen – größeres Symbol, Name unsichtbar, Zelle gleich
+    private int mLiBaseIconSize;
+    private boolean mLiHideLabel;
 
     @ViewDebug.ExportedProperty(category = "launcher")
     private boolean mHideBadge = false;
@@ -316,6 +319,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
         mIconSize = a.getDimensionPixelSize(R.styleable.BubbleTextView_iconSizeOverride,
                 defaultIconSize);
+        mLiBaseIconSize = mIconSize;
         a.recycle();
 
         mRunningAppIndicatorHeight =
@@ -579,7 +583,10 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     public boolean shouldUseTheme() {
         if (mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_DRAWER_FOLDER
                 || mDisplay == DISPLAY_PREDICTION_ROW) {
-            return PreferenceManager.getInstance(getContext()).getDrawerThemedIcons().get();
+            // LiLaunch: Dunkel/Eingefärbt gilt wie bei iOS auch in der App-Übersicht
+            return PreferenceManager.getInstance(getContext()).getDrawerThemedIcons().get()
+                    || !app.lawnchair.icons.LiIconStyle.LIGHT.equals(
+                            app.lawnchair.icons.LiIconStyle.INSTANCE.effective(getContext()));
         }
         return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER
                 || mDisplay == DISPLAY_TASKBAR;
@@ -1182,11 +1189,33 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             mTextColorStateList = colors;
         }
 
-        if (Float.compare(mTextAlpha, 1) == 0) {
+        if (Float.compare(mTextAlpha, 1) == 0 && !mLiHideLabel) {
             super.setTextColor(colors);
         } else {
             super.setTextColor(getModifiedColor());
         }
+    }
+
+    /**
+     * LiLaunch: „Groß“ (iPhone-Handbuch iOS 18: „In der großen Ansicht werden die Namen der Apps
+     * nicht mehr angezeigt.“). Nur auf Home-Bildschirm und Dock; die Zelle bleibt gleich groß,
+     * damit die Belegung nicht rutscht (Michelle 0.2.55).
+     */
+    public void setLiLaunchLarge(boolean large, float factor) {
+        if (mDisplay != DISPLAY_WORKSPACE) return;
+        int size = large ? Math.round(mLiBaseIconSize * factor) : mLiBaseIconSize;
+        boolean changed = size != mIconSize || large != mLiHideLabel;
+        mIconSize = size;
+        mLiHideLabel = large;
+        if (!changed) return;
+        setTextAlpha(mTextAlpha);
+        mDisableRelayout = false;
+        if (mIcon != null) {
+            mIcon.setBounds(0, 0, mIconSize, mIconSize);
+            setCompoundDrawables(null, mIcon, null, null);
+        }
+        requestLayout();
+        invalidate();
     }
 
     public boolean shouldTextBeVisible() {
@@ -1221,7 +1250,7 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     private int getModifiedColor() {
-        if (mTextAlpha == 0) {
+        if (mTextAlpha == 0 || mLiHideLabel) {
             // Special case to prevent text shadows in high contrast mode
             return Color.TRANSPARENT;
         }

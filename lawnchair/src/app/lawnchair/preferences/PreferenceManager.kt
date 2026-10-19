@@ -172,6 +172,7 @@ class PreferenceManager @Inject constructor(
     val lilaunchIconStyle = StringPref("lilaunch_icon_style", "light", reloadIcons)
     val lilaunchIconTintHue = FloatPref("lilaunch_icon_tint_hue", 210f, reloadIcons)
     val lilaunchIconTintSaturation = FloatPref("lilaunch_icon_tint_saturation", 0.6f, reloadIcons)
+    val lilaunchLargeIcons = BoolPref("lilaunch_large_icons", false)
     val drawerThemedIcons = BoolPref("drawer_themed_icons", false, reloadIcons)
     val tintIconPackBackgrounds = BoolPref("tint_icon_pack_backgrounds", false, reloadIcons)
 

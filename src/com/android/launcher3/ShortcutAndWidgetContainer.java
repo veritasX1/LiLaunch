@@ -266,6 +266,9 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
                     childLeft, childTop, childLeft + lp.width, childTop + lp.height);
         }
         child.layout(childLeft, childTop, childLeft + lp.width, childTop + lp.height);
+        if (mContainerType == WORKSPACE || mContainerType == HOTSEAT) {
+            app.lawnchair.jiggle.LargeIcons.INSTANCE.apply(child);
+        }
         if (mTranslationProvider != null) {
             final float tx = mTranslationProvider.getTranslationX(lp.getCellX());
             if (child instanceof Reorderable) {

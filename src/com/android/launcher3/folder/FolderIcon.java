@@ -770,8 +770,23 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Override
     public void setReorderBounceScale(float scale) {
         mScaleForReorderBounce = scale;
-        super.setScaleX(scale);
-        super.setScaleY(scale);
+        super.setScaleX(scale * mLiScale);
+        super.setScaleY(scale * mLiScale);
+    }
+
+    // LiLaunch: „Groß“ aus Bearbeiten › Anpassen – Ordner wächst um die Mitte der Platte, Name weg
+    private float mLiScale = 1f;
+
+    public void setLiLaunchLarge(boolean large, float factor) {
+        float scale = large ? factor : 1f;
+        mFolderName.setLiLaunchLarge(large, 1f);
+        if (scale == mLiScale) return;
+        mLiScale = scale;
+        Rect preview = new Rect();
+        mBackground.getBounds(preview);
+        setPivotX(preview.exactCenterX());
+        setPivotY(preview.exactCenterY());
+        setReorderBounceScale(mScaleForReorderBounce);
     }
 
     @Override
