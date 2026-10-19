@@ -260,6 +260,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     @ViewDebug.IntToString(from = STATE_OPEN, to = "STATE_OPEN"),
             })
     private int mState = STATE_CLOSED;
+    private boolean mRenameWhenOpen;
     private final List<OnFolderStateChangedListener> mOnFolderStateChangedListeners =
             new ArrayList<>();
     private OnFolderStateChangedListener mPriorityOnFolderStateChangedListener;
@@ -573,6 +574,18 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         mIsDragInProgress = false;
         mActivityContext.getDragController().removeDragListener(this);
+    }
+
+    /**
+     * LiLaunch: „Umbenennen“ im Kontextmenü (iOS 18): Ordner öffnen und danach gleich den Namen
+     * bearbeiten.
+     */
+    public void openForRename() {
+        if (isOpen() || isDestroyed()) {
+            return;
+        }
+        mRenameWhenOpen = true;
+        animateOpen();
     }
 
     public void startEditingFolderName() {
@@ -941,6 +954,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             @Override
             public void onAnimationEnd(Animator animation) {
                 setState(STATE_OPEN);
+                if (mRenameWhenOpen) {
+                    mRenameWhenOpen = false;
+                    mFolderName.requestFocus();
+                }
                 announceAccessibilityChanges();
                 AccessibilityManagerCompat.sendTestProtocolEventToTest(getContext(),
                         FOLDER_OPENED_MESSAGE);

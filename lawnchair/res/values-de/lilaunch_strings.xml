@@ -25,4 +25,7 @@
     <string name="lilaunch_wallpaper_pick_description">Für Home- und Sperrbildschirm. Nur ein hier gewähltes Bild erscheint unscharf hinter geöffneten Ordnern.</string>
     <string name="lilaunch_wallpaper_pick_done">Hintergrundbild gesetzt</string>
     <string name="lilaunch_wallpaper_pick_failed">Hintergrundbild konnte nicht gesetzt werden</string>
+    <string name="lilaunch_folder_rename">Umbenennen</string>
+    <string name="lilaunch_edit_home_screen">Home-Bildschirm bearbeiten</string>
+    <string name="lilaunch_remove_folder">Ordner entfernen</string>
 </resources>

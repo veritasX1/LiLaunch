@@ -241,7 +241,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         )
     }
 
-    private fun confirmRemoveFolder(view: FolderIcon, info: FolderInfo) {
+    fun confirmRemoveFolder(view: FolderIcon, info: FolderInfo) {
         val title = info.title?.takeIf { it.isNotBlank() } ?: launcher.getString(R.string.lilaunch_folder_untitled)
         showRemoveDialog(
             launcher.getString(R.string.lilaunch_remove_title, title),

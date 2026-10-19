@@ -1978,6 +1978,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (btv.isDisplaySearchResult()) {
                 dragOptions.preDragEndScale = (float) mAllAppsIconSize / btv.getIconSize();
             }
+        } else if (child instanceof FolderIcon folderIcon && !dragOptions.isAccessibleDrag
+                && mLauncher instanceof app.lawnchair.LawnchairLauncher lawnchair
+                && !lawnchair.getJiggleMode().isActive()) {
+            // LiLaunch: Wie bei iOS 18 zeigt ein Ordner beim langen Drücken sein Kontextmenü,
+            // Weiterziehen schließt es und zieht den Ordner
+            dragOptions.preDragCondition =
+                    app.lawnchair.ui.popup.FolderOptionsPopup.show(lawnchair, folderIcon);
         }
 
         boolean lockHomeScreen = PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getLockHomeScreen());

@@ -26,4 +26,8 @@
     <string name="lilaunch_wallpaper_pick_description">For Home and Lock Screen. Only a wallpaper chosen here appears blurred behind open folders.</string>
     <string name="lilaunch_wallpaper_pick_done">Wallpaper set</string>
     <string name="lilaunch_wallpaper_pick_failed">Couldn’t set the wallpaper</string>
+    <!-- Kontextmenü eines Ordners (iOS 18) -->
+    <string name="lilaunch_folder_rename">Rename</string>
+    <string name="lilaunch_edit_home_screen">Edit Home Screen</string>
+    <string name="lilaunch_remove_folder">Remove Folder</string>
 </resources>
