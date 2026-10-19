@@ -1120,6 +1120,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return;
         }
 
+        // LiLaunch: Wie iOS 18 bleibt eine leer gewordene Seite im Wackelmodus stehen und
+        // verschwindet erst mit „Fertig“ (JiggleMode.exit) – Michelle 0.2.45
+        if (mLauncher instanceof app.lawnchair.LawnchairLauncher
+                && ((app.lawnchair.LawnchairLauncher) mLauncher).getJiggleMode().isActive()) {
+            return;
+        }
+
         if (isPageInTransition()) {
             mStripScreensOnPageStopMoving = true;
             return;
