@@ -156,9 +156,13 @@ public class StatusBarTouchController implements TouchController {
             return false;
         }
         if (action == ACTION_MOVE && mLauncher instanceof Launcher launcher
-                && launcher.getDragController().isDragging()) {
+                && (launcher.getDragController().isDragging()
+                        || AbstractFloatingView.getTopOpenViewWithType(
+                                launcher, AbstractFloatingView.TYPE_ACTION_POPUP) != null)) {
             // LiLaunch: Wer ein Symbol zieht, will nicht die Mitteilungen (Michelle 19.10.,
-            // Karte 53d904b7: die Leiste ging auf, danach hing die Ziehfigur)
+            // Karte 53d904b7: die Leiste ging auf, danach hing die Ziehfigur). Nach langem Drücken
+            // liegt erst das Kontextmenü offen und das Ziehen beginnt später – auch dann nicht
+            // abfangen (Michelle 0.2.53: Ordner schräg nach unten gezogen öffnete die Leiste).
             mCanIntercept = false;
             return false;
         }
@@ -217,6 +221,11 @@ public class StatusBarTouchController implements TouchController {
     }
 
     private boolean canInterceptTouch(MotionEvent ev) {
+        // LiLaunch: Im Wackelmodus wird gezogen, nicht die Mitteilungsleiste geöffnet
+        if (mLauncher instanceof app.lawnchair.LawnchairLauncher lawnchair
+                && lawnchair.getJiggleMode().isActive()) {
+            return false;
+        }
         // Lawnchair: Icon Swipe Gestures (For vertical down gestures)
         if (mLauncher instanceof Launcher launcher) {
             if (launcher.getWorkspace() != null && launcher.getDragLayer() != null) {
