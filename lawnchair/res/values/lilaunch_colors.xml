@@ -7,6 +7,11 @@
     <!-- iOS systemBlue / systemRed (hell) -->
     <color name="lilaunch_dialog_action">#007AFF</color>
     <color name="lilaunch_dialog_destructive">#FF3B30</color>
+    <!-- Hinweisbox wie iOS 18: Material (ohne Unschärfe fast deckend), Trennlinie = separator -->
+    <color name="lilaunch_alert_material">#F2F2F2</color>
+    <!-- Kontextmenü wie iOS 18 (ohne Unschärfe fast deckendes Material) -->
+    <color name="lilaunch_menu_material">#F0F0F0</color>
+    <color name="lilaunch_alert_separator">#4A3C3C43</color>
     <!-- Geöffneter Ordner: durchscheinendes Material über dem unscharfen Startbildschirm -->
     <color name="lilaunch_folder_material">#99F2F2F7</color>
     <!-- Tönung über dem Ausschnitt der unscharfen Fassung (Dock, Ordnerplatte), wie iOS 18 -->

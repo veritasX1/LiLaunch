@@ -1,0 +1,150 @@
+/*
+ * Copyright 2026, LiSoftware
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package app.lawnchair.ui
+
+import android.app.Dialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.android.launcher3.R
+
+/**
+ * LiLaunch: Hinweisbox wie iOS 18 (UIAlertController, Stil „alert“): 270 pt breit und mittig,
+ * Titel 17 pt fett, Text 13 pt, darunter die Aktionen mit Trennlinien (Michelle 19.10. zu 0.2.24,
+ * Karte 15101fb6). Nach HIG „Alerts“: Eine Aktion steht neben „Abbrechen“ (Abbrechen vorn), mehrere
+ * stehen untereinander mit „Abbrechen“ unten; „Abbrechen“ ist fett.
+ */
+class CupertinoAlert(private val context: Context) {
+
+    class Action(val label: CharSequence, val destructive: Boolean = false, val onClick: () -> Unit)
+
+    fun show(title: CharSequence, message: CharSequence?, actions: List<Action>) {
+        val dialog = Dialog(context)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                cornerRadius = dp(CORNER_DP)
+                setColor(context.getColor(R.color.lilaunch_alert_material))
+            }
+            clipToOutline = true
+        }
+        val side = dp(TEXT_SIDE_DP).toInt()
+        box.addView(
+            text(title, TITLE_SP, bold = true, color = context.getColor(R.color.lilaunch_jiggle_text)).apply {
+                setPadding(side, dp(TITLE_TOP_DP).toInt(), side, if (message == null) dp(TEXT_BOTTOM_DP).toInt() else 0)
+            },
+        )
+        if (message != null) {
+            box.addView(
+                text(message, MESSAGE_SP, bold = false, color = context.getColor(R.color.lilaunch_jiggle_text)).apply {
+                    setPadding(side, dp(MESSAGE_TOP_DP).toInt(), side, dp(TEXT_BOTTOM_DP).toInt())
+                },
+            )
+        }
+
+        val cancel = Action(context.getText(android.R.string.cancel)) {}
+        box.addView(separator(horizontal = true))
+        if (actions.size == 1) {
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(button(dialog, cancel, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(separator(horizontal = false))
+            row.addView(button(dialog, actions[0], bold = false), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            box.addView(row)
+        } else {
+            for (action in actions) {
+                box.addView(button(dialog, action, bold = false))
+                box.addView(separator(horizontal = true))
+            }
+            box.addView(button(dialog, cancel, bold = true))
+        }
+
+        dialog.setContentView(box)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(dp(WIDTH_DP).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.CENTER)
+            setDimAmount(DIM)
+        }
+        dialog.show()
+    }
+
+    private fun button(dialog: Dialog, action: Action, bold: Boolean) = text(
+        action.label,
+        BUTTON_SP,
+        bold = bold,
+        color = context.getColor(if (action.destructive) R.color.lilaunch_dialog_destructive else R.color.lilaunch_dialog_action),
+    ).apply {
+        minHeight = dp(BUTTON_HEIGHT_DP).toInt()
+        setPadding(dp(BUTTON_SIDE_DP).toInt(), 0, dp(BUTTON_SIDE_DP).toInt(), 0)
+        val ripple = TypedValue()
+        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+        setBackgroundResource(ripple.resourceId)
+        setOnClickListener {
+            dialog.dismiss()
+            action.onClick()
+        }
+    }
+
+    private fun text(value: CharSequence, sizeSp: Float, bold: Boolean, color: Int) = TextView(context).apply {
+        text = value
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        setTextColor(color)
+        typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+        gravity = Gravity.CENTER
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
+
+    /** 0,33 pt bei iOS = eine Gerätezeile. */
+    private fun separator(horizontal: Boolean) = View(context).apply {
+        setBackgroundColor(context.getColor(R.color.lilaunch_alert_separator))
+        layoutParams = if (horizontal) {
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+        } else {
+            LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+    }
+
+    private fun dp(value: Float) =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics)
+
+    private companion object {
+        const val WIDTH_DP = 270f
+        const val CORNER_DP = 14f
+        const val TEXT_SIDE_DP = 16f
+        const val TITLE_TOP_DP = 19f
+        const val MESSAGE_TOP_DP = 2f
+        const val TEXT_BOTTOM_DP = 19f
+        const val BUTTON_HEIGHT_DP = 44f
+        const val BUTTON_SIDE_DP = 8f
+        const val TITLE_SP = 17f
+        const val MESSAGE_SP = 13f
+        const val BUTTON_SP = 17f
+        const val DIM = 0.2f
+    }
+}

@@ -1,0 +1,194 @@
+/*
+ * Copyright 2026, LiSoftware
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package app.lawnchair.ui.popup
+
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.content.Context
+import android.graphics.Color
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.graphics.ColorUtils
+import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.R
+import com.android.launcher3.views.BaseDragLayer
+
+/**
+ * LiLaunch: Kontextmenü wie iOS 18 (HIG „Context menus“, „Menus“; Karte 15101fb6): eine Fläche mit
+ * Zeilen und Trennlinien, Text links, Symbol rechts, kein Pfeil, der Bildschirm dahinter abgedunkelt.
+ * Zerstörende Einträge stehen am Ende und rot. Öffnet das Menü über dem Symbol, dreht sich die
+ * Reihenfolge um, damit der häufigste Eintrag dem Finger am nächsten bleibt.
+ */
+class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) {
+
+    class Item(
+        val label: CharSequence,
+        val icon: Drawable?,
+        val destructive: Boolean = false,
+        val onClick: () -> Unit,
+    )
+
+    private val card = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            cornerRadius = dp(CORNER_DP)
+            setColor(context.getColor(R.color.lilaunch_menu_material))
+        }
+        clipToOutline = true
+        elevation = dp(ELEVATION_DP)
+    }
+
+    init {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, SCRIM_ALPHA))
+        addView(card, LinearLayout.LayoutParams(dp(WIDTH_DP).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
+
+    /** Legt das Menü unter (oder, ohne Platz, über) [anchor] in DragLayer-Koordinaten. */
+    fun show(dragLayer: BaseDragLayer<*>, anchor: RectF, items: List<Item>) {
+        val gap = dp(GAP_DP)
+        val margin = dp(SCREEN_MARGIN_DP)
+        val cardHeight = items.size * dp(ROW_HEIGHT_DP) + (items.size - 1)
+        val below = anchor.bottom + gap + cardHeight <= dragLayer.height - margin
+        val ordered = if (below) items else items.asReversed()
+        for ((index, item) in ordered.withIndex()) {
+            if (index > 0) card.addView(separator())
+            card.addView(row(item))
+        }
+
+        val width = dp(WIDTH_DP)
+        val left = (anchor.centerX() - width / 2).coerceIn(margin, dragLayer.width - margin - width)
+        val top = if (below) anchor.bottom + gap else anchor.top - gap - cardHeight
+        (card.layoutParams as LinearLayout.LayoutParams).apply {
+            leftMargin = left.toInt()
+            topMargin = top.toInt()
+        }
+
+        dragLayer.addView(this, BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        mIsOpen = true
+
+        // Wächst aus dem Symbol heraus
+        card.pivotX = (anchor.centerX() - left).coerceIn(0f, width)
+        card.pivotY = if (below) 0f else cardHeight
+        card.scaleX = START_SCALE
+        card.scaleY = START_SCALE
+        alpha = 0f
+        animate().alpha(1f).setDuration(OPEN_MS).start()
+        card.animate().scaleX(1f).scaleY(1f).setDuration(OPEN_MS).start()
+    }
+
+    private fun row(item: Item): View {
+        val color = context.getColor(if (item.destructive) R.color.lilaunch_dialog_destructive else R.color.lilaunch_jiggle_text)
+        val side = dp(ROW_SIDE_DP).toInt()
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(ROW_HEIGHT_DP).toInt()
+            setPadding(side, 0, side, 0)
+            val ripple = TypedValue()
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+            setBackgroundResource(ripple.resourceId)
+            contentDescription = item.label
+            addView(
+                TextView(context).apply {
+                    text = item.label
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP)
+                    setTextColor(color)
+                    typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                    maxLines = 1
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            if (item.icon != null) {
+                addView(
+                    ImageView(context).apply {
+                        setImageDrawable(item.icon.mutate().apply { setTint(color) })
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    LinearLayout.LayoutParams(dp(ICON_DP).toInt(), dp(ICON_DP).toInt()).apply { marginStart = side },
+                )
+            }
+            setOnClickListener {
+                close(true)
+                item.onClick()
+            }
+        }
+    }
+
+    /** 0,33 pt bei iOS = eine Gerätezeile. */
+    private fun separator() = View(context).apply {
+        setBackgroundColor(context.getColor(R.color.lilaunch_alert_separator))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+    }
+
+    override fun handleClose(animate: Boolean) {
+        animate().cancel()
+        card.animate().cancel()
+        if (!animate) {
+            removeFromParent()
+            return
+        }
+        animate().alpha(0f).setDuration(CLOSE_MS).setListener(object : AnimatorListenerAdapter() {
+            override fun onAnimationEnd(animation: Animator) = removeFromParent()
+        }).start()
+    }
+
+    private fun removeFromParent() {
+        (parent as? ViewGroup)?.removeView(this)
+    }
+
+    override fun isOfType(type: Int) = type and TYPE_ACTION_POPUP != 0
+
+    override fun onControllerInterceptTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.action != MotionEvent.ACTION_DOWN) return false
+        val dragLayer = parent as? BaseDragLayer<*> ?: return false
+        if (dragLayer.isEventOverView(card, ev)) return false
+        close(true)
+        return true
+    }
+
+    private fun dp(value: Float) =
+        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics)
+
+    private companion object {
+        const val WIDTH_DP = 250f
+        const val ROW_HEIGHT_DP = 44f
+        const val ROW_SIDE_DP = 16f
+        const val ICON_DP = 20f
+        const val TEXT_SP = 17f
+        const val CORNER_DP = 13f
+        const val GAP_DP = 8f
+        const val SCREEN_MARGIN_DP = 16f
+        const val ELEVATION_DP = 8f
+        const val SCRIM_ALPHA = 0x33
+        const val START_SCALE = 0.85f
+        const val OPEN_MS = 200L
+        const val CLOSE_MS = 150L
+    }
+}

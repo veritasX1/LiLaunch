@@ -18,7 +18,6 @@
 package app.lawnchair.jiggle
 
 import android.animation.ValueAnimator
-import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.PointF
 import android.graphics.Rect
@@ -33,10 +32,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.ui.popup.LawnchairShortcut
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
@@ -247,7 +246,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             launcher.getString(R.string.lilaunch_remove_title, title),
             launcher.getString(R.string.lilaunch_remove_folder_message),
             listOf(
-                DialogAction(R.string.lilaunch_remove_from_home, destructive = true) {
+                // HIG „Alerts“: rot nur, wenn man die Aktion nicht ausdrücklich gewählt hat (Michelle 19.10.)
+                DialogAction(R.string.lilaunch_remove_from_home) {
                     launcher.removeItem(view, info, true, "LiLaunch: Ordner im Wackelmodus entfernt")
                     badges.remove(view)?.let { view.overlay.remove(it) }
                 },
@@ -257,45 +257,13 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
 
     private class DialogAction(val labelRes: Int, val destructive: Boolean = false, val onClick: () -> Unit)
 
-    /** Wie iOS: Titel, Text, darunter die Aktionen untereinander, „Abbrechen“ zuletzt und fett. */
+    /** Wie iOS 18: Hinweisbox mittig, Aktionen mit Trennlinien (CupertinoAlert). */
     private fun showRemoveDialog(title: CharSequence, message: CharSequence, actions: List<DialogAction>) {
-        val content = LinearLayout(launcher).apply { orientation = LinearLayout.VERTICAL }
-        val dialog = AlertDialog.Builder(launcher)
-            .setTitle(title)
-            .setMessage(message)
-            .setView(content)
-            .create()
-        fun addButton(labelRes: Int, color: Int, bold: Boolean, onClick: () -> Unit) {
-            content.addView(
-                TextView(launcher).apply {
-                    setText(labelRes)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-                    setTextColor(color)
-                    if (bold) typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                    gravity = Gravity.CENTER
-                    minHeight = dp(DIALOG_BUTTON_HEIGHT_DP).toInt()
-                    val ripple = TypedValue()
-                    launcher.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
-                    setBackgroundResource(ripple.resourceId)
-                    setOnClickListener {
-                        dialog.dismiss()
-                        onClick()
-                    }
-                },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT),
-            )
-        }
-        val accent = launcher.getColor(R.color.lilaunch_dialog_action)
-        for (action in actions) {
-            addButton(
-                action.labelRes,
-                if (action.destructive) launcher.getColor(R.color.lilaunch_dialog_destructive) else accent,
-                false,
-                action.onClick,
-            )
-        }
-        addButton(android.R.string.cancel, accent, true) {}
-        dialog.show()
+        CupertinoAlert(launcher).show(
+            title,
+            message,
+            actions.map { CupertinoAlert.Action(launcher.getText(it.labelRes), it.destructive, it.onClick) },
+        )
     }
 
     private fun dp(value: Float) =
@@ -380,6 +348,5 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val BADGE_SIZE_DP = 22f
         private const val BADGE_INSET_DP = 4f
         private const val BADGE_MINUS_DP = 2.2f
-        private const val DIALOG_BUTTON_HEIGHT_DP = 50f
     }
 }
