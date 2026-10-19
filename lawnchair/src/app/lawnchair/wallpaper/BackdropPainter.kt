@@ -95,7 +95,15 @@ class BackdropPainter {
         val listener = ViewTreeObserver.OnPreDrawListener {
             if (drawnValid) {
                 toScreen(host, check)
-                if (check != drawn || LiWallpaper.wallpaperScale() != drawnScale) host.invalidate()
+                val scale = LiWallpaper.wallpaperScale()
+                if (check != drawn || scale != drawnScale) {
+                    // Nur einmal je Änderung: Ist die Fläche ausgeblendet (z. B. Dock beim offenen
+                    // Ordner), zeichnet sie nicht – sonst würde jedes Bild erneut invalidiert
+                    // (Michelle 0.2.20: 120 Bilder/s bei ruhig offenem Ordner)
+                    drawn.set(check)
+                    drawnScale = scale
+                    host.invalidate()
+                }
             }
             true
         }
