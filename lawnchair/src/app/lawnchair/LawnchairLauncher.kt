@@ -497,6 +497,20 @@ class LawnchairLauncher : QuickstepLauncher() {
         return ActivityOptionsWrapper(options, callback)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) cancelDragOnFocusLoss()
+    }
+
+    /**
+     * LiLaunch (Karte 53d904b7): Verliert das Fenster den Fokus (Mitteilungsleiste, Dialog einer
+     * anderen App), kommt oft kein ACTION_CANCEL – das Ziehen hing dann und die nächste Berührung
+     * zog weiter. Darum jedes laufende Ziehen abbrechen; das Symbol geht an seinen Platz zurück.
+     */
+    fun cancelDragOnFocusLoss() {
+        if (dragController.isDragging) dragController.cancelDrag()
+    }
+
     override fun onPause() {
         // LiLaunch: wie iOS endet der Wackelmodus, sobald man den Startbildschirm verlässt
         jiggleMode.exit()

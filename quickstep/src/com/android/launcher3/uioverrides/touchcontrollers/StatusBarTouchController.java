@@ -155,6 +155,13 @@ public class StatusBarTouchController implements TouchController {
         if (!Utilities.ATLEAST_R) {
             return false;
         }
+        if (action == ACTION_MOVE && mLauncher instanceof Launcher launcher
+                && launcher.getDragController().isDragging()) {
+            // LiLaunch: Wer ein Symbol zieht, will nicht die Mitteilungen (Michelle 19.10.,
+            // Karte 53d904b7: die Leiste ging auf, danach hing die Ziehfigur)
+            mCanIntercept = false;
+            return false;
+        }
         if (action == ACTION_MOVE && mDownEvents.contains(pid)) {
             float dy = ev.getY(idx) - mDownEvents.get(pid).y;
             float dx = ev.getX(idx) - mDownEvents.get(pid).x;

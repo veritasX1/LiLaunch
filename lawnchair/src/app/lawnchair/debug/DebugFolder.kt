@@ -51,6 +51,11 @@ import com.android.quickstep.util.BaseDepthController
  *
  * Setzt den ersten Ordner der sichtbaren Seite auf den ersten freien Platz der untersten Reihe,
  * z. B. um zu prüfen, ob der Name beim Umbenennen über der Tastatur bleibt.
+ *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ei focusloss <ms>
+ *
+ * Ruft nach <ms> denselben Abbruch auf wie ein echter Fokusverlust (Karte 53d904b7) – so lässt
+ * sich ein hängendes Ziehen prüfen, ohne die Mitteilungsleiste zu öffnen.
  */
 class DebugFolder(private val launcher: Launcher) {
 
@@ -62,6 +67,13 @@ class DebugFolder(private val launcher: Launcher) {
                 Log.d(TAG, "Dock/Ordnerplatten mit Ausschnitt: ${!LiWallpaper.debugSurfacesOff}")
             }
             if (intent.getBooleanExtra(EXTRA_BOTTOM, false)) moveFolderToBottomRow()
+            if (intent.hasExtra(EXTRA_FOCUS_LOSS)) {
+                val delay = intent.getIntExtra(EXTRA_FOCUS_LOSS, 0).toLong().coerceAtLeast(0)
+                launcher.dragLayer.postDelayed({
+                    Log.d(TAG, "Fokusverlust nachgestellt, Ziehen läuft: ${launcher.dragController.isDragging}")
+                    (launcher as? LawnchairLauncher)?.cancelDragOnFocusLoss()
+                }, delay)
+            }
             if (!intent.hasExtra(EXTRA_MODE)) return
             val mode = intent.getIntExtra(EXTRA_MODE, BaseDepthController.FOLDER_BLUR_NORMAL)
                 .coerceIn(BaseDepthController.FOLDER_BLUR_NORMAL, BaseDepthController.FOLDER_BLUR_WINDOW_LATE)
@@ -121,5 +133,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_MODE = "mode"
         const val EXTRA_SURFACES = "surfaces"
         const val EXTRA_BOTTOM = "bottom"
+        const val EXTRA_FOCUS_LOSS = "focusloss"
     }
 }
