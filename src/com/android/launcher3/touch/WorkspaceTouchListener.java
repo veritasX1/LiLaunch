@@ -47,9 +47,12 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Launcher;
+import com.android.launcher3.ShortcutAndWidgetContainer;
+import com.android.launcher3.Utilities;
 import com.android.launcher3.Workspace;
 import com.android.launcher3.dragndrop.DragLayer;
 import com.android.launcher3.logger.LauncherAtom;
+import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.TouchUtil;
@@ -242,6 +245,18 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
         if (mLongPressState == STATE_REQUESTED) {
             TestLogging.recordEvent(TestProtocol.SEQUENCE_MAIN, "Workspace.longPress");
             if (canHandleLongPress()) {
+                // LiLaunch: Liegt doch ein Symbol unter dem Finger (z. B. erst nach dem Aufsetzen
+                // gebunden, Befund 6a4479f3), wird es gegriffen statt der Wackelmodus gestartet.
+                // Geht das noch nicht (Startseite lädt), passiert nichts.
+                View item = findItemUnderTouchDown();
+                if (item != null) {
+                    if (item.performLongClick()) {
+                        mLongPressState = STATE_PENDING_PARENT_INFORM;
+                    } else {
+                        cancelLongPress();
+                    }
+                    return;
+                }
                 mLongPressState = STATE_PENDING_PARENT_INFORM;
                 mWorkspace.getParent().requestDisallowInterceptTouchEvent(true);
 
@@ -256,6 +271,26 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
                 cancelLongPress();
             }
         }
+    }
+
+    /** LiLaunch: Symbol oder Ordner der aktuellen Seite unter dem Aufsetzpunkt, sonst null. */
+    private View findItemUnderTouchDown() {
+        if (!(mWorkspace.getChildAt(mWorkspace.getCurrentPage()) instanceof CellLayout page)) {
+            return null;
+        }
+        ShortcutAndWidgetContainer container = page.getShortcutsAndWidgets();
+        float[] point = {mTouchDownPoint.x, mTouchDownPoint.y};
+        Utilities.mapCoordInSelfToDescendant(container, mWorkspace, point);
+        for (int i = container.getChildCount() - 1; i >= 0; i--) {
+            View child = container.getChildAt(i);
+            if (child.getVisibility() == View.VISIBLE && child.getTag() instanceof ItemInfo
+                    && child.isLongClickable()
+                    && point[0] >= child.getLeft() && point[0] < child.getRight()
+                    && point[1] >= child.getTop() && point[1] < child.getBottom()) {
+                return child;
+            }
+        }
+        return null;
     }
 
     @Override
