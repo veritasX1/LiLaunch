@@ -308,10 +308,12 @@ public class BaseDepthController {
             windowBlur = sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY ? 0
                     : Math.round(mCurrentBlur * folderWindowBlurFactor() / step) * step;
         }
-        // LiLaunch: nichts senden, wenn Unschärfe und Deckkraft schon so auf dieser Fläche liegen
-        // (z. B. 0 während einer Ordner-Animation ohne System-Unschärfe)
+        boolean wantsEarlyWakeUp = blurAmount > 0 && blurAmount < 1;
+        // LiLaunch: nichts senden, wenn Unschärfe, Deckkraft und Early-Wakeup schon so auf dieser
+        // Fläche liegen. Auch während der Animation: jedes erneute Setzen des gleichen Radius ließ
+        // SurfaceFlinger neu unscharf rechnen (Michelle 19.10., 0.2.14: ~24 % Ruckler).
         if (blurSurface == mAppliedBlurSurface && windowBlur == mAppliedBlur
-                && isSurfaceOpaque == mAppliedOpaque && !mInEarlyWakeUp) {
+                && isSurfaceOpaque == mAppliedOpaque && wantsEarlyWakeUp == mInEarlyWakeUp) {
             return;
         }
 
@@ -331,7 +333,6 @@ public class BaseDepthController {
             mAppliedBlur = windowBlur;
             mAppliedOpaque = isSurfaceOpaque;
 
-            boolean wantsEarlyWakeUp = blurAmount > 0 && blurAmount < 1;
             if (wantsEarlyWakeUp && !mInEarlyWakeUp) {
                 try {
                     setEarlyWakeup(finalTransaction, true);
