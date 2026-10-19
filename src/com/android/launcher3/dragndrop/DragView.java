@@ -37,6 +37,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Picture;
 import android.graphics.Rect;
@@ -72,6 +73,7 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 
 import app.lawnchair.icons.CustomAdaptiveIconDrawable;
+import app.lawnchair.wallpaper.BackdropPainter;
 
 /** A custom view for rendering an icon, folder, shortcut or widget during drag-n-drop. */
 public abstract class DragView<T extends Context & ActivityContext> extends FrameLayout {
@@ -122,6 +124,9 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
     private Path mScaledMaskPath;
     private Drawable mBadge;
     private int mItemType;
+    // LiLaunch: gezogener Ordner zeigt den Ausschnitt der unscharfen Fassung unter der Platte
+    private @Nullable BackdropPainter mFolderBackdrop;
+    private int mFolderBackdropTint;
 
     public DragView(T launcher, Drawable drawable, int registrationX,
             int registrationY, final float initialScale, final float scaleOnDrop,
@@ -306,6 +311,12 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
                     // TODO: Consider fade-in animation
                     // Assign the variable on the UI thread to avoid race conditions.
                     mScaledMaskPath = mask;
+                    if (adaptiveIcon instanceof FolderAdaptiveIcon folderIcon
+                            && folderIcon.usesBackdrop() && !info.isDisabled()) {
+                        mFolderBackdrop = new BackdropPainter();
+                        mFolderBackdropTint = folderIcon.getBackdropTint();
+                        mFolderBackdrop.watch(DragView.this);
+                    }
                     // Avoid relayout as we do not care about children affecting layout
                     removeAllViewsInLayout();
 
@@ -366,7 +377,15 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
         if (mScaledMaskPath != null) {
             int cnt = canvas.save();
             canvas.clipPath(mScaledMaskPath);
-            mBgSpringDrawable.draw(canvas);
+            Paint backdrop = mFolderBackdrop != null
+                    ? mFolderBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f) : null;
+            if (backdrop != null) {
+                canvas.drawPath(mScaledMaskPath, backdrop);
+                mFolderBackdrop.tint.setColor(mFolderBackdropTint);
+                canvas.drawPath(mScaledMaskPath, mFolderBackdrop.tint);
+            } else {
+                mBgSpringDrawable.draw(canvas);
+            }
             canvas.translate(mTranslateX.mValue, mTranslateY.mValue);
             mFgSpringDrawable.draw(canvas);
             canvas.restoreToCount(cnt);

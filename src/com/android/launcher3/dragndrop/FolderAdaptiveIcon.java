@@ -74,6 +74,20 @@ public class FolderAdaptiveIcon extends AdaptiveIconDrawable {
         return mBadge;
     }
 
+    // LiLaunch: Platte beim Ziehen mit Ausschnitt der unscharfen Fassung (siehe DragView)
+    private boolean mUsesBackdrop;
+    private int mBackdropTint;
+
+    /** LiLaunch: true, wenn die Ziehfigur statt der Platte den Ausschnitt zeigen darf. */
+    public boolean usesBackdrop() {
+        return mUsesBackdrop;
+    }
+
+    /** LiLaunch: Tönung über dem Ausschnitt. */
+    public int getBackdropTint() {
+        return mBackdropTint;
+    }
+
     public static @Nullable FolderAdaptiveIcon createFolderAdaptiveIcon(
             ActivityContext activity, int folderId, Point size) {
         Preconditions.assertNonUiThread();
@@ -97,6 +111,8 @@ public class FolderAdaptiveIcon extends AdaptiveIconDrawable {
         Canvas badgeCanvas = badge.beginRecording(requestedSize, requestedSize);
 
         Canvas fgCanvas = foreground.beginRecording(foregroundSize, foregroundSize);
+        boolean[] usesBackdrop = new boolean[1];
+        int[] backdropTint = new int[1];
         fgCanvas.translate(shift, shift);
 
         // Do not clip the folder drawing since the icon previews extend outside the background.
@@ -113,6 +129,8 @@ public class FolderAdaptiveIcon extends AdaptiveIconDrawable {
                     throw new IllegalArgumentException("Folder not found with id: " + folderId);
                 }
                 initLayersOnUiThread(icon, requestedSize, bgCanvas, fgCanvas, badgeCanvas);
+                usesBackdrop[0] = icon.getFolderBackground().usesBackdrop();
+                backdropTint[0] = icon.getFolderBackground().getBackdropTint();
             }).get();
         } catch (Exception e) {
             Log.e(TAG, "Unable to create folder icon", e);
@@ -130,12 +148,15 @@ public class FolderAdaptiveIcon extends AdaptiveIconDrawable {
 
         // Do not use PictureDrawable as it moves the picture to the canvas bounds, whereas we want
         // to draw it at (0,0)
-        return new FolderAdaptiveIcon(
+        FolderAdaptiveIcon result = new FolderAdaptiveIcon(
                 new BitmapRendererDrawable(c -> c.drawPicture(background)),
                 new BitmapRendererDrawable(
                         c -> c.drawBitmap(fgBitmap, -shift, -shift, foregroundPaint)),
                 new BitmapRendererDrawable(c -> c.drawPicture(badge)),
                 mask);
+        result.mUsesBackdrop = usesBackdrop[0];
+        result.mBackdropTint = backdropTint[0];
+        return result;
     }
 
     @UiThread

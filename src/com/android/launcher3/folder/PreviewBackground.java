@@ -310,6 +310,16 @@ public class PreviewBackground extends DelegatedCellDrawing {
         drawShadow(canvas);
     }
 
+    /** LiLaunch: true, wenn die Platte den Ausschnitt der unscharfen Fassung zeigen darf. */
+    public boolean usesBackdrop() {
+        return mUseBackdrop;
+    }
+
+    /** LiLaunch: Tönung über dem Ausschnitt (hell/dunkel). */
+    public int getBackdropTint() {
+        return mBackdropTint;
+    }
+
     /**
      * LiLaunch: Platte mit dem Ausschnitt der unscharfen Fassung, der auf dem Bildschirm hinter ihr
      * liegt, getönt wie iOS 18. Die Leinwand steht in den Koordinaten von {@code host}, um
