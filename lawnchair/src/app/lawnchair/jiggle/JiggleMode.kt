@@ -33,9 +33,13 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.LinearInterpolator
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.AccessibilityDelegateCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.ui.popup.LawnchairShortcut
@@ -79,6 +83,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     private var bar: View? = null
     private val badges = WeakHashMap<View, MinusBadgeDrawable>()
     private val touchDown = WeakHashMap<View, PointF>()
+
+    // Karte 926fb979: Bedienungshilfe-Aktion „Entfernen“ je Symbol (das „–“ ist nur gezeichnet)
+    private val removeActions = WeakHashMap<View, Int>()
 
     // Merkt sich, wo der Finger auf einem Symbol aufsetzt; der Klick selbst kennt keine Position.
     private val touchSlop = ViewConfiguration.get(launcher).scaledTouchSlop
@@ -182,6 +189,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             view.overlay.remove(badge)
             view.setOnTouchListener(null)
         }
+        for ((view, id) in removeActions) ViewCompat.removeAccessibilityAction(view, id)
+        removeActions.clear()
         badges.clear()
         touchDown.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
@@ -247,6 +256,24 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         view.overlay.add(badge)
         view.setOnTouchListener(touchRecorder)
         badges[view] = badge
+        addRemoveAction(view)
+    }
+
+    private fun addRemoveAction(view: View) {
+        val title = when (view) {
+            is FolderIcon -> view.mInfo.title?.takeIf { it.isNotBlank() } ?: launcher.getString(R.string.lilaunch_folder_untitled)
+            else -> (view.tag as? ItemInfo)?.title ?: return
+        }
+        removeActions[view] = ViewCompat.addAccessibilityAction(
+            view,
+            launcher.getString(R.string.lilaunch_remove_action, title),
+        ) { v, _ ->
+            when (v) {
+                is FolderIcon -> confirmRemoveFolder(v, v.mInfo)
+                else -> (v.tag as? WorkspaceItemInfo)?.let { confirmRemove(v, it) }
+            }
+            true
+        }
     }
 
     fun confirmRemove(view: View, info: WorkspaceItemInfo) {
@@ -359,6 +386,17 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                 visualInset,
             )
             setOnClickListener { onClick(it) }
+            // Karte 926fb979: für TalkBack ausdrücklich ein Knopf
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            ViewCompat.setAccessibilityDelegate(
+                this,
+                object : AccessibilityDelegateCompat() {
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: AccessibilityNodeInfoCompat) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.className = Button::class.java.name
+                    }
+                },
+            )
         }
     }
 
