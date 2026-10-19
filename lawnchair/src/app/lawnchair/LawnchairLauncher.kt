@@ -36,12 +36,12 @@ import app.lawnchair.LawnchairApp.Companion.showQuickstepWarningIfNecessary
 import app.lawnchair.compat.LawnchairQuickstepCompat
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.data.wallpaper.service.WallpaperService
+import app.lawnchair.debug.DebugBadges
+import app.lawnchair.debug.DebugFolder
 import app.lawnchair.gestures.GestureController
 import app.lawnchair.gestures.VerticalSwipeTouchController
 import app.lawnchair.gestures.config.GestureHandlerConfig
 import app.lawnchair.gestures.ui.LawnchairShortcutActivity
-import app.lawnchair.debug.DebugBadges
-import app.lawnchair.debug.DebugFolder
 import app.lawnchair.jiggle.JiggleMode
 import app.lawnchair.nexuslauncher.OverlayCallbackImpl
 import app.lawnchair.preferences.PreferenceManager
@@ -79,6 +79,7 @@ import com.android.launcher3.uioverrides.states.OverviewState
 import com.android.launcher3.util.ActivityOptionsWrapper
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.RunnableList
+import com.android.launcher3.util.SystemUiController
 import com.android.launcher3.util.SystemUiController.UI_STATE_BASE_WINDOW
 import com.android.launcher3.util.Themes
 import com.android.launcher3.util.TouchController
@@ -567,11 +568,36 @@ class LawnchairLauncher : QuickstepLauncher() {
     /** LiLaunch: Fassung mit dem aktuellen Hintergrundbild abgleichen, Dock und Ordner neu zeichnen. */
     private fun refreshWallpaperSurfaces() {
         val appContext = applicationContext
+        val insets = dragLayer.insets
+        val statusBar = insets.top
+        val navBar = insets.bottom
         Executors.UI_HELPER_EXECUTOR.execute {
-            if (LiWallpaper.refresh(appContext)) {
-                Executors.MAIN_EXECUTOR.execute { invalidateWallpaperSurfaces() }
+            val changed = LiWallpaper.refresh(appContext)
+            val bars = LiWallpaper.barsAreLight(statusBar, navBar)
+            Executors.MAIN_EXECUTOR.execute {
+                if (changed) invalidateWallpaperSurfaces()
+                applyBarsForWallpaper(bars)
             }
         }
+    }
+
+    /**
+     * LiLaunch (Karte bb4768b7): Status- und Navigationsleiste dunkel auf hellem Bildstreifen, hell
+     * auf dunklem – wie iOS. Ohne eigene Fassung bleibt Lawnchairs Verhalten (Hinweis fürs ganze Bild).
+     */
+    private fun applyBarsForWallpaper(bars: kotlin.Pair<Boolean, Boolean>?) {
+        val controller = systemUiController ?: return
+        if (preferenceManager2.darkStatusBar.firstCached()) return
+        if (bars == null) {
+            controller.updateUiState(UI_STATE_BASE_WINDOW, Themes.getAttrBoolean(this, R.attr.isWorkspaceDarkText))
+            return
+        }
+        val (statusLight, navLight) = bars
+        controller.updateUiState(
+            UI_STATE_BASE_WINDOW,
+            (if (statusLight) SystemUiController.FLAG_LIGHT_STATUS else SystemUiController.FLAG_DARK_STATUS) or
+                (if (navLight) SystemUiController.FLAG_LIGHT_NAV else SystemUiController.FLAG_DARK_NAV),
+        )
     }
 
     /** LiLaunch: Dock und Ordnerplatten zeigen einen Ausschnitt der Fassung – neu zeichnen. */

@@ -22,6 +22,7 @@ import android.content.Context
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Point
 import android.net.Uri
@@ -107,6 +108,40 @@ object LiWallpaper {
      * System, Stand des letzten [refresh]. null = Rückfall auf die abgedunkelte Fläche.
      */
     fun currentBlurred(): Bitmap? = surface
+
+    /**
+     * Karte bb4768b7: Wie iOS richtet sich die Farbe der Leisten nach dem Bild dahinter, nicht nach
+     * dem ganzen Bild (Androids HINT_SUPPORTS_DARK_TEXT). Liefert (Statusleiste hell, Navigation
+     * hell) aus der eigenen Fassung, oder null bei fremdem Bild bzw. beweglichem Hintergrund.
+     */
+    @WorkerThread
+    fun barsAreLight(statusBarPx: Int, navBarPx: Int): Pair<Boolean, Boolean>? {
+        val bitmap = surface ?: return null
+        val screenH = screen.y.takeIf { it > 0 } ?: return null
+        fun rows(fromPx: Int, toPx: Int) =
+            (fromPx * bitmap.height / screenH).coerceIn(0, bitmap.height - 1) until
+                (toPx * bitmap.height / screenH).coerceIn(1, bitmap.height)
+        return isLight(bitmap, rows(0, statusBarPx.coerceAtLeast(1))) to
+            isLight(bitmap, rows(screenH - navBarPx.coerceAtLeast(1), screenH))
+    }
+
+    private fun isLight(bitmap: Bitmap, rows: IntRange): Boolean {
+        var sum = 0.0
+        var count = 0
+        val stepX = (bitmap.width / BAR_SAMPLES_X).coerceAtLeast(1)
+        for (y in rows step ((rows.last - rows.first) / BAR_SAMPLES_Y).coerceAtLeast(1)) {
+            for (x in 0 until bitmap.width step stepX) {
+                val c = bitmap.getPixel(x, y)
+                sum += 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)
+                count++
+            }
+        }
+        return count > 0 && sum / count / 255.0 > BAR_LIGHT_THRESHOLD
+    }
+
+    private const val BAR_SAMPLES_X = 24
+    private const val BAR_SAMPLES_Y = 4
+    private const val BAR_LIGHT_THRESHOLD = 0.6
 
     /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
     fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else surface
