@@ -1,14 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- LiLaunch: 136 statt 112 dp, sonst passt „Standard“ nicht neben den Home-Knopf -->
+<!-- LiLaunch: 180 statt 112 dp, sonst passt „Standard“ nicht zwischen Haken und Home-Knopf -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="136dp"
+    android:layout_width="180dp"
     android:layout_height="72dp"
     android:layout_marginStart="6dp"
     android:layout_marginEnd="6dp"
     android:background="@drawable/bg_edit_mode_page_strip_item"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="12dp">
+    android:paddingHorizontal="4dp">
+
+    <!-- LiLaunch: Haken wie iOS 18 – ohne Haken ist die Seite ausgeblendet -->
+    <ImageButton
+        android:id="@+id/page_strip_visible_button"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/lilaunch_page_hide"
+        android:padding="10dp"
+        android:src="@drawable/lilaunch_ic_page_shown" />
 
     <TextView
         android:id="@+id/page_strip_title"

@@ -217,7 +217,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
     public void initParentViews(View parent) {
         if (mPageIndicatorViewId > -1) {
             mPageIndicator = parent.findViewById(mPageIndicatorViewId);
-            mPageIndicator.setMarkersCount(getChildCount() / getPanelCount());
+            mPageIndicator.setMarkersCount(getShownPageCount() / getPanelCount());
         }
     }
 
@@ -322,12 +322,49 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         newPage = ensureWithinScrollBounds(newPage);
         // Ensure that it is clamped by the actual set of children in all cases
         newPage = Utilities.boundToRange(newPage, 0, getPageCount() - 1);
+        // LiLaunch: Ausgeblendete Seite überspringen, in Blätterrichtung zuerst
+        if (isPageHidden(newPage)) {
+            int dir = newPage < mCurrentPage ? -1 : 1;
+            int shown = findShownPage(newPage, dir);
+            if (shown < 0) shown = findShownPage(newPage, -dir);
+            if (shown >= 0) newPage = shown;
+        }
 
         if (getPanelCount() > 1) {
             // Always return left most panel as new page
             newPage = getLeftmostVisiblePageForIndex(newPage);
         }
         return newPage;
+    }
+
+    /**
+     * LiLaunch: Seite in „Seiten bearbeiten“ ausgeblendet – nur der Workspace kennt das
+     * (RecentsView hat beim Wegwischen eigene GONE-Seiten und bleibt unverändert).
+     */
+    protected boolean isPageHidden(int index) {
+        return false;
+    }
+
+    /** LiLaunch: erste sichtbare Seite ab {@code from} in Richtung {@code dir}, sonst -1 */
+    protected int findShownPage(int from, int dir) {
+        for (int i = from; i >= 0 && i < getPageCount(); i += dir) {
+            if (!isPageHidden(i)) return i;
+        }
+        return -1;
+    }
+
+    /** LiLaunch: Anzahl der Seiten ohne ausgeblendete (für die Seitenpunkte) */
+    public int getShownPageCount() {
+        return getShownPageOrdinal(getPageCount());
+    }
+
+    /** LiLaunch: Stelle der Seite unter den sichtbaren Seiten (für die Seitenpunkte) */
+    protected int getShownPageOrdinal(int index) {
+        int ordinal = 0;
+        for (int i = 0; i < index && i < getPageCount(); i++) {
+            if (!isPageHidden(i)) ordinal++;
+        }
+        return ordinal;
     }
 
     /**
@@ -487,7 +524,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
 
     private void updatePageIndicator() {
         if (mPageIndicator != null) {
-            mPageIndicator.setActiveMarker(getNextPage());
+            mPageIndicator.setActiveMarker(getShownPageOrdinal(getNextPage()));
         }
     }
     protected void pageBeginTransition() {
@@ -867,6 +904,20 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
             }
         }
 
+        // LiLaunch: Ausgeblendete Seiten (GONE) bekommen die Scrollweite der vorigen sichtbaren
+        // Seite, sonst der nächsten – veraltete Werte verschöben Max-Scroll und Zielseiten
+        if (scrollLogic == SIMPLE_SCROLL_LOGIC) {
+            for (int i = 0; i < childCount; i++) {
+                if (!isPageHidden(i)) continue;
+                int ref = findShownPage(i, -1);
+                if (ref < 0) ref = findShownPage(i, 1);
+                if (ref >= 0 && outPageScrolls[i] != outPageScrolls[ref]) {
+                    outPageScrolls[i] = outPageScrolls[ref];
+                    pageScrollChanged = true;
+                }
+            }
+        }
+
         if (panelCount > 1) {
             for (int i = 0; i < childCount; i++) {
                 // In case we have multiple panels, always use leftmost panel's page scroll for all
@@ -913,9 +964,9 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         return mPageSpacing;
     }
 
-    private void dispatchPageCountChanged() {
+    protected void dispatchPageCountChanged() {
         if (mPageIndicator != null) {
-            mPageIndicator.setMarkersCount(getChildCount() / getPanelCount());
+            mPageIndicator.setMarkersCount(getShownPageCount() / getPanelCount());
         }
         // This ensures that when children are added, they get the correct transforms / alphas
         // in accordance with any scroll effects.
@@ -1743,6 +1794,7 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
         int minDistanceFromScreenCenterIndex = -1;
         final int childCount = getChildCount();
         for (int i = 0; i < childCount; ++i) {
+            if (isPageHidden(i)) continue; // LiLaunch: ausgeblendete Seite
             int distanceFromScreenCenter = Math.abs(
                     getDisplacementFromScreenCenter(i, screenCenter));
             if (distanceFromScreenCenter < minDistanceFromScreenCenter) {

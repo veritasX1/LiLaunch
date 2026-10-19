@@ -17,4 +17,6 @@
     <!-- Tönung über dem Ausschnitt der unscharfen Fassung (Dock, Ordnerplatte), wie iOS 18 -->
     <color name="lilaunch_dock_tint">#803A3A3C</color>
     <color name="lilaunch_folder_plate_tint">#59000000</color>
+    <!-- Seiten bearbeiten: Ring einer ausgeblendeten Seite (systemGray) -->
+    <color name="lilaunch_page_hidden_ring">#8E8E93</color>
 </resources>

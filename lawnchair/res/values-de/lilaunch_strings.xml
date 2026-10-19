@@ -34,4 +34,6 @@
     <string name="lilaunch_manage_apps">Apps auswählen</string>
     <string name="lilaunch_remove_action">„%1$s“ entfernen</string>
     <string name="lilaunch_a11y_remove">Entfernen …</string>
+    <string name="lilaunch_page_hide">Seite ausblenden</string>
+    <string name="lilaunch_page_show">Seite einblenden</string>
 </resources>

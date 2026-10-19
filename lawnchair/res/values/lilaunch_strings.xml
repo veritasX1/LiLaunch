@@ -37,4 +37,7 @@
     <string name="lilaunch_manage_apps">Choose apps</string>
     <string name="lilaunch_remove_action">Remove “%1$s”</string>
     <string name="lilaunch_a11y_remove">Remove…</string>
+    <!-- Seiten bearbeiten: Seite ein-/ausblenden (iOS 18) -->
+    <string name="lilaunch_page_hide">Hide page</string>
+    <string name="lilaunch_page_show">Show page</string>
 </resources>

@@ -1322,6 +1322,8 @@ public class Launcher extends StatefulActivity<LauncherState>
                 @Override
                 public void onStateTransitionStart(LauncherState toState) {
                     if (toState == EDIT_MODE) {
+                        // LiLaunch: „Seiten bearbeiten“ zeigt auch ausgeblendete Seiten
+                        mWorkspace.setShowHiddenScreens(true);
                         long duration = EDIT_MODE.getTransitionDuration(Launcher.this, true);
                         mEditModePageStrip.showForEditMode(mWorkspace, duration);
                     } else if (mStateManager.getCurrentStableState() == EDIT_MODE) {
@@ -1334,6 +1336,8 @@ public class Launcher extends StatefulActivity<LauncherState>
                 public void onStateTransitionComplete(LauncherState finalState) {
                     if (finalState == EDIT_MODE) {
                         mEditModePageStrip.maybeShowEducationTip(Launcher.this);
+                    } else if (finalState == NORMAL) {
+                        mWorkspace.setShowHiddenScreens(false);
                     }
                 }
             });

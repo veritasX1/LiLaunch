@@ -156,7 +156,7 @@ class EditModePageStrip @JvmOverloads constructor(
         val starts = ws.reorderablePageGroupStarts
         val defaultGroupIndex = ws.defaultPageGroupIndex
         val items = (0 until starts.size()).map { i ->
-            PageItem(isDefault = i == defaultGroupIndex)
+            PageItem(isDefault = i == defaultGroupIndex, isHidden = ws.isReorderablePageGroupHidden(i))
         }
         pageStripAdapter.setItems(items)
     }
@@ -180,6 +180,16 @@ class EditModePageStrip @JvmOverloads constructor(
         pageStripAdapter.updateDefaultHome(oldDefaultIndex, position)
         dismissEducationTip()
         return true
+    }
+
+    // LiLaunch: Seite ein-/ausblenden wie iOS 18
+    private fun toggleHidden(position: Int) {
+        val ws = workspace ?: return
+        val hidden = !pageStripAdapter.isHidden(position)
+        if (ws.setReorderablePageGroupHidden(position, hidden)) {
+            pageStripAdapter.updateHidden(position, hidden)
+            dismissEducationTip()
+        }
     }
 
     private fun resetDragView(view: View) {
@@ -260,6 +270,15 @@ class EditModePageStrip @JvmOverloads constructor(
 
         fun indexOfDefault(): Int = items.indexOfFirst { it.isDefault }
 
+        fun isHidden(index: Int): Boolean = items.getOrNull(index)?.isHidden == true
+
+        fun updateHidden(index: Int, hidden: Boolean) {
+            if (index in items.indices) {
+                items[index] = items[index].copy(isHidden = hidden)
+                notifyItemChanged(index)
+            }
+        }
+
         fun updateDefaultHome(oldIndex: Int, newIndex: Int) {
             if (oldIndex in items.indices) {
                 items[oldIndex] = items[oldIndex].copy(isDefault = false)
@@ -291,6 +310,24 @@ class EditModePageStrip @JvmOverloads constructor(
             } else {
                 resources.getString(R.string.edit_mode_page_strip_set_home)
             }
+            // LiLaunch: Haken; die Standardseite bleibt immer sichtbar
+            holder.visibleButton.setImageResource(
+                if (item.isHidden) R.drawable.lilaunch_ic_page_hidden else R.drawable.lilaunch_ic_page_shown,
+            )
+            holder.visibleButton.contentDescription = resources.getString(
+                if (item.isHidden) R.string.lilaunch_page_show else R.string.lilaunch_page_hide,
+            )
+            holder.visibleButton.isEnabled = !item.isDefault
+            holder.visibleButton.alpha = if (item.isDefault) 0.35f else 1f
+            holder.visibleButton.setOnClickListener {
+                val index = holder.bindingAdapterPosition
+                if (index != NO_POSITION) {
+                    toggleHidden(index)
+                }
+            }
+            holder.title.alpha = if (item.isHidden) 0.5f else 1f
+            holder.homeButton.isEnabled = !item.isHidden
+            holder.homeButton.alpha = if (item.isHidden) 0.35f else 1f
             holder.homeButton.setOnClickListener {
                 val index = holder.bindingAdapterPosition
                 if (index != NO_POSITION) {
@@ -313,9 +350,11 @@ class EditModePageStrip @JvmOverloads constructor(
     private class PageStripViewHolder(itemView: View) : ViewHolder(itemView) {
         val title: TextView = itemView.findViewById(R.id.page_strip_title)
         val homeButton: ImageButton = itemView.findViewById(R.id.page_strip_home_button)
+        val visibleButton: ImageButton = itemView.findViewById(R.id.page_strip_visible_button)
     }
 
     private data class PageItem(
         val isDefault: Boolean,
+        val isHidden: Boolean = false,
     )
 }

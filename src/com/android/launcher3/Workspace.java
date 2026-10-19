@@ -206,6 +206,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     @Thunk
     final IntArray mScreenOrder = new IntArray();
 
+    // LiLaunch: in „Seiten bearbeiten“ ausgeblendete Seiten (screenIds). Sie bleiben Kinder des
+    // Workspace (Indizes = mScreenOrder), sind aber View.GONE – außer im Bearbeiten-Zustand.
+    private final IntSet mHiddenScreenIds = new IntSet();
+    private boolean mHiddenScreenIdsLoaded;
+    private boolean mShowHiddenScreens;
+
     @Thunk
     boolean mDeferRemoveExtraEmptyScreen = false;
 
@@ -757,6 +763,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         mWorkspaceScreens.put(screenId, newScreen);
         mScreenOrder.add(insertIndex, screenId);
+        if (!mShowHiddenScreens && isScreenHidden(screenId)) {
+            newScreen.setVisibility(GONE);
+        }
         addView(newScreen, insertIndex);
         mStateTransitionAnimation.applyChildState(
                 mLauncher.getStateManager().getState(), newScreen, insertIndex);
@@ -884,6 +893,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
             mWorkspaceScreens.remove(screenId);
             mScreenOrder.removeValue(screenId);
+            forgetHiddenScreen(screenId, screen);
 
             int newScreenId = mWorkspaceScreens.containsKey(EXTRA_EMPTY_SCREEN_ID)
                     ? EXTRA_EMPTY_SCREEN_SECOND_ID : EXTRA_EMPTY_SCREEN_ID;
@@ -1160,6 +1170,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             CellLayout cl = mWorkspaceScreens.get(id);
             mWorkspaceScreens.remove(id);
             mScreenOrder.removeValue(id);
+            forgetHiddenScreen(id, cl);
 
             if (getChildCount() > minScreens) {
                 // If this isn't the last page, just remove it
@@ -3487,12 +3498,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mScreenOrder.set(targetIndex, fromScreenId);
         }
         applyScreenOrderToChildViews();
-        if (screenSwapMap.size() > 0) {
-            mLauncher.getModelWriter().persistWorkspaceScreenOrderSync(getPersistableScreenOrder());
-            mDeferStripEmptyScreensForScreenRemap = true;
-            mLauncher.getModelWriter().moveWorkspaceScreensInDatabase(
-                    screenSwapMap, this::onWorkspaceScreenRemapFinished);
-        }
+        // LiLaunch: Nur die Reihenfolge speichern. Lawnchair tauschte zusätzlich die screenIds
+        // der Symbole in der Datenbank – danach hängte bindItemsUpdated sie zurück in die alte
+        // Seite, und nach dem Neustart war das Umordnen verloren (Michelle 0.2.43). Die Seiten
+        // behalten ihre screenIds; die gespeicherte Reihenfolge ordnet sie beim Laden.
+        mLauncher.getModelWriter().persistWorkspaceScreenOrderSync(getPersistableScreenOrder());
         int remappedDefaultPage = mScreenOrder.indexOf(defaultScreenId);
         if (remappedDefaultPage >= 0 && remappedDefaultPage != defaultPage) {
             setDefaultPage(remappedDefaultPage);
@@ -3551,7 +3561,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     public boolean setDefaultPageForReorderableGroup(int groupIndex) {
         IntArray starts = getReorderablePageGroupStarts();
-        if (groupIndex < 0 || groupIndex >= starts.size()) {
+        if (groupIndex < 0 || groupIndex >= starts.size()
+                || isReorderablePageGroupHidden(groupIndex)) {
             return false;
         }
         int pageIndex = starts.get(groupIndex);
@@ -3566,6 +3577,115 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         int defaultPage = getDefaultPage();
         int leftmostPage = getLeftmostVisiblePageForIndex(defaultPage);
         return starts.indexOf(leftmostPage);
+    }
+
+    /** LiLaunch: ausgeblendete Seiten aus den Einstellungen (auch für die Platzsuche neuer Apps) */
+    public static IntSet getHiddenScreenIds(Context context) {
+        return getPersistedWorkspaceScreenIds(
+                LauncherPrefs.get(context).get(LauncherPrefs.LILAUNCH_HIDDEN_SCREENS));
+    }
+
+    private IntSet hiddenScreenIds() {
+        if (!mHiddenScreenIdsLoaded) {
+            mHiddenScreenIds.addAll(getHiddenScreenIds(getContext()));
+            mHiddenScreenIdsLoaded = true;
+        }
+        return mHiddenScreenIds;
+    }
+
+    private void persistHiddenScreenIds() {
+        LauncherPrefs.get(getContext()).put(LauncherPrefs.LILAUNCH_HIDDEN_SCREENS
+                .to(hiddenScreenIds().getArray().toConcatString()));
+    }
+
+    @Override
+    protected boolean isPageHidden(int index) {
+        View page = getPageAt(index);
+        return page != null && page.getVisibility() == GONE;
+    }
+
+    public boolean isScreenHidden(int screenId) {
+        return hiddenScreenIds().contains(screenId);
+    }
+
+    /** LiLaunch: Eine entfernte Seite vergisst ihre Markierung, sonst erbte eine neue Seite sie. */
+    private void forgetHiddenScreen(int screenId, CellLayout layout) {
+        if (layout != null) {
+            layout.setVisibility(VISIBLE);
+        }
+        if (isScreenHidden(screenId)) {
+            mHiddenScreenIds.remove(screenId);
+            persistHiddenScreenIds();
+        }
+    }
+
+    /** LiLaunch: Im Bearbeiten-Zustand sind alle Seiten zu sehen, sonst nur die eingeblendeten. */
+    public void setShowHiddenScreens(boolean show) {
+        if (mShowHiddenScreens == show) return;
+        mShowHiddenScreens = show;
+        applyHiddenScreens();
+    }
+
+    private void applyHiddenScreens() {
+        boolean changed = false;
+        for (int i = 0; i < mScreenOrder.size(); i++) {
+            int screenId = mScreenOrder.get(i);
+            CellLayout layout = mWorkspaceScreens.get(screenId);
+            if (layout == null) continue;
+            int visibility = !mShowHiddenScreens && isScreenHidden(screenId) ? GONE : VISIBLE;
+            if (layout.getVisibility() != visibility) {
+                layout.setVisibility(visibility);
+                changed = true;
+            }
+        }
+        if (changed) {
+            // onLayout rechnet die Scrollweiten neu und setzt die aktuelle Seite auf eine sichtbare
+            dispatchPageCountChanged();
+            requestLayout();
+        }
+    }
+
+    public boolean isReorderablePageGroupHidden(int groupIndex) {
+        IntArray starts = getReorderablePageGroupStarts();
+        if (groupIndex < 0 || groupIndex >= starts.size()) {
+            return false;
+        }
+        return isScreenHidden(mScreenOrder.get(starts.get(groupIndex)));
+    }
+
+    /**
+     * LiLaunch: Seite ein- oder ausblenden wie in iOS 18. Die Standardseite und die letzte
+     * sichtbare Seite lassen sich nicht ausblenden. Symbole und Datenbank bleiben unverändert.
+     */
+    public boolean setReorderablePageGroupHidden(int groupIndex, boolean hidden) {
+        IntArray starts = getReorderablePageGroupStarts();
+        if (groupIndex < 0 || groupIndex >= starts.size()) {
+            return false;
+        }
+        if (hidden) {
+            if (groupIndex == getDefaultPageGroupIndex()) {
+                return false;
+            }
+            int shownGroups = 0;
+            for (int i = 0; i < starts.size(); i++) {
+                if (!isScreenHidden(mScreenOrder.get(starts.get(i)))) shownGroups++;
+            }
+            if (shownGroups <= 1) {
+                return false;
+            }
+        }
+        int start = starts.get(groupIndex);
+        for (int i = 0; i < getPanelCount(); i++) {
+            int screenId = mScreenOrder.get(start + i);
+            if (hidden) {
+                hiddenScreenIds().add(screenId);
+            } else {
+                hiddenScreenIds().remove(screenId);
+            }
+        }
+        persistHiddenScreenIds();
+        applyHiddenScreens();
+        return true;
     }
 
     private IntArray getPersistableScreenOrder() {
@@ -3632,6 +3752,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 addView(layout, i);
             }
         }
+        applyHiddenScreens();
         updatePageScrollValues();
     }
 

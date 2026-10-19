@@ -26,6 +26,7 @@ import com.android.launcher3.BuildConfigs;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.LauncherSettings;
+import com.android.launcher3.Workspace;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.util.GridOccupancy;
 import com.android.launcher3.util.IntArray;
@@ -103,6 +104,9 @@ public class WorkspaceItemSpaceFinder {
         if (smartspaceEnabled) {
             screensToExclude.add(FIRST_SCREEN_ID);
         }
+        // LiLaunch: Neue Apps landen nicht auf einer ausgeblendeten Seite
+        IntSet hiddenScreens = Workspace.getHiddenScreenIds(context);
+        screensToExclude.addAll(hiddenScreens);
 
         for (int screen = 0; screen < screenCount; screen++) {
             screenId = workspaceScreens.get(screen);
@@ -117,6 +121,10 @@ public class WorkspaceItemSpaceFinder {
         if (!found) {
             // Still no position found. Add a new screen to the end.
             screenId = mModel.getModelDbController().getNewScreenId();
+            // LiLaunch: Eine leere ausgeblendete Seite kann die nächste freie ID haben
+            while (hiddenScreens.contains(screenId)) {
+                screenId++;
+            }
 
             // Save the screen id for binding in the workspace
             workspaceScreens.add(screenId);

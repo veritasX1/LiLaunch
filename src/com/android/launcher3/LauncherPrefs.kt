@@ -283,6 +283,8 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val APP_WIDGET_IDS = backedUpItem(RestoreDbTask.APPWIDGET_IDS, "")
         @JvmField val OLD_APP_WIDGET_IDS = backedUpItem(RestoreDbTask.APPWIDGET_OLD_IDS, "")
         @JvmField val WORKSPACE_SCREEN_ORDER = backedUpItem("workspace_screen_order", "")
+        // LiLaunch: in „Seiten bearbeiten“ ausgeblendete Seiten (screenIds, kommagetrennt)
+        @JvmField val LILAUNCH_HIDDEN_SCREENS = backedUpItem("lilaunch_hidden_screens", "")
 
         @JvmField
         val GRID_NAME =
