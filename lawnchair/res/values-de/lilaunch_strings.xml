@@ -11,6 +11,15 @@
     <string name="lilaunch_jiggle_done">Fertig</string>
     <string name="lilaunch_jiggle_add_widget">Widget hinzufügen</string>
     <string name="lilaunch_jiggle_customize">Anpassen</string>
+    <string name="lilaunch_customize_small">Klein</string>
+    <string name="lilaunch_customize_large">Groß</string>
+    <string name="lilaunch_customize_auto">Automatisch</string>
+    <string name="lilaunch_customize_dark">Dunkel</string>
+    <string name="lilaunch_customize_light">Hell</string>
+    <string name="lilaunch_customize_tinted">Eingefärbt</string>
+    <string name="lilaunch_customize_color">Farbe</string>
+    <string name="lilaunch_customize_saturation">Sättigung</string>
+    <string name="lilaunch_customize_eyedropper">Pipette</string>
     <string name="lilaunch_jiggle_edit_pages">Seiten bearbeiten</string>
     <string name="lilaunch_remove_title">„%1$s“ entfernen?</string>
     <string name="lilaunch_remove_message">Beim Entfernen vom Home-Bildschirm bleibt die App in der App-Übersicht.</string>

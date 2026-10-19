@@ -18,7 +18,6 @@
 package app.lawnchair.jiggle
 
 import android.animation.ValueAnimator
-import android.content.Intent
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
@@ -476,12 +475,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                 launcher.openWidgetPicker()
             },
             OptionItem(launcher, R.string.lilaunch_jiggle_customize, R.drawable.ic_palette, LauncherEvent.IGNORE) {
-                // Bis eine eigene Anpassen-Ansicht (Hell/Dunkel/Getönt, Größe) da ist: Startbildschirm-Einstellungen
-                exit()
-                val intent = Intent(Intent.ACTION_APPLICATION_PREFERENCES)
-                    .setPackage(launcher.packageName)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                launcher.startActivitySafely(it, intent, null as ItemInfo?)
+                // Wie iOS 18: Blatt mit Größe und Erscheinungsbild, der Wackelmodus bleibt
+                CustomizeSheet(launcher).show()
                 true
             },
             // Nicht in iOS 18 (dort über den Sperrbildschirm); ohne das Lawnchair-Menü sonst nicht erreichbar

@@ -166,6 +166,12 @@ class PreferenceManager @Inject constructor(
     val searchResulRecentSuggestion = BoolPref("pref_searchResultRecentSuggestion", false, recreate)
 
     val themedIcons = BoolPref("themed_icons", false, reloadIcons)
+
+    // LiLaunch: Bearbeiten › Anpassen wie iOS 18 (Karte 85e17801): Stil der Symbole
+    // (light/dark/auto/tinted) und Farbe/Sättigung für „Eingefärbt“
+    val lilaunchIconStyle = StringPref("lilaunch_icon_style", "light", reloadIcons)
+    val lilaunchIconTintHue = FloatPref("lilaunch_icon_tint_hue", 210f, reloadIcons)
+    val lilaunchIconTintSaturation = FloatPref("lilaunch_icon_tint_saturation", 0.6f, reloadIcons)
     val drawerThemedIcons = BoolPref("drawer_themed_icons", false, reloadIcons)
     val tintIconPackBackgrounds = BoolPref("tint_icon_pack_backgrounds", false, reloadIcons)
 

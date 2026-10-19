@@ -49,6 +49,9 @@ constructor(
         prefs1.shadowBGIcons,
         prefs1.coloredBackgroundLightness,
         prefs1.forceIconMonochrome,
+        prefs1.lilaunchIconStyle,
+        prefs1.lilaunchIconTintHue,
+        prefs1.lilaunchIconTintSaturation,
     )
 
     private val prefListener = PreferenceChangeListener {
@@ -83,6 +86,9 @@ constructor(
         listeners.forEach { it.onThemeChanged() }
     }
 
+    /** LiLaunch: „Automatisch“ folgt Hell/Dunkel – nach einem Wechsel den Zustand neu prüfen. */
+    fun refreshIconStyle() = verifyIconState()
+
     private fun prefs1State(): String = statePrefs1.joinToString(",") { it.get().toString() }
 
     private fun parseIconStateV2(oldState: IconState?): IconState {
@@ -100,7 +106,8 @@ constructor(
             IconShape.Circle
         }
 
-        val currentPrefs1State = prefs1State()
+        // LiLaunch: „Automatisch“ hängt am Hell/Dunkel-Modus – gehört in den Schlüssel
+        val currentPrefs1State = prefs1State() + "," + LiIconStyle.effective(context)
         val appShapeKey = currentAppShape.getHashString() + currentPrefs1State
         val folderShapeKey = currentFolderShape.getHashString() + currentPrefs1State
         val combinedKey = "$appShapeKey:$folderShapeKey"
@@ -119,11 +126,17 @@ constructor(
                 PathShapeDelegate(currentFolderShape)
             }
 
-        val themeController = iconControllerFactory.createThemeController()?.let {
-            if (prefs1.forceIconMonochrome.get()) {
-                FORCED_MONO_THEME_CONTROLLER
-            } else {
-                MONO_THEME_CONTROLLER
+        // LiLaunch: Dunkel und Eingefärbt färben wie iOS alle Symbole ein, auch ohne eigene
+        // einfarbige Ebene (die wird dann aus dem Symbol erzeugt)
+        val themeController = if (LiIconStyle.effective(context) != LiIconStyle.LIGHT) {
+            FORCED_MONO_THEME_CONTROLLER
+        } else {
+            iconControllerFactory.createThemeController()?.let {
+                if (prefs1.forceIconMonochrome.get()) {
+                    FORCED_MONO_THEME_CONTROLLER
+                } else {
+                    MONO_THEME_CONTROLLER
+                }
             }
         }
 

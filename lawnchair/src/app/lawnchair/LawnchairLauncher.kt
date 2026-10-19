@@ -522,6 +522,9 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.onResume()
         restartIfPending()
         refreshWallpaperSurfaces()
+        // „Automatisch“ in Bearbeiten › Anpassen: Symbole nach Hell/Dunkel-Wechsel umfärben
+        (com.android.launcher3.graphics.ThemeManager.INSTANCE.get(this) as? app.lawnchair.icons.LawnchairThemeManager)
+            ?.refreshIconStyle()
         refreshPredictionContainersFromModel()
 
         dragLayer.viewTreeObserver.addOnDrawListener(
