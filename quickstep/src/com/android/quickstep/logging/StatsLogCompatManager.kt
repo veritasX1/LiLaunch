@@ -528,7 +528,8 @@ class StatsLogCompatManager private constructor(context: Context) : StatsLogMana
          * Weitergabe an [LOGS_CONSUMER] (lokale App-Vorschläge) bleibt.
          */
         private const val WRITE_TO_STATSD = false
-        private val DEBUG = !Utilities.isRunningInTestHarness()
+        // LiLaunch: Ereignisnamen nicht ins Gerätelog schreiben (Michelle 18.10., „D/StatsLog“)
+        private const val DEBUG = false
         private val DEFAULT_INSTANCE_ID: InstanceId = InstanceId.fakeInstanceId(0)
 
         // LauncherAtom.ItemInfo.getDefaultInstance() should be used but until launcher proto
