@@ -107,7 +107,8 @@ fun PreferencesDashboard(
     val aboutDescrption = if (prefs.hideVersionInfo.get()) {
         prefs.pseudonymVersion.get()
     } else {
-        "${context.getString(R.string.derived_app_name)} ${BuildConfig.MAJOR_VERSION}"
+        // LiLaunch: eigene Version statt Lawnchairs Hauptversion „16“ (Michelle 0.2.64)
+        "${context.getString(R.string.derived_app_name)} ${BuildConfig.VERSION_NAME}"
     }
 
     PreferenceLayout(
