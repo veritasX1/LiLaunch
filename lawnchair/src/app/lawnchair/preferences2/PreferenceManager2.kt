@@ -831,8 +831,9 @@ class PreferenceManager2 @Inject constructor(
 
     val swipeDownGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("swipe_down_gesture_handler"),
-        // LiLaunch: iOS 18 – in der Mitte keine Mitteilungen; später Suche (Phase 2, OpenAppSearch)
-        defaultValue = GestureHandlerConfig.NoOp,
+        // LiLaunch: iOS 18 – Streichen nach unten in der Mitte öffnet die Suche (Handbuch iph3c511548),
+        // lokal ohne Netz (OpenAppSearch, nicht OpenSearch); Mitteilungen nur vom oberen Rand
+        defaultValue = GestureHandlerConfig.OpenAppSearch,
     )
 
     val twoFingerSwipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(

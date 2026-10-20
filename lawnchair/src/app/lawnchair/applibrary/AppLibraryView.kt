@@ -83,6 +83,10 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
     private val unit: Float get() = resources.displayMetrics.density
     private var searchWidth = 0
     private var search: View? = null
+    private var searchInput: android.widget.EditText? = null
+    private var cancel: TextView? = null
+    private var list: AppLibraryList? = null
+    private var allApps: List<AppInfo> = emptyList()
 
     private val textColor = Themes.getAttrColor(launcher, android.R.attr.textColorPrimary)
     private val isDark = Themes.getAttrBoolean(launcher, R.attr.isMainColorDark)
@@ -120,7 +124,12 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
                 .getOrDefault(emptySet())
             val visible = apps.filter { it.toComponentKey().toString() !in hidden }
             val categories = AppLibraryCategories.categorize(context, visible)
-            Executors.MAIN_EXECUTOR.execute { if (isAttachedToWindow) build(categories) }
+            Executors.MAIN_EXECUTOR.execute {
+                if (isAttachedToWindow) {
+                    allApps = visible
+                    build(categories)
+                }
+            }
         }
     }
 
@@ -143,6 +152,13 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
                 topMargin = searchTop
             })
         }
+        list?.let { content.removeView(it) }
+        list = AppLibraryList(launcher, textColor, u).also {
+            it.setInsets(searchTop + ((SEARCH_H_PT + SEARCH_GAP_PT / 2) * u).toInt(), bars?.bottom ?: 0)
+            it.setApps(allApps)
+            it.visibility = GONE
+            content.addView(it, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         grid.setPadding(0, searchTop + ((SEARCH_H_PT + SEARCH_GAP_PT) * u).toInt(), 0, (bars?.bottom ?: 0) + margin.toInt())
         scroll.clipToPadding = false
         categories.chunked(2).forEach { pair ->
@@ -160,10 +176,16 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
     }
 
     private fun searchField(u: Float): View {
-        val field = TextView(launcher)
-        field.text = launcher.getString(R.string.lilaunch_library_search)
+        val row = LinearLayout(launcher)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        val field = android.widget.EditText(launcher)
+        field.hint = launcher.getString(R.string.lilaunch_library_search)
+        field.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(textColor, 0x99))
         field.setTextColor(textColor)
-        field.alpha = 0.6f
+        field.isSingleLine = true
+        field.imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+        field.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, SEARCH_TEXT_PT * u)
         field.gravity = Gravity.CENTER_VERTICAL
         field.compoundDrawablePadding = (6 * u).toInt()
@@ -175,8 +197,69 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             field.setCompoundDrawables(icon, null, null, null)
         }
         field.background = plate(SEARCH_RADIUS_PT * u)
-        field.setOnClickListener { openSearch() }
-        return field
+        field.setOnFocusChangeListener { _, focused -> if (focused) showList() }
+        field.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                list?.filter(s?.toString().orEmpty())
+            }
+        })
+        // Eingabetaste startet den ersten Treffer
+        field.setOnEditorActionListener { _, _, _ ->
+            allApps.firstOrNull { field.text.isNotBlank() && it.title.toString().startsWith(field.text.toString(), true) }
+                ?.let { launcher.startActivitySafely(field, it.intent, it) }
+            true
+        }
+        searchInput = field
+        row.addView(field, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        val cancelButton = TextView(launcher)
+        cancelButton.text = launcher.getString(R.string.lilaunch_library_cancel)
+        cancelButton.setTextColor(launcher.getColor(R.color.lilaunch_dialog_action))
+        cancelButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, SEARCH_TEXT_PT * u)
+        cancelButton.gravity = Gravity.CENTER_VERTICAL
+        cancelButton.setPadding((10 * u).toInt(), 0, 0, 0)
+        cancelButton.visibility = GONE
+        cancelButton.setOnClickListener { hideList() }
+        cancel = cancelButton
+        row.addView(cancelButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        return row
+    }
+
+    /** Liste statt Kacheln (Tipp ins Suchfeld oder Wischen nach unten). */
+    private fun showList() {
+        val list = list ?: return
+        if (list.visibility == VISIBLE) return
+        collapse()
+        list.setApps(allApps)
+        list.visibility = VISIBLE
+        list.alpha = 0f
+        list.animate().alpha(1f).setDuration(EXPAND_MS).start()
+        scroll.animate().alpha(0f).setDuration(EXPAND_MS).withEndAction { scroll.visibility = INVISIBLE }.start()
+        cancel?.visibility = VISIBLE
+        searchInput?.let { field ->
+            if (!field.hasFocus()) field.requestFocus()
+            field.post {
+                launcher.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.showSoftInput(field, 0)
+            }
+        }
+    }
+
+    private fun hideList(): Boolean {
+        val list = list ?: return false
+        if (list.visibility != VISIBLE) return false
+        searchInput?.let { field ->
+            field.text?.clear()
+            field.clearFocus()
+            launcher.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(field.windowToken, 0)
+        }
+        cancel?.visibility = GONE
+        scroll.visibility = VISIBLE
+        scroll.animate().alpha(1f).setDuration(EXPAND_MS).start()
+        list.animate().alpha(0f).setDuration(EXPAND_MS).withEndAction { list.visibility = GONE }.start()
+        return true
     }
 
     private fun plate(radius: Float) = GradientDrawable().apply {
@@ -311,15 +394,6 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         return true
     }
 
-    /** iOS: Tipp ins Suchfeld zeigt die alphabetische Liste – vorerst Lawnchairs App-Liste mit Suchfokus. */
-    private fun openSearch() {
-        close(false)
-        val searchUiManager = launcher.appsView.searchUiManager
-        searchUiManager.setDirectFocus(true)
-        searchUiManager.editText?.showKeyboard()
-        launcher.stateManager.goToState(LauncherState.ALL_APPS)
-    }
-
     /** 0 = Home-Bildschirm, 1 = Mediathek ganz da. Verschiebt die Startseite mit, Dock blendet aus. */
     fun setProgress(value: Float) {
         progress = value.coerceIn(0f, 1f)
@@ -364,7 +438,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
     }
 
     override fun onBackInvoked() {
-        if (!collapse()) super.onBackInvoked()
+        if (!collapse() && !hideList()) super.onBackInvoked()
     }
 
     override fun isOfType(type: Int) = type and TYPE_OPTIONS_POPUP_DIALOG != 0
@@ -391,6 +465,13 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             MotionEvent.ACTION_MOVE -> {
                 velocityTracker?.addMovement(ev)
                 val dx = ev.x - downX
+                val dy = ev.y - downY
+                if (list?.visibility != VISIBLE && dy > touchSlop * 2 && dy > abs(dx) * 1.5f &&
+                    !scroll.canScrollVertically(-1)
+                ) {
+                    showList()
+                    return false
+                }
                 if (dx > touchSlop && dx > abs(ev.y - downY) * 1.5f) {
                     dragging = true
                     downX = ev.x - (1f - progress) * width

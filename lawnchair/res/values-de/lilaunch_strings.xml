@@ -63,8 +63,8 @@
     <string name="lilaunch_pages_edit">Seiten bearbeiten</string>
     <string name="lilaunch_page_n">Seite %1$d</string>
     <string name="lilaunch_page_remove_n">Seite %1$d entfernen</string>
-    <string name="lilaunch_page_remove_title">Seite entfernen?</string>
-    <string name="lilaunch_page_remove_message">Die Apps auf dieser Seite bleiben installiert und sind weiter in der App-Mediathek. Widgets auf dieser Seite werden entfernt.</string>
+    <string name="lilaunch_page_remove_title">Diese Seite entfernen?</string>
+    <string name="lilaunch_page_remove_message">Apps auf dieser Seite sind weiterhin in deiner App-Mediathek verfügbar.</string>
     <string name="lilaunch_page_remove_action">Entfernen</string>
     <string name="lilaunch_library">App-Mediathek</string>
     <string name="lilaunch_library_search">App-Mediathek</string>
@@ -85,4 +85,7 @@
     <string name="lilaunch_library_games">Spiele</string>
     <!-- „Andere“: in Apples Texten nicht belegt (Richard 20.10.), eigener Sammelordner -->
     <string name="lilaunch_library_other">Andere</string>
+    <string name="lilaunch_library_cancel">Abbrechen</string>
+    <string name="lilaunch_widget_remove_title">Widget „%1$s“ entfernen?</string>
+    <string name="lilaunch_widget_remove_message">Durch Entfernen dieses Widgets werden keine Apps oder Daten gelöscht.</string>
 </resources>
