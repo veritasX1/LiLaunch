@@ -716,7 +716,7 @@
 
     -->
     <!-- Launcher strings used -->
-    <string name="all_apps_device_search_hint">Web und mehr durchsuchen</string>
+    <string name="all_apps_device_search_hint">Suchen</string>
     <string name="all_apps_search_bar_hint">Apps durchsuchen</string>
     <string name="all_apps_no_search_results">Keine App zu „%1$s“ gefunden</string>
     <string name="all_apps_search_result_suggestions">Aus dem Internet</string>

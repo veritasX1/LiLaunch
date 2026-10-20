@@ -108,6 +108,17 @@ class AppLibraryList(
                 }
             }.sortedBy { it.first }.map { it.second }
             ranked.forEach { rows.addView(row(it)) }
+            if (ranked.isEmpty()) {
+                // Wie iOS: leere Trefferliste sagt es (Michelle 0.2.81)
+                rows.addView(TextView(launcher).apply {
+                    text = launcher.getString(com.android.launcher3.R.string.lilaunch_library_no_results)
+                    setTextColor(textColor)
+                    alpha = 0.6f
+                    gravity = Gravity.CENTER
+                    setTextSize(TypedValue.COMPLEX_UNIT_PX, ROW_TEXT_PT * unit)
+                    setPadding(0, (ROW_H_PT * unit).toInt(), 0, 0)
+                })
+            }
             index.visibility = GONE
         }
         scroll.scrollTo(0, 0)
