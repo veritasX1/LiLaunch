@@ -213,6 +213,9 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         dialog.setCanceledOnTouchOutside(true)
         // Wie iOS: Solange das Blatt offen ist, stehen die Symbole still, ohne „–“ und Kapseln
         dialog.setOnDismissListener { launcher.jiggleMode.pauseForCustomize(false) }
+        // iOS 18 (MacRumors „customization panel“): Tipp daneben schließt das Feld und beendet auch
+        // den Bearbeitungsmodus
+        dialog.setOnCancelListener { launcher.jiggleMode.exit() }
         launcher.jiggleMode.pauseForCustomize(true)
         refresh()
         dialog.show()
