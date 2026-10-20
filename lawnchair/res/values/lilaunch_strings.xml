@@ -92,4 +92,7 @@
     <string name="lilaunch_library_cancel">Cancel</string>
     <string name="lilaunch_widget_remove_title">Remove “%1$s” Widget?</string>
     <string name="lilaunch_widget_remove_message">Removing this widget will not delete any apps or data.</string>
+    <string name="lilaunch_today">Today</string>
+    <string name="lilaunch_today_search">Search</string>
+    <string name="lilaunch_today_add_widget">Add Widget</string>
 </resources>

@@ -88,4 +88,7 @@
     <string name="lilaunch_library_cancel">Abbrechen</string>
     <string name="lilaunch_widget_remove_title">Widget „%1$s“ entfernen?</string>
     <string name="lilaunch_widget_remove_message">Durch Entfernen dieses Widgets werden keine Apps oder Daten gelöscht.</string>
+    <string name="lilaunch_today">Heute</string>
+    <string name="lilaunch_today_search">Suchen</string>
+    <string name="lilaunch_today_add_widget">Widget hinzufügen</string>
 </resources>

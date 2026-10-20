@@ -177,6 +177,8 @@ class PreferenceManager @Inject constructor(
     val lilaunchDimWallpaper = BoolPref("lilaunch_dim_wallpaper", true)
     // Darstellung je Hintergrundbild (8bfd5d7b), siehe LiTintMemory
     val lilaunchIconLooks = StringPref("lilaunch_icon_looks", "")
+    // LiLaunch (582a1950): Widgets der Ansicht „Heute“, „kennung:größe;…“
+    val lilaunchTodayWidgets = StringPref("lilaunch_today_widgets", "")
     // Einmal gewählt (oder vorgeschlagen): danach kein neuer Vorschlag aus dem Hintergrund
     val lilaunchIconTintChosen = BoolPref("lilaunch_icon_tint_chosen", false)
     val drawerThemedIcons = BoolPref("drawer_themed_icons", false, reloadIcons)

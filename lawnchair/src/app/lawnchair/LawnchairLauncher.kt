@@ -174,6 +174,8 @@ class LawnchairLauncher : QuickstepLauncher() {
         debugFolder.register()
         // LiLaunch (Karte 582a1950): App-Mediathek rechts der letzten Seite wie iOS 18
         workspace.setRightOverlay(app.lawnchair.applibrary.AppLibrary(this))
+        // Ansicht „Heute“ links der ersten Seite, solange kein Feed-Dienst angebunden ist
+        super.setLauncherOverlay(todayPage)
         // Unscharfe Fassung des in LiLaunch gewählten Hintergrundbilds für Ordner und Dock laden
         refreshWallpaperSurfaces()
         WallpaperManager.getInstance(this)
@@ -360,6 +362,19 @@ class LawnchairLauncher : QuickstepLauncher() {
         if (Utilities.ATLEAST_S) {
             super.onUiChangedWhileSleeping()
         }
+    }
+
+    /** LiLaunch (582a1950): Ansicht „Heute“ links der ersten Seite wie iOS 18. */
+    val todayPage by lazy { app.lawnchair.today.TodayPage(this) }
+
+    /** Ohne Feed-Dienst liegt links die Ansicht „Heute“ statt nichts. */
+    override fun setLauncherOverlay(overlay: com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayTouchProxy?) {
+        super.setLauncherOverlay(overlay ?: todayPage)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (todayPage.onActivityResult(requestCode, resultCode, data)) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 
     /** LiLaunch: Wackelmodus wie iOS 18 statt Menü beim langen Drücken auf den Hintergrund. */
