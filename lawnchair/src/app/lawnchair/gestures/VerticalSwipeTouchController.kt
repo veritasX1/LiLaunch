@@ -50,8 +50,14 @@ class VerticalSwipeTouchController(
             prefs.swipeUpGestureHandler.get()
                 .onEach { overrideSwipeUp = it != prefs.swipeUpGestureHandler.defaultValue }
                 .launchIn(this)
+            // LiLaunch: Wie iOS 18 öffnet ein Zug nach unten in der Mitte nie die Mitteilungen (die
+            // kommen vom oberen Rand, das macht das System). Gilt auch für gespeicherte Werte älterer
+            // Fassungen (Michelle cf3e8f23, 0.2.71: Zug in der Mitte öffnete weiter die Leiste).
             prefs.swipeDownGestureHandler.get()
-                .onEach { overrideSwipeDown = it != prefs.swipeDownGestureHandler.defaultValue }
+                .onEach {
+                    overrideSwipeDown = it != GestureHandlerConfig.NoOp &&
+                        it != GestureHandlerConfig.OpenNotifications
+                }
                 .launchIn(this)
             // Override when a custom gesture handler is configured, as launcher does not handle these by default
             prefs.twoFingerSwipeUpGestureHandler.get()
