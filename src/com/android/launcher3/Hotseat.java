@@ -35,6 +35,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -155,6 +156,7 @@ public class Hotseat extends FrameLayout implements Insettable {
     /** Energiesparen o. Ä. schaltet die Unschärfe ab bzw. wieder an: Dock neu zeichnen. */
     private kotlin.jvm.functions.Function0<kotlin.Unit> mStopBlurWatch = () -> kotlin.Unit.INSTANCE;
     private boolean mFloatingDockMaterial;
+    private boolean mDockDebugLogged;
 
     PreferenceManager2 preferenceManager2;
     PreferenceManager preferenceManager;
@@ -815,6 +817,9 @@ public class Hotseat extends FrameLayout implements Insettable {
             updateFloatingDockBounds();
             if (!mFloatingDockBounds.isEmpty()) {
                 drawFloatingDock(canvas);
+            } else if (!mDockDebugLogged) {
+                mDockDebugLogged = true;
+                Log.d("LiLaunchDock", "leer bounds=" + mFloatingDockBounds + " size=" + getWidth() + "x" + getHeight());
             }
             // Seitenpunkte stehen über der Dock-Fläche, nicht über dem Hotseat-Bereich (2c3d6a53)
             int fromBottom = mFloatingDockBounds.isEmpty() ? -1 : getHeight() - mFloatingDockBounds.top;
@@ -865,6 +870,12 @@ public class Hotseat extends FrameLayout implements Insettable {
         }
         int color = mFloatingDockBackground.getColor() != null
                 ? mFloatingDockBackground.getColor().getDefaultColor() : Color.TRANSPARENT;
+        // LiLaunch (9af8e6e9 c, Michelle 0.2.105): in der Einstellungsvorschau fehlt die Platte – einmal melden
+        if (!mDockDebugLogged) {
+            mDockDebugLogged = true;
+            Log.d("LiLaunchDock", "Rückfall bounds=" + b + " color=#" + Integer.toHexString(color)
+                    + " alpha=" + alpha + " material=" + mFloatingDockMaterial + " ctx=" + getContext().getClass().getSimpleName());
+        }
         mFloatingDockPaint.setColor(color);
         mFloatingDockPaint.setAlpha(Math.round(Color.alpha(color) * mIconsContainer.getAlpha()));
         canvas.drawPath(mFloatingDockPath, mFloatingDockPaint);

@@ -17,6 +17,18 @@
 
 package app.lawnchair.jiggle
 
+import app.lawnchair.wallpaper.LiWallpaper
+import android.graphics.Shader
+import android.graphics.RectF
+import android.graphics.Rect
+import android.graphics.PixelFormat
+import android.graphics.Paint
+import android.graphics.Outline
+import android.graphics.Matrix
+import android.graphics.ColorFilter
+import android.graphics.Canvas
+import android.graphics.BitmapShader
+import android.graphics.Bitmap
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.graphics.Typeface
@@ -262,10 +274,9 @@ class WidgetGallery(
             val w = dp(if (sx == 2) SMALL_DP else WIDE_DP).toInt()
             val h = dp(if (sy == 2) SMALL_DP else LARGE_H_DP).toInt()
             val preview = previewView(info)
-            preview.background = GradientDrawable().apply {
-                cornerRadius = dp(21f)
-                setColor(ColorUtils.setAlphaComponent(textColor, 0x14))
-            }
+            // iOS zeigt die Vorschau auf einer Fläche wie am Home-Bildschirm (Michelle 0.2.105: weiße
+            // Uhrzeit auf hellgrauer Kachel kaum lesbar) – Ausschnitt der unscharfen Fassung, sonst dunkel
+            preview.background = WallpaperTileDrawable(LiWallpaper.currentBlurred(), dp(21f))
             preview.clipToOutline = true
             preview.contentDescription = info.loadLabel(launcher.packageManager)
             preview.setOnClickListener { describe(info) }
@@ -394,4 +405,55 @@ class WidgetGallery(
         const val LARGE_H_DP = 354f
         const val ANIM_MS = 300L
     }
+}
+
+/**
+ * Kachel hinter einer Widget-Vorschau: Mitte der unscharfen Hintergrundfassung, randlos eingepasst,
+ * mit runden Ecken. Ohne Fassung (fremdes Bild) eine dunkle, durchscheinende Fläche (nicht belegt).
+ */
+private class WallpaperTileDrawable(private val bitmap: Bitmap?, private val radius: Float) : Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val rect = RectF()
+
+    init {
+        if (bitmap != null) {
+            paint.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        } else {
+            paint.color = 0x99000000.toInt()
+        }
+    }
+
+    override fun onBoundsChange(bounds: Rect) {
+        rect.set(bounds)
+        val b = bitmap ?: return
+        val scale = maxOf(bounds.width() / b.width.toFloat(), bounds.height() / b.height.toFloat())
+        paint.shader.setLocalMatrix(
+            Matrix().apply {
+                setScale(scale, scale)
+                postTranslate(
+                    bounds.left + (bounds.width() - b.width * scale) / 2f,
+                    bounds.top + (bounds.height() - b.height * scale) / 2f,
+                )
+            },
+        )
+    }
+
+    override fun draw(canvas: Canvas) {
+        canvas.drawRoundRect(rect, radius, radius, paint)
+    }
+
+    override fun getOutline(outline: Outline) {
+        outline.setRoundRect(bounds, radius)
+    }
+
+    override fun setAlpha(alpha: Int) {
+        paint.alpha = alpha
+    }
+
+    override fun setColorFilter(colorFilter: ColorFilter?) {
+        paint.colorFilter = colorFilter
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
