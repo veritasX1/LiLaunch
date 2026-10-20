@@ -825,4 +825,6 @@
     <string name="n_percent">%1$d %%</string>
     <string name="smartspace_long_press_popup_feedback">Rückmeldung</string>
     <string name="manage_windows_icon_text">Fenster %1$d öffnen</string>
+    <!-- LiLaunch (c9d8ee28 A5): Bibliothekstext übersetzte „sheet“ als „Tabelle“; iOS sagt „Blatt“ -->
+    <string name="close_sheet">Blatt schließen</string>
 </resources>
