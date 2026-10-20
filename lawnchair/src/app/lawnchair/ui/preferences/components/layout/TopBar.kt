@@ -33,6 +33,11 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +62,19 @@ fun TopBar(
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val buttonPadding = 4.dp
+    // iOS: Die Zurück-Taste trägt den Titel der vorigen Seite (9af8e6e9, Kopfzeile)
+    val entry = LocalLifecycleOwner.current as? NavBackStackEntry
+    DisposableEffect(entry, label) {
+        if (entry == null) return@DisposableEffect onDispose { }
+        PageTitles.titles[entry.id] = label
+        // Seite verlässt den Stapel → Titel weg; im Stapel liegende Seiten sind nur gestoppt
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_DESTROY) PageTitles.titles.remove(entry.id)
+        }
+        entry.lifecycle.addObserver(observer)
+        onDispose { entry.lifecycle.removeObserver(observer) }
+    }
+    val backLabel = entry?.let { PageTitles.previous(it.id) }
 
     if (isExpandedScreen) {
         TopAppBar(
@@ -117,7 +135,7 @@ fun TopBar(
             },
             navigationIcon = {
                 if (backArrowVisible) {
-                    CupertinoBack { backDispatcher?.onBackPressed() }
+                    CupertinoBack(backLabel) { backDispatcher?.onBackPressed() }
                 }
             },
             scrollBehavior = scrollBehavior,
@@ -132,9 +150,27 @@ fun TopBar(
     }
 }
 
-/** iOS-Zurück-Taste: ‹ und „Zurück“ in Systemblau (Richard: Chevron + Text #007AFF). */
+/** Titel der Seiten im Stapel (Eintrags-Id → Titel), damit die nächste Seite „‹ Titel“ zeigen kann. */
+private object PageTitles {
+    val titles = LinkedHashMap<String, String>()
+
+    /** Titel der Seite unter [id] im Stapel (Einfügereihenfolge = Stapelreihenfolge). */
+    fun previous(id: String): String? {
+        val keys = titles.keys.toList()
+        val i = keys.indexOf(id)
+        return if (i > 0) titles[keys[i - 1]] else null
+    }
+}
+
+// Längere Titel passen nicht neben den eingeklappten Titel; iOS zeigt dann „Zurück“ (Länge nicht belegt)
+private const val MAX_BACK_TITLE = 14
+
+/**
+ * iOS-Zurück-Taste: ‹ und der Titel der vorigen Seite in Systemblau (Richard: Chevron + Text
+ * #007AFF), ohne bekannten oder bei zu langem Titel „Zurück“.
+ */
 @Composable
-private fun CupertinoBack(onClick: () -> Unit) {
+private fun CupertinoBack(previousTitle: String?, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -143,6 +179,11 @@ private fun CupertinoBack(onClick: () -> Unit) {
             .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Text(text = "‹", fontSize = 28.sp, color = LiCupertino.tint(), modifier = Modifier.padding(end = 4.dp))
-        Text(text = stringResource(R.string.lilaunch_back), fontSize = 17.sp, color = LiCupertino.tint())
+        Text(
+            text = previousTitle?.takeIf { it.length <= MAX_BACK_TITLE } ?: stringResource(R.string.lilaunch_back),
+            fontSize = 17.sp,
+            color = LiCupertino.tint(),
+            maxLines = 1,
+        )
     }
 }

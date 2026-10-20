@@ -26,7 +26,9 @@ import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.ui.preferences.LocalNavController
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import li.ui.LiDetailWert
 import app.lawnchair.ui.preferences.navigation.ColorSelection as ColorSelectionRoute
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
@@ -65,14 +67,14 @@ fun ColorPreference(
     modifier: Modifier = Modifier,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    // LiLaunch (9af8e6e9): führt zur Farbauswahl – Wert grau mit „›“ wie iOS statt Farbkreis bzw.
+    // „A“-Knopf rechts und Wert als Untertitel (Michelle 0.2.96 ✘ 4)
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
-        description = {
-            Text(text = selectedColor.colorPreferenceEntry.label())
-        },
+        stackEndWidget = true,
         endWidget = {
-            ColorDot(selectedColor.colorPreferenceEntry)
+            LiDetailWert(text = selectedColor.colorPreferenceEntry.label(), dunkel = LiCupertino.isDark())
         },
         onClick = {
             mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
