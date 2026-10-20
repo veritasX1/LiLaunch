@@ -143,7 +143,7 @@
     <string name="notification_dots_desc_on" msgid="1679848116452218908">"An"</string>
     <string name="notification_dots_desc_off" msgid="1760796511504341095">"Aus"</string>
     <string name="title_missing_notification_access" msgid="7503287056163941064">"Zugriff auf Mitteilungen nötig"</string>
-    <string name="msg_missing_notification_access" msgid="281113995110910548">"Für Kennzeichen an App-Symbolen aktiviere die Benachrichtigungen für die App \"<xliff:g id="NAME">%1$s</xliff:g>\""</string>
+    <string name="msg_missing_notification_access" msgid="281113995110910548">"Für Kennzeichen an App-Symbolen erlaube Mitteilungen für „<xliff:g id="NAME">%1$s</xliff:g>“"</string>
     <string name="title_change_settings" msgid="1376365968844349552">"Einstellungen ändern"</string>
     <string name="notification_dots_service_title" msgid="4284221181793592871">"Kennzeichen an App-Symbolen anzeigen"</string>
     <string name="developer_options_title" msgid="700788437593726194">"Entwickleroptionen"</string>
@@ -167,7 +167,7 @@
     <string name="widgets_list_closed" msgid="6141506579418771922">"Widgetliste geschlossen"</string>
     <string name="action_add_to_workspace" msgid="215894119683164916">"Zum Home-Bildschirm hinzufügen"</string>
     <string name="action_move_here" msgid="2170188780612570250">"Element hierhin verschieben"</string>
-    <string name="item_removed" msgid="851119963877842327">"Element entfernt"</string>
+    <string name="item_removed" msgid="851119963877842327">"Entfernt"</string>
     <string name="undo" msgid="4151576204245173321">"Rückgängig"</string>
     <string name="action_move" msgid="4339390619886385032">"Element verschieben"</string>
     <string name="move_to_empty_cell_description" msgid="5254852678218206889">"In <xliff:g id="STRING">%3$s</xliff:g> zu Zeile <xliff:g id="NUMBER_0">%1$s</xliff:g> Spalte <xliff:g id="NUMBER_1">%2$s</xliff:g> bewegen"</string>

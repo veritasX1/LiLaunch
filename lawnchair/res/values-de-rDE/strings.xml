@@ -94,12 +94,12 @@
     <!-- Toast text and tips -->
     <string name="copied_toast">In Zwischenablage kopiert</string>
     <string name="calculator_search_result_copied_toast">Ergebnis in Zwischenablage kopiert</string>
-    <string name="item_removed">Element entfernt</string>
+    <string name="item_removed">Entfernt</string>
     <!-- Miscellaneous -->
     <string name="what_to_show">Was angezeigt werden soll</string>
     <string name="wallpapers">Hintergrundbilder</string>
-    <string name="caddy_beta">Ordner (Beta)</string>
-    <string name="caddy">Ordner</string>
+    <string name="caddy_beta">Nach Kategorien (Beta)</string>
+    <string name="caddy">Nach Kategorien</string>
     <string name="app_drawer_folder">Ordner in App-Übersicht</string>
     <string name="selected_apps">Ausgewählte Apps</string>
     <string name="add_apps">Apps hinzufügen</string>
@@ -138,7 +138,7 @@
     <string name="general_label">Allgemein</string>
     <string name="general_description">Farben, Symbolpakete, Kennzeichen</string>
     <string name="home_screen_label">Home-Bildschirm</string>
-    <string name="home_screen_description">Heute-Ansicht, Raster, Symbole</string>
+    <string name="home_screen_description">Heute, Raster, Symbole</string>
     <string name="home_screen_actions">Home-Bildschirm-Aktionen</string>
     <string name="dock_label">Dock</string>
     <string name="dock_description">Suchleiste, Symbolanzahl</string>
@@ -564,10 +564,10 @@
     <string name="home_lawn_deck_label_beta">Alle Apps auf dem Home-Bildschirm (Beta)</string>
     <string name="home_lawn_deck_description">Alle Apps direkt auf dem Home-Bildschirm, ohne App-Übersicht – einfach und übersichtlich</string>
     <string name="auto_add_shortcuts_label">Neue Apps zum Home-Bildschirm hinzufügen</string>
-    <string name="minus_one_enable">Heute-Ansicht anzeigen</string>
+    <string name="minus_one_enable">Ansicht „Heute“ anzeigen</string>
     <string name="minus_one_unavailable">Keine Feed-Apps installiert</string>
-    <string name="minus_one">Heute-Ansicht</string>
-    <string name="feed_provider">Anbieter der Heute-Ansicht</string>
+    <string name="minus_one">Ansicht „Heute“</string>
+    <string name="feed_provider">Anbieter für „Heute“</string>
     <string name="wallpaper_scrolling_label">Hintergrund scrollen</string>
     <string name="wallpaper_depth_effect_label">Hintergrundbild-Tiefeneffekt</string>
     <string name="wallpaper_depth_effect_description">Beim Wechsel der Launcher-Bereiche Bildschirmhintergrund rein- und rauszoomen</string>
