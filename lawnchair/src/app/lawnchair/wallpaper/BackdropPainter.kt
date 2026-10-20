@@ -60,6 +60,10 @@ class BackdropPainter {
     private var checkedHost: View? = null
     private var hostInLauncher = false
 
+    // Vorschau in den Einstellungen (9af8e6e9 c): Wurzel des Vorschau-Launchers in Bildschirmgröße,
+    // ihre Koordinaten gelten als Bildschirm (die Vorschau wird nur außen verkleinert)
+    private var previewRoot: View? = null
+
     // Farbfilter aus Sättigung (LiMaterial-Rezept) und Abdunklung, nur bei Änderung neu
     private var lastLog: String? = null
     private var filterSaturation = 1f
@@ -77,7 +81,7 @@ class BackdropPainter {
     fun paint(host: View, dx: Float, dy: Float, alpha: Float, saturation: Float = 1f, brightness: Float = 1f): Paint? {
         val bitmap = LiWallpaper.surfaceBitmap()
         val screen = LiWallpaper.screen
-        if (bitmap == null || screen.x == 0 || screen.y == 0 || !inLauncher(host)) {
+        if (bitmap == null || screen.x == 0 || screen.y == 0 || (!inLauncher(host) && previewRoot == null)) {
             drawnValid = false
             return null
         }
@@ -94,7 +98,7 @@ class BackdropPainter {
         drawnValid = true
         if (!drawn.invert(inverse)) return null
         // Fassung → Bildschirm (vom System um die Mitte vergrößert) → host → Leinwand
-        drawnScale = LiWallpaper.wallpaperScale()
+        drawnScale = if (previewRoot != null) 1f else LiWallpaper.wallpaperScale()
         local.setScale(screen.x / bitmap.width.toFloat(), screen.y / bitmap.height.toFloat())
         local.postScale(drawnScale, drawnScale, screen.x / 2f, screen.y / 2f)
         local.postConcat(inverse)
@@ -144,7 +148,7 @@ class BackdropPainter {
         val listener = ViewTreeObserver.OnPreDrawListener {
             if (drawnValid) {
                 toScreen(host, check)
-                val scale = LiWallpaper.wallpaperScale()
+                val scale = if (previewRoot != null) 1f else LiWallpaper.wallpaperScale()
                 if (check != drawn || scale != drawnScale) {
                     // Nur einmal je Änderung: Ist die Fläche ausgeblendet (z. B. Dock beim offenen
                     // Ordner), zeichnet sie nicht – sonst würde jedes Bild erneut invalidiert
@@ -175,15 +179,29 @@ class BackdropPainter {
             var context: Context? = host.context
             while (context is ContextWrapper && context !is Launcher) context = context.baseContext
             hostInLauncher = context is Launcher
+            previewRoot = if (hostInLauncher) null else findPreviewRoot(host)
         }
         return hostInLauncher
+    }
+
+    /** Vorfahr in Bildschirmgröße (Wurzel der Launcher-Vorschau) oder null. */
+    private fun findPreviewRoot(host: View): View? {
+        val screen = LiWallpaper.screen
+        var v: View? = host
+        while (v != null) {
+            if (v.width == screen.x && v.height == screen.y) return v
+            v = v.parent as? View
+        }
+        return null
     }
 
     /** View-Koordinaten → Bildschirm, mit Verschiebung, Drehung und Größe aller Eltern. */
     private fun toScreen(view: View, out: Matrix) {
         out.reset()
         var v = view
+        val stop = previewRoot
         while (true) {
+            if (v === stop) return
             val m = v.matrix
             if (!m.isIdentity) out.postConcat(m)
             out.postTranslate(v.left.toFloat(), v.top.toFloat())
