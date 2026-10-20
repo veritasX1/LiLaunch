@@ -100,4 +100,17 @@
     <string name="lilaunch_widget_small">Small</string>
     <string name="lilaunch_widget_medium">Medium</string>
     <string name="lilaunch_widget_large">Large</string>
+    <string name="lilaunch_lock_on">Require Passcode</string>
+    <string name="lilaunch_lock_off">Don’t Require Passcode</string>
+    <string name="lilaunch_lock_prompt_title">Passcode Required to Open %1$s</string>
+    <string name="lilaunch_lock_prompt_hint">Only protects opening from LiLaunch. Recent apps and notifications still open the app.</string>
+    <string name="lilaunch_lock_prompt_enable">Require Passcode for “%1$s”?</string>
+    <string name="lilaunch_library_hidden">Hidden</string>
+    <string name="lilaunch_hide_and_lock">Hide and Require Passcode</string>
+    <string name="lilaunch_hide_prompt_title">Hide and Require Passcode for “%1$s”?</string>
+    <string name="lilaunch_hide_prompt_detail">Your passcode will be required to open this app. The app may still appear in some parts of Settings.</string>
+    <string name="lilaunch_hide_app">Hide App</string>
+    <string name="lilaunch_unhide_title">Unhide %1$s?</string>
+    <string name="lilaunch_unhide_message">This app will be visible on your Home Screen again.</string>
+    <string name="lilaunch_unhide_app">Unhide App</string>
 </resources>

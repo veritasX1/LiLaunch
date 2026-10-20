@@ -96,4 +96,17 @@
     <string name="lilaunch_widget_small">Klein</string>
     <string name="lilaunch_widget_medium">Mittel</string>
     <string name="lilaunch_widget_large">Groß</string>
+    <string name="lilaunch_lock_on">Code anfordern</string>
+    <string name="lilaunch_lock_off">Code nicht anfordern</string>
+    <string name="lilaunch_lock_prompt_title">Code zum Öffnen von %1$s erforderlich</string>
+    <string name="lilaunch_lock_prompt_hint">Schützt nur das Öffnen über LiLaunch. Aus „Letzte Apps“ und Mitteilungen öffnet sich die App weiterhin.</string>
+    <string name="lilaunch_lock_prompt_enable">Code für „%1$s“ anfordern?</string>
+    <string name="lilaunch_library_hidden">Ausgeblendet</string>
+    <string name="lilaunch_hide_and_lock">Ausblenden und Code anfordern</string>
+    <string name="lilaunch_hide_prompt_title">Ausblenden und Code für „%1$s“ anfordern?</string>
+    <string name="lilaunch_hide_prompt_detail">Dein Code wird zum Öffnen der App angefordert. Möglicherweise wird die App dennoch in einigen Bereichen von „Einstellungen“ angezeigt.</string>
+    <string name="lilaunch_hide_app">App ausblenden</string>
+    <string name="lilaunch_unhide_title">%1$s einblenden?</string>
+    <string name="lilaunch_unhide_message">Diese App ist wieder auf deinem Home-Bildschirm sichtbar.</string>
+    <string name="lilaunch_unhide_app">App einblenden</string>
 </resources>

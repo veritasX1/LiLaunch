@@ -181,6 +181,10 @@ class PreferenceManager @Inject constructor(
     val lilaunchIconLooks = StringPref("lilaunch_icon_looks", "")
     // LiLaunch (582a1950): Widgets der Ansicht „Heute“, „kennung:größe;…“
     val lilaunchTodayWidgets = StringPref("lilaunch_today_widgets", "")
+    // LiLaunch (b4f918e3): gesperrte Apps (Paketnamen, „;“-getrennt)
+    val lilaunchLockedApps = StringPref("lilaunch_locked_apps", "")
+    // offenes „Widget hinzufügen“ für „Heute“ („kennung:größe“), übersteht das Beenden des Prozesses
+    val lilaunchTodayPending = StringPref("lilaunch_today_pending", "")
     // Einmal gewählt (oder vorgeschlagen): danach kein neuer Vorschlag aus dem Hintergrund
     val lilaunchIconTintChosen = BoolPref("lilaunch_icon_tint_chosen", false)
     val drawerThemedIcons = BoolPref("drawer_themed_icons", false, reloadIcons)

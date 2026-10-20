@@ -189,6 +189,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
         // Ansicht „Heute“ links der ersten Seite, solange kein Feed-Dienst angebunden ist
         super.setLauncherOverlay(todayPage)
+        todayPage.resumePending()
         // Unscharfe Fassung des in LiLaunch gewählten Hintergrundbilds für Ordner und Dock laden
         refreshWallpaperSurfaces()
         WallpaperManager.getInstance(this)
@@ -385,8 +386,23 @@ class LawnchairLauncher : QuickstepLauncher() {
         super.setLauncherOverlay(overlay ?: todayPage)
     }
 
+    /** LiLaunch (b4f918e3): gesperrte Apps erst nach Abfrage öffnen (nur Starts über LiLaunch). */
+    override fun startActivitySafely(v: View?, intent: Intent, item: ItemInfo?): RunnableList? {
+        val component = intent.component ?: item?.targetComponent
+        if (app.lawnchair.lock.AppLock.isLocked(this, component)) {
+            app.lawnchair.lock.AppLock.authenticateToOpen(this, item?.title ?: component?.packageName.orEmpty()) {
+                super.startActivitySafely(v, intent, item)
+            }
+            return null
+        }
+        return super.startActivitySafely(v, intent, item)
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (todayPage.onActivityResult(requestCode, resultCode, data)) return
+        todayPage.onActivityResult(requestCode, resultCode, data)
+        // Immer weiterreichen: Launcher setzt dort mPendingActivityRequestCode zurück. Fehlte das,
+        // schickte Quickstep bei jedem Fortsetzen erneut „abgebrochen“ über ProxyActivityStarter –
+        // 259 Starts in 4 min, rapidActivityLaunch (Michelle 0.2.82 D2)
         super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -546,6 +562,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         // LiLaunch: wie iOS endet der Wackelmodus, sobald man den Startbildschirm verlässt
         jiggleMode.exit()
         super.onPause()
+        app.lawnchair.lock.AppLock.endSession()
     }
 
     override fun onResume() {
