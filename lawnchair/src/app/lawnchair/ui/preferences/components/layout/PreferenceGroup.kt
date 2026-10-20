@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.material3.ListItemDefaults
@@ -76,14 +77,16 @@ fun PreferenceGroupHeading(
         Column(
             verticalArrangement = Arrangement.Bottom,
             modifier = modifier
-                .height(44.dp)
-                .padding(start = 32.dp, end = 32.dp, bottom = 7.dp)
+                .heightIn(min = 44.dp)
+                .padding(start = 32.dp, end = 32.dp, top = 7.dp, bottom = 7.dp)
                 .fillMaxWidth(),
         ) {
             Text(
                 // Richard: Kopf und Fuß 13 pt, gemischte Schreibung, #3C3C43 60 %
                 text = heading,
                 fontSize = LiCupertino.FootnoteSize,
+                // Materials Zeilenhöhe 24 sp wuchs bei 200 % mit (Michelle 0.2.109: ≈ 46 dp Abstand)
+                lineHeight = LiCupertino.FootnoteLineHeight,
                 fontWeight = FontWeight.Normal,
                 color = LiCupertino.secondaryLabel(),
                 modifier = Modifier.semantics { this.heading() },
@@ -109,6 +112,7 @@ fun PreferenceGroupDescription(
                 Text(
                     text = it,
                     fontSize = LiCupertino.FootnoteSize,
+                    lineHeight = LiCupertino.FootnoteLineHeight,
                     color = LiCupertino.secondaryLabel(),
                 )
             }

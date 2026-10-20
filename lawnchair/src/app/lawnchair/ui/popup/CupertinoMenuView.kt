@@ -143,7 +143,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         val minTop = (bars?.top ?: 0) + margin
         val maxBottom = dragLayer.height - (bars?.bottom ?: 0) - margin
         val groupGaps = items.zipWithNext().count { (a, b) -> a.group != b.group }
-        val cardHeight = items.size * dp(ROW_HEIGHT_DP) + (items.size - 1 - groupGaps) +
+        val cardHeight = items.size * dp(ROW_HEIGHT_DP) * maxOf(1f, resources.configuration.fontScale) +
+            (items.size - 1 - groupGaps) +
             groupGaps * dp(GROUP_GAP_DP)
         val roomBelow = maxBottom - anchor.bottom - gap
         val roomAbove = anchor.top - gap - minTop
@@ -228,7 +229,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(ROW_HEIGHT_DP).toInt()
-            setPadding(side, 0, side, 0)
+            // Rand 11 + Zeile 22 = 44; bei großer Schrift wächst die Zeile mit (Michelle 0.2.109)
+            setPadding(side, dp(ROW_PADDING_V_DP).toInt(), side, dp(ROW_PADDING_V_DP).toInt())
             val ripple = TypedValue()
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
             setBackgroundResource(ripple.resourceId)
@@ -239,6 +241,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP)
                     setTextColor(color)
                     typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+                    includeFontPadding = false
+                    lineHeight = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, LINE_SP, resources.displayMetrics).toInt()
                     // Wie iOS umbrechen statt abschneiden (Michelle 0.2.57, Schrift 200 %)
                     isSingleLine = false
                     importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -362,6 +366,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private companion object {
         const val WIDTH_DP = 250f
         const val ROW_HEIGHT_DP = 44f
+        const val ROW_PADDING_V_DP = 11f
+        const val LINE_SP = 22f
         const val GROUP_GAP_DP = 8f
 
         // Kern eines adaptiven Symbols ≈ 48 von 108 Einheiten → ≈ 2,25 auf die volle Fläche
