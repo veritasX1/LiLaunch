@@ -43,7 +43,9 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.drawToBitmap
 import com.android.launcher3.AbstractFloatingView
+import com.android.launcher3.Launcher
 import com.android.launcher3.R
+import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.util.Executors
 import com.android.launcher3.views.BaseDragLayer
 
@@ -101,6 +103,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private var backdropProgress = 0f
     private var keepBackdrop = false
     private var lifted: Bitmap? = null
+    private var liftedView: View? = null
     private val liftedRect = RectF()
     private val liftedClip = RectF()
 
@@ -115,6 +118,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         lifted: View? = null,
         backdrop: Backdrop? = null,
     ) {
+        liftedView = lifted
         if (lifted != null && lifted.width > 0 && lifted.height > 0) {
             this.lifted = lifted.drawToBitmap()
             val onScreen = Rect()
@@ -321,6 +325,21 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
 
     private fun removeFromParent() {
         (parent as? ViewGroup)?.removeView(this)
+        restoreLiftedView()
+    }
+
+    /**
+     * Das Symbol unter dem Menü ist während des Vor-Ziehens ausgeblendet. Endet das Ziehen nicht
+     * regulär (z. B. Zurück bei offenem Menü), blieb ein Ordner unsichtbar, bis LiLaunch neu
+     * startete (Michelle 0.2.61). Ohne laufendes Ziehen also wieder zeigen.
+     */
+    private fun restoreLiftedView() {
+        val view = liftedView ?: return
+        liftedView = null
+        if (view.visibility == View.VISIBLE || !view.isAttachedToWindow) return
+        if (view is FolderIcon && view.folder?.isOpen == true) return
+        if (Launcher.getLauncher(context).dragController.isDragging) return
+        view.visibility = View.VISIBLE
     }
 
     override fun isOfType(type: Int) = type and TYPE_ACTION_POPUP != 0
