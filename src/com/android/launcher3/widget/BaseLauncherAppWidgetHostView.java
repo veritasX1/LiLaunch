@@ -120,11 +120,19 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
 
     @UiThread
     private void enforceRoundedCorners() {
+        View background = RoundedCornerEnforcement.findBackground(this);
+        // LiLaunch (c9d8ee28 Punkt 9): iOS kennt keine durchsichtigen Widgets – ohne eigenen
+        // Hintergrund (z. B. Digitaluhr „Transparent“, weiße Schrift auf hellem Bild unlesbar)
+        // liegt das Widget auf einer Platte (LiMaterial THIN wie die „Heute“-Kacheln)
+        if (background == null) {
+            showLiLaunchPlate(true);
+            return;
+        }
+        showLiLaunchPlate(false);
         if (mEnforcedCornerRadius <= 0) {
             resetRoundedCorners();
             return;
         }
-        View background = RoundedCornerEnforcement.findBackground(this);
         if (background == null
                 || RoundedCornerEnforcement.hasAppWidgetOptedOut(background)) {
             resetRoundedCorners();
@@ -137,6 +145,34 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         mIsCornerRadiusEnforced = true;
         invalidateOutline();
     }
+
+    @androidx.annotation.Nullable private app.lawnchair.wallpaper.MaterialPlateDrawable mLiLaunchPlate;
+
+    @UiThread
+    private void showLiLaunchPlate(boolean show) {
+        if (show == (mLiLaunchPlate != null)) return;
+        if (show) {
+            float radius = LILAUNCH_PLATE_RADIUS_DP * getResources().getDisplayMetrics().density;
+            mLiLaunchPlate = new app.lawnchair.wallpaper.MaterialPlateDrawable(
+                    this, li.material.LiMaterial.THIN, radius);
+            setBackground(mLiLaunchPlate);
+            setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View view, Outline outline) {
+                    outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radius);
+                }
+            });
+            mIsCornerRadiusEnforced = true;
+        } else {
+            setBackground(null);
+            mLiLaunchPlate = null;
+            resetRoundedCorners();
+        }
+        invalidateOutline();
+    }
+
+    // Wie die Widget-Vorschau in der Galerie (968d1f55), Apples Wert nicht belegt
+    private static final float LILAUNCH_PLATE_RADIUS_DP = 21f;
 
     /** Returns the corner radius currently enforced, in pixels. */
     public float getEnforcedCornerRadius() {
