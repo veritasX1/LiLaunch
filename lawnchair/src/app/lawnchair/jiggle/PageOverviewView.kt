@@ -361,7 +361,11 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
                     super.onInitializeAccessibilityNodeInfo(host, info)
                     info.className = CheckBox::class.java.name
                     info.isCheckable = true
-                    info.isChecked = !hidden
+                    // Zustand beim Abfragen lesen, nicht beim Binden (Michelle 0.2.84: checked=true
+                    // trotz abgewählter Seite)
+                    val index = holder.bindingAdapterPosition
+                    info.isChecked = index == RecyclerView.NO_POSITION ||
+                        !workspace.isReorderablePageGroupHidden(index)
                 }
             }
             holder.check.setOnClickListener {
