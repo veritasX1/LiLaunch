@@ -70,6 +70,11 @@ object LiCupertino {
     @ReadOnlyComposable
     fun tertiaryLabel() = if (isDark()) Color(0x4DEBEBF5) else Color(0x4D3C3C43)
 
+    /** Gedrückte Zelle (systemGray4 wie UITableViewCell-Hervorhebung; nicht aus der Vorlage). */
+    @Composable
+    @ReadOnlyComposable
+    fun cellPressed() = if (isDark()) Color(0xFF3A3A3C) else Color(0xFFD1D1D6)
+
     @Composable
     @ReadOnlyComposable
     fun header() = if (isDark()) Color(0xFF8D8D93) else Color(0xFF6D6D72)
