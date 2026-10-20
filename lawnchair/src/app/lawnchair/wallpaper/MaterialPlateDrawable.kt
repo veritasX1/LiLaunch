@@ -61,7 +61,9 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         val context = host.context
         val rezept = stufe.rezept(context)
         val paint = if (LiMaterialRegel.unschaerfeMoeglich(context)) {
-            backdrop.paint(host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung)
+            backdrop.paint(
+                host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung, rezept.helligkeit,
+            )
         } else {
             null
         }

@@ -221,7 +221,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     }
 
     private fun row(item: Item): View {
-        val color = context.getColor(if (item.destructive) R.color.lilaunch_dialog_destructive else R.color.lilaunch_jiggle_text)
+        // Rot auf der durchscheinenden Platte im Dunkeln als „accessible“ systemRed (Michelle 0.2.98: 1,17:1)
+        val color = context.getColor(if (item.destructive) R.color.lilaunch_menu_destructive else R.color.lilaunch_jiggle_text)
         val side = dp(ROW_SIDE_DP).toInt()
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL

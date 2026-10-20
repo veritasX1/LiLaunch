@@ -61,15 +61,17 @@ class BackdropPainter {
 
     // Farbfilter aus Sättigung (LiMaterial-Rezept) und Abdunklung, nur bei Änderung neu
     private var filterSaturation = 1f
+    private var filterBrightness = 1f
     private var filterDimmed = false
     private var filter: ColorFilter? = null
 
     /**
      * Pinsel mit dem Ausschnitt oder null (Rückfall auf die bisherige Farbe). Die Leinwand steht in
-     * den Koordinaten von [host], um ([dx], [dy]) verschoben. [saturation] wie im LiMaterial-Rezept.
+     * den Koordinaten von [host], um ([dx], [dy]) verschoben. [saturation] und [brightness] wie im
+     * LiMaterial-Rezept.
      */
     @JvmOverloads
-    fun paint(host: View, dx: Float, dy: Float, alpha: Float, saturation: Float = 1f): Paint? {
+    fun paint(host: View, dx: Float, dy: Float, alpha: Float, saturation: Float = 1f, brightness: Float = 1f): Paint? {
         val bitmap = LiWallpaper.surfaceBitmap()
         val screen = LiWallpaper.screen
         if (bitmap == null || screen.x == 0 || screen.y == 0 || !inLauncher(host)) {
@@ -96,24 +98,25 @@ class BackdropPainter {
         local.postTranslate(-dx, -dy)
         shader.setLocalMatrix(local)
         paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
-        paint.colorFilter = filter(saturation, WallpaperDimView.isDimmed(host.context))
+        paint.colorFilter = filter(saturation, brightness, WallpaperDimView.isDimmed(host.context))
         return paint
     }
 
     /**
-     * Sättigung der Vorlage (hell bis 1,455) und abgedunkelter Hintergrund (Sonnen-Knopf: Ausschnitt
-     * genauso dunkel wie die Ebene darunter) als ein Filter.
+     * Sättigung der Vorlage (hell bis 1,455), Helligkeit dunkler Stufen und abgedunkelter
+     * Hintergrund (Sonnen-Knopf: Ausschnitt genauso dunkel wie die Ebene darunter) als ein Filter.
      */
-    private fun filter(saturation: Float, dimmed: Boolean): ColorFilter? {
-        if (saturation == 1f) return if (dimmed) WallpaperDimView.DIM_FILTER else null
-        if (filter == null || saturation != filterSaturation || dimmed != filterDimmed) {
+    private fun filter(saturation: Float, brightness: Float, dimmed: Boolean): ColorFilter? {
+        if (saturation == 1f && brightness == 1f) return if (dimmed) WallpaperDimView.DIM_FILTER else null
+        if (filter == null || saturation != filterSaturation || brightness != filterBrightness ||
+            dimmed != filterDimmed
+        ) {
             val matrix = ColorMatrix().apply { setSaturation(saturation) }
-            if (dimmed) {
-                val f = WallpaperDimView.DIM_FACTOR
-                matrix.postConcat(ColorMatrix().apply { setScale(f, f, f, 1f) })
-            }
+            val f = brightness * if (dimmed) WallpaperDimView.DIM_FACTOR else 1f
+            if (f != 1f) matrix.postConcat(ColorMatrix().apply { setScale(f, f, f, 1f) })
             filter = ColorMatrixColorFilter(matrix)
             filterSaturation = saturation
+            filterBrightness = brightness
             filterDimmed = dimmed
         }
         return filter
