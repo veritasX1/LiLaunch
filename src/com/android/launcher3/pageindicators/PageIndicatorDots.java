@@ -116,6 +116,8 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
     @Nullable private android.graphics.drawable.Drawable mSearchPillIcon;
     private final Runnable mShowSearchPill = () -> animateSearchPill(1f);
+    // Lage beim Blättern in Seiten (0 = erste), für die runden Punkte in der Kapsel
+    private float mSearchPillScrollPos;
     private static final long SEARCH_PILL_RETURN_MS = 900;
     private static final long SEARCH_PILL_ANIM_MS = 220;
     private static final float SEARCH_PILL_TEXT_SP = 13f;
@@ -256,6 +258,12 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
 
     @Override
     public void setScroll(int currentScroll, int totalScroll) {
+        if (mSearchPill && totalScroll > 0 && mNumPages > 1) {
+            float pos = (mIsRtl ? totalScroll - currentScroll : currentScroll)
+                    / ((float) totalScroll / (mNumPages - 1));
+            mSearchPillScrollPos = Math.max(0, Math.min(mNumPages - 1, pos));
+            invalidate();
+        }
         if (mSearchPill && totalScroll > 0 && currentScroll % Math.max(1,
                 totalScroll / Math.max(1, mNumPages - 1)) != 0) {
             // Blättern: Punkte zeigen, nach dem Stillstand wieder „Suchen“
@@ -578,11 +586,11 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (mSearchPill && !mEditCapsule && mSearchPillProgress > 0f) {
+        if (mSearchPill && !mEditCapsule) {
+            // Die Kapsel bleibt stehen, darin wechseln „Suchen“ und runde Punkte ohne Lücke
+            // (Michelle 0.2.84: Strich-Punkt, freie Punkte und 0,8 s leer waren Material-Verhalten)
             drawSearchPill(canvas, mSearchPillProgress);
-            if (mSearchPillProgress >= 1f) return;
-            // Übergang: Punkte blenden gegenläufig ein
-            mPaginationPaint.setAlpha((int) (VISIBLE_ALPHA * (1f - mSearchPillProgress)));
+            return;
         }
         if (mEditCapsule) {
             int dots = Math.max(mNumPages, 1);
@@ -880,16 +888,31 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         float gap = 4 * density;
         float textW = mSearchPillText.measureText(mSearchPillLabel, 0, mSearchPillLabel.length());
         float contentW = (mSearchPillIcon != null ? iconSize + gap : 0) + textW;
-        float halfW = contentW / 2 + pad;
+        int dots = Math.max(mNumPages, 1);
+        float dotsHalfW = (mCircleGap * (dots - 1)) / 2 + mDotRadius + mDotRadius * 3.5f;
+        // Breite gleitet zwischen „Suchen“ und Punkten, die Fläche bleibt immer ganz sichtbar
+        float halfW = dotsHalfW + (contentW / 2 + pad - dotsHalfW) * progress;
         float halfH = LILAUNCH_CAPSULE_HEIGHT_DP * density / 2;
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
         int alpha = (int) (255 * progress);
-        int capsuleAlpha = mSearchPillPaint.getAlpha();
-        mSearchPillPaint.setAlpha((int) (capsuleAlpha * progress));
         sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
         canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mSearchPillPaint);
-        mSearchPillPaint.setAlpha(capsuleAlpha);
+        if (progress < 1f) {
+            // Runde Punkte wie iOS: aktiver Punkt heller, nicht gedehnt
+            int color = mSearchPillText.getColor();
+            int oldColor = mPaginationPaint.getColor();
+            float x0 = cx - mCircleGap * (dots - 1) / 2f;
+            for (int i = 0; i < dots; i++) {
+                float active = Math.max(0f, 1f - Math.abs(i - mSearchPillScrollPos));
+                float a = (0.4f + 0.6f * active) * (1f - progress);
+                mPaginationPaint.setColor(color);
+                mPaginationPaint.setAlpha((int) (255 * a));
+                canvas.drawCircle(x0 + i * mCircleGap, cy, mDotRadius, mPaginationPaint);
+            }
+            mPaginationPaint.setColor(oldColor);
+        }
+        if (progress <= 0f) return;
         float x = cx - contentW / 2;
         if (mSearchPillIcon != null) {
             mSearchPillIcon.setBounds((int) x, (int) (cy - iconSize / 2), (int) (x + iconSize),
