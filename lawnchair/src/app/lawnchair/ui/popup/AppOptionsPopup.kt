@@ -104,7 +104,7 @@ object AppOptionsPopup {
 
         val menu = CupertinoMenuView(launcher)
         val backdrop = object : CupertinoMenuView.Backdrop {
-            override fun prepare() = launcher.prepareFolderBackdrop()
+            override fun prepare() = launcher.prepareMenuBackdrop()
             override fun setProgress(progress: Float) = launcher.setFolderBlurProgress(progress)
         }
         menu.show(launcher.dragLayer, iconRect(launcher, icon), items, lifted = icon, backdrop = backdrop)

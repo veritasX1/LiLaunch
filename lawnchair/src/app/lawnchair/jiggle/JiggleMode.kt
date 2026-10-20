@@ -625,7 +625,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                 OptionsPopupView.startWallpaperPicker(anchor)
             },
         )
-        CupertinoMenuView(launcher).show(launcher.dragLayer, RectF(onScreen), items)
+        CupertinoMenuView(launcher).show(launcher.dragLayer, RectF(onScreen), items, dim = false)
     }
 
     companion object {

@@ -36,6 +36,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import li.material.LiMaterial
 
 /**
  * LiLaunch: Hintergrundbild, das LiLaunch selbst setzt, mit einer einmal vorab gerechneten
@@ -71,6 +72,14 @@ object LiWallpaper {
 
     @Volatile
     private var surfaceSigmaDp = SURFACE_SIGMA_DP
+
+    // Zweite Fassung für die Schnellaktionen (LiMaterial.Hintergrund, Vorlage Radius 15), aus
+    // derselben Quelle, ≈ 160 KB; gehört immer zu [cached]
+    @Volatile
+    private var cachedMenu: Bitmap? = null
+
+    @Volatile
+    private var menuSurface: Bitmap? = null
 
     @Volatile
     private var cached: Pair<Int, Bitmap>? = null
@@ -120,6 +129,9 @@ object LiWallpaper {
      * System, Stand des letzten [refresh]. null = Rückfall auf die abgedunkelte Fläche.
      */
     fun currentBlurred(): Bitmap? = surface
+
+    /** Fassung für die Schnellaktionen, null = keine Quelle (Bild vor 0.2.96 gesetzt) oder Rückfall. */
+    fun menuBlurred(): Bitmap? = menuSurface
 
     /**
      * Karte bb4768b7: Wie iOS richtet sich die Farbe der Leisten nach dem Bild dahinter, nicht nach
@@ -175,6 +187,7 @@ object LiWallpaper {
         // Bewegt sich das Bild beim Blättern, läge der Ausschnitt nicht mehr deckungsgleich
         val still = !PreferenceManager.getInstance(context).wallpaperScrolling.get()
         surface = if (still) blurred else null
+        menuSurface = if (surface != null) cachedMenu else null
         return surface !== before || screen != oldScreen
     }
 
@@ -227,6 +240,7 @@ object LiWallpaper {
         val source = downscale(bitmap)
         bitmap.recycle()
         val blurred = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, surfaceSigmaDp)
+        val menu = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, LiMaterial.Hintergrund.SCHNELLAKTIONEN_RADIUS_DP)
         deleteFiles(context)
         File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX").outputStream().use {
             source.compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -236,7 +250,9 @@ object LiWallpaper {
             blurred.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         cached = id to blurred
+        cachedMenu = menu
         surface = if (PreferenceManager.getInstance(context).wallpaperScrolling.get()) null else blurred
+        menuSurface = if (surface != null) menu else null
         screen = size
         true
     } catch (e: Exception) {
@@ -255,6 +271,7 @@ object LiWallpaper {
         cached?.let { (cachedId, bitmap) ->
             if (cachedId == id) return bitmap
             cached = null
+            cachedMenu = null
         }
         val file = storedFile(context) ?: return null
         if (file.name != "$PREFIX$id$SUFFIX") {
@@ -274,12 +291,12 @@ object LiWallpaper {
         val file = storedFile(context) ?: return
         val id = file.name.removePrefix(PREFIX).removeSuffix(SUFFIX).toIntOrNull() ?: return
         val source = File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX")
-        val fromSource = if (source.exists()) {
-            BitmapFactory.decodeFile(source.path)?.copy(Bitmap.Config.ARGB_8888, true)
-                ?.let { blur(it, context.resources.displayMetrics.density, surfaceSigmaDp) }
-        } else {
-            null
-        }
+        val small = if (source.exists()) BitmapFactory.decodeFile(source.path) else null
+        val density = context.resources.displayMetrics.density
+        val fromSource = small?.copy(Bitmap.Config.ARGB_8888, true)?.let { blur(it, density, surfaceSigmaDp) }
+        cachedMenu = small?.copy(Bitmap.Config.ARGB_8888, true)
+            ?.let { blur(it, density, LiMaterial.Hintergrund.SCHNELLAKTIONEN_RADIUS_DP) }
+        small?.recycle()
         (fromSource ?: BitmapFactory.decodeFile(file.path))?.let { cached = id to it }
     }
 
@@ -294,7 +311,9 @@ object LiWallpaper {
         val id = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
         if (!File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX").exists()) return false
         cached = null
+        cachedMenu = null
         surface = null
+        menuSurface = null
         refresh(context)
         return surface != null
     }

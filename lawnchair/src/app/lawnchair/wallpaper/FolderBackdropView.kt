@@ -21,10 +21,12 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import li.material.LiMaterial
 
 /**
  * LiLaunch: Ebene unter Startseite und Dock mit der unscharfen Fassung des Hintergrundbilds
@@ -38,6 +40,14 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
     private val src = Rect()
     private val dst = RectF()
     private val location = IntArray(2)
+    private var rezept: LiMaterial.Rezept? = null
+    private val layers = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val full = Path()
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        full.reset()
+        full.addRect(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW)
+    }
 
     init {
         visibility = GONE
@@ -50,8 +60,15 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
      * Mit [enabled] false (Messmodi) bleibt die Ebene leer, ebenso wenn sich der Hintergrund beim
      * Blättern bewegt (dann läge sie nicht mehr deckungsgleich, siehe [LiWallpaper.refresh]).
      */
-    fun prepare(enabled: Boolean): Boolean {
-        val next = if (enabled) LiWallpaper.currentBlurred() else null
+    @JvmOverloads
+    fun prepare(enabled: Boolean, menu: Boolean = false): Boolean {
+        // Schnellaktionen: eigene, schwächere Fassung plus Schichten (Apples Vorlage, 54abdfce ③)
+        val next = when {
+            !enabled -> null
+            menu -> LiWallpaper.menuBlurred() ?: LiWallpaper.currentBlurred()
+            else -> LiWallpaper.currentBlurred()
+        }
+        rezept = if (menu && next != null) LiMaterial.Hintergrund.schnellaktionen(context) else null
         bitmap = next
         // Auch bei gleichem Bild: der Zoom des Systems kann sich seit dem letzten Ordner geändert haben
         invalidate()
@@ -82,5 +99,6 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
         val top = (screenH - screenH * scale) / 2f - location[1]
         dst.set(left, top, left + screenW * scale, top + screenH * scale)
         canvas.drawBitmap(bitmap, src, dst, paint)
+        rezept?.zeichnen(canvas, full, layers)
     }
 }

@@ -65,7 +65,7 @@ object WidgetOptionsPopup {
 
         val menu = CupertinoMenuView(launcher)
         val backdrop = object : CupertinoMenuView.Backdrop {
-            override fun prepare() = launcher.prepareFolderBackdrop()
+            override fun prepare() = launcher.prepareMenuBackdrop()
             override fun setProgress(progress: Float) = launcher.setFolderBlurProgress(progress)
         }
         val onScreen = Rect()

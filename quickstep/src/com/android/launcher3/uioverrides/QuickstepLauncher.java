@@ -1069,7 +1069,16 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         // Systemunschärfe aus (Energiesparen, Bedienungshilfen): keine Unschärfe, auch nicht die
         // vorab gerechnete – Ersatzfläche plus Abdunkeln (Michelle 0.2.92)
         boolean ready = backdrop != null && backdrop.prepare(
-                usesFolderBackdrop() && LiMaterialRegel.unschaerfeMoeglich(this));
+                usesFolderBackdrop() && LiMaterialRegel.unschaerfeMoeglich(this), false);
+        getDepthController().setFolderBackdropActive(ready);
+        return ready;
+    }
+
+    @Override
+    public boolean prepareMenuBackdrop() {
+        FolderBackdropView backdrop = getFolderBackdrop();
+        boolean ready = backdrop != null && backdrop.prepare(
+                usesFolderBackdrop() && LiMaterialRegel.unschaerfeMoeglich(this), true);
         getDepthController().setFolderBackdropActive(ready);
         return ready;
     }

@@ -29,7 +29,6 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
@@ -42,12 +41,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.drawToBitmap
+import app.lawnchair.wallpaper.MaterialPlateDrawable
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.util.Executors
 import com.android.launcher3.views.BaseDragLayer
+import li.material.LiMaterial
 
 /**
  * LiLaunch: Kontextmenü wie iOS 18 (HIG „Context menus“, „Menus“; Karte 15101fb6): eine Fläche mit
@@ -82,19 +83,16 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         val onClick: () -> Unit,
     )
 
+    // LiMaterial REGULAR wie iOS-Kontextmenüs: durchscheinend über der Unschärfe (4f88a970)
     private val card = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            cornerRadius = dp(CORNER_DP)
-            setColor(context.getColor(R.color.lilaunch_menu_material))
-        }
+        background = MaterialPlateDrawable(this, LiMaterial.REGULAR, dp(CORNER_DP))
         clipToOutline = true
         elevation = dp(ELEVATION_DP)
     }
 
     init {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, SCRIM_ALPHA))
         setWillNotDraw(false)
     }
 
@@ -117,6 +115,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         items: List<Item>,
         lifted: View? = null,
         backdrop: Backdrop? = null,
+        dim: Boolean = true,
     ) {
         liftedView = lifted
         if (lifted != null && lifted.width > 0 && lifted.height > 0) {
@@ -132,6 +131,10 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             liftedClip.set(anchor)
         }
         if (backdrop?.prepare() == true) this.backdrop = backdrop
+        // Mit Fassung dunkeln deren Schichten ab (Schnellaktionen der Vorlage). Ohne Fassung wie
+        // bisher 20 % Schwarz. Das Bearbeiten-Menü ([dim] false) lässt den Hintergrund wie iOS 18
+        // unverändert (Michelle 0.2.96, Ars-Bilder)
+        if (this.backdrop == null && dim) setBackgroundColor(ColorUtils.setAlphaComponent(Color.BLACK, SCRIM_ALPHA))
         val gap = dp(GAP_DP)
         val margin = dp(SCREEN_MARGIN_DP)
         // Navigationsleiste und Statusleiste gehören nicht zur nutzbaren Fläche (Michelle 0.2.27:

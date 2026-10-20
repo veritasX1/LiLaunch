@@ -71,7 +71,7 @@ object FolderOptionsPopup {
         val menu = CupertinoMenuView(launcher)
         // Derselbe Weg wie beim offenen Ordner: vorab unscharfe Fassung, Startseite blendet aus
         val backdrop = object : CupertinoMenuView.Backdrop {
-            override fun prepare() = launcher.prepareFolderBackdrop()
+            override fun prepare() = launcher.prepareMenuBackdrop()
             override fun setProgress(progress: Float) = launcher.setFolderBlurProgress(progress)
         }
         menu.show(launcher.dragLayer, targetRect(launcher, icon), items, lifted = icon, backdrop = backdrop)

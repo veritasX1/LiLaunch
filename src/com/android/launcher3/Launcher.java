@@ -2781,6 +2781,14 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     /**
+     * LiLaunch: wie {@link #prepareFolderBackdrop()}, aber für Schnellaktionen (Kontextmenü am
+     * Symbol): schwächere Unschärfe mit den Schichten aus Apples Vorlage.
+     */
+    public boolean prepareMenuBackdrop() {
+        return false;
+    }
+
+    /**
      * LiLaunch: true, wenn der Ordner die vorab unscharfe Fassung statt Fenster-Unschärfe nutzt
      * (ohne Fassung dann nur abgedunkelt).
      */
