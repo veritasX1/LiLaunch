@@ -103,6 +103,24 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     /** Höhe des Bereichs der Seitenpunkte über dem Dock, damit die Kapsel nicht beschnitten wird. */
     public static final float LILAUNCH_AREA_HEIGHT_DP = 34f;
     private final Paint mCapsulePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    // LiLaunch (Karte 3fc672d0): Im Ruhezustand zeigt iOS 18 über dem Dock die Kapsel „Suchen“;
+    // beim Blättern werden daraus die Seitenpunkte, kurz danach wieder die Kapsel.
+    private boolean mSearchPill;
+    private float mSearchPillProgress = 1f;
+    private ValueAnimator mSearchPillAnimator;
+    @Nullable private OnClickListener mSearchPillClick;
+    private CharSequence mSearchPillLabel = "";
+    private final Paint mSearchPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.text.TextPaint mSearchPillText =
+            new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+    @Nullable private android.graphics.drawable.Drawable mSearchPillIcon;
+    private final Runnable mShowSearchPill = () -> animateSearchPill(1f);
+    private static final long SEARCH_PILL_RETURN_MS = 900;
+    private static final long SEARCH_PILL_ANIM_MS = 220;
+    private static final float SEARCH_PILL_TEXT_SP = 13f;
+    private static final float SEARCH_PILL_ICON_DP = 13f;
+    private static final float SEARCH_PILL_PAD_DP = 12f;
     private static final RectF sCapsuleRect = new RectF();
 
     // This value approximately overshoots to 1.5 times the original size.
@@ -200,8 +218,51 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         mIsRtl = Utilities.isRtl(getResources());
     }
 
+    /** LiLaunch (3fc672d0): Kapsel „Suchen“ im Ruhezustand ein- oder ausschalten. */
+    public void setSearchPill(boolean enabled, int capsuleColor, int textColor, CharSequence label,
+            @Nullable android.graphics.drawable.Drawable icon, @Nullable OnClickListener onClick) {
+        mSearchPill = enabled;
+        mSearchPillPaint.setColor(capsuleColor);
+        mSearchPillText.setColor(textColor);
+        mSearchPillText.setTextSize(android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_SP, SEARCH_PILL_TEXT_SP,
+                getResources().getDisplayMetrics()));
+        mSearchPillText.setTypeface(android.graphics.Typeface.create(
+                android.graphics.Typeface.DEFAULT, 500, false));
+        mSearchPillLabel = label;
+        mSearchPillIcon = icon;
+        if (icon != null) icon.setTint(textColor);
+        mSearchPillClick = onClick;
+        mSearchPillProgress = 1f;
+        if (!mEditCapsule) {
+            setOnClickListener(enabled ? onClick : null);
+            setClickable(enabled);
+        }
+        setContentDescription(enabled ? label : null);
+        invalidate();
+    }
+
+    private void animateSearchPill(float target) {
+        if (mSearchPillAnimator != null) mSearchPillAnimator.cancel();
+        if (mSearchPillProgress == target) return;
+        mSearchPillAnimator = ValueAnimator.ofFloat(mSearchPillProgress, target);
+        mSearchPillAnimator.setDuration(SEARCH_PILL_ANIM_MS);
+        mSearchPillAnimator.addUpdateListener(a -> {
+            mSearchPillProgress = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        mSearchPillAnimator.start();
+    }
+
     @Override
     public void setScroll(int currentScroll, int totalScroll) {
+        if (mSearchPill && totalScroll > 0 && currentScroll % Math.max(1,
+                totalScroll / Math.max(1, mNumPages - 1)) != 0) {
+            // Blättern: Punkte zeigen, nach dem Stillstand wieder „Suchen“
+            animateSearchPill(0f);
+            removeCallbacks(mShowSearchPill);
+            postDelayed(mShowSearchPill, SEARCH_PILL_RETURN_MS);
+        }
         if (currentScroll == 0 && totalScroll == 0) {
             CURRENT_POSITION.set(this, (float) mActivePage);
             return;
@@ -506,8 +567,9 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     public void setEditCapsule(boolean show, int color, @Nullable OnClickListener onClick) {
         mEditCapsule = show;
         mCapsulePaint.setColor(color);
-        setOnClickListener(show ? onClick : null);
-        setClickable(show);
+        OnClickListener click = show ? onClick : (mSearchPill ? mSearchPillClick : null);
+        setOnClickListener(click);
+        setClickable(click != null);
         if (show) {
             mPaginationPaint.setAlpha(VISIBLE_ALPHA);
         }
@@ -516,6 +578,12 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (mSearchPill && !mEditCapsule && mSearchPillProgress > 0f) {
+            drawSearchPill(canvas, mSearchPillProgress);
+            if (mSearchPillProgress >= 1f) return;
+            // Übergang: Punkte blenden gegenläufig ein
+            mPaginationPaint.setAlpha((int) (VISIBLE_ALPHA * (1f - mSearchPillProgress)));
+        }
         if (mEditCapsule) {
             int dots = Math.max(mNumPages, 1);
             float padH = mDotRadius * 3.5f;
@@ -802,5 +870,39 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
      */
     @Override
     public void setInsets(Rect insets) {
+    }
+
+    /** LiLaunch (3fc672d0): Kapsel mit Lupe und „Suchen“, Höhe wie die Wackelmodus-Kapsel. */
+    private void drawSearchPill(Canvas canvas, float progress) {
+        float density = getResources().getDisplayMetrics().density;
+        float pad = SEARCH_PILL_PAD_DP * density;
+        float iconSize = SEARCH_PILL_ICON_DP * density;
+        float gap = 4 * density;
+        float textW = mSearchPillText.measureText(mSearchPillLabel, 0, mSearchPillLabel.length());
+        float contentW = (mSearchPillIcon != null ? iconSize + gap : 0) + textW;
+        float halfW = contentW / 2 + pad;
+        float halfH = LILAUNCH_CAPSULE_HEIGHT_DP * density / 2;
+        float cx = getWidth() / 2f;
+        float cy = getHeight() / 2f;
+        int alpha = (int) (255 * progress);
+        int capsuleAlpha = mSearchPillPaint.getAlpha();
+        mSearchPillPaint.setAlpha((int) (capsuleAlpha * progress));
+        sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
+        canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mSearchPillPaint);
+        mSearchPillPaint.setAlpha(capsuleAlpha);
+        float x = cx - contentW / 2;
+        if (mSearchPillIcon != null) {
+            mSearchPillIcon.setBounds((int) x, (int) (cy - iconSize / 2), (int) (x + iconSize),
+                    (int) (cy + iconSize / 2));
+            mSearchPillIcon.setAlpha(alpha);
+            mSearchPillIcon.draw(canvas);
+            x += iconSize + gap;
+        }
+        int textAlpha = mSearchPillText.getAlpha();
+        mSearchPillText.setAlpha((int) (textAlpha * progress));
+        android.graphics.Paint.FontMetrics fm = mSearchPillText.getFontMetrics();
+        canvas.drawText(mSearchPillLabel, 0, mSearchPillLabel.length(), x,
+                cy - (fm.ascent + fm.descent) / 2, mSearchPillText);
+        mSearchPillText.setAlpha(textAlpha);
     }
 }
