@@ -120,4 +120,7 @@
         <item quantity="one">%d Foto</item>
         <item quantity="other">%d Fotos</item>
     </plurals>
+    <string name="lilaunch_widget_edit">Widget bearbeiten</string>
+    <string name="lilaunch_widget_remove">Widget entfernen</string>
+    <string name="lilaunch_back">Zurück</string>
 </resources>

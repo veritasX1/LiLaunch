@@ -124,4 +124,7 @@
         <item quantity="one">%d photo</item>
         <item quantity="other">%d photos</item>
     </plurals>
+    <string name="lilaunch_widget_edit">Edit Widget</string>
+    <string name="lilaunch_widget_remove">Remove Widget</string>
+    <string name="lilaunch_back">Back</string>
 </resources>

@@ -2042,6 +2042,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // Weiterziehen schließt es und zieht den Ordner
             dragOptions.preDragCondition =
                     app.lawnchair.ui.popup.FolderOptionsPopup.show(lawnchair, folderIcon);
+        } else if (child instanceof LauncherAppWidgetHostView widgetView
+                && !dragOptions.isAccessibleDrag
+                && mLauncher instanceof app.lawnchair.LawnchairLauncher lawnchair
+                && !lawnchair.getJiggleMode().isActive()) {
+            // LiLaunch (82c8a286): Widgets zeigen wie bei iOS 18 ein Kontextmenü
+            dragOptions.preDragCondition =
+                    app.lawnchair.ui.popup.WidgetOptionsPopup.show(lawnchair, widgetView);
         }
 
         boolean lockHomeScreen = PreferenceCacheExtensionsKt.firstCached(mPreferenceManager2.getLockHomeScreen());
@@ -2557,6 +2564,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     @Nullable
     private Runnable getWidgetResizeFrameRunnable(DragOptions options,
             LauncherAppWidgetHostView hostView, CellLayout cellLayout, boolean force) {
+        // LiLaunch (82c8a286): kein Android-Größenrahmen nach dem Ablegen – Größe wie iOS am Bogen
+        if (mLauncher instanceof app.lawnchair.LawnchairLauncher) {
+            return null;
+        }
         AppWidgetProviderInfo pInfo = hostView.getAppWidgetInfo();
         boolean shouldResize = (pInfo.resizeMode != AppWidgetProviderInfo.RESIZE_NONE) || force;
         if (pInfo != null && shouldResize && !options.isAccessibleDrag) {
