@@ -46,6 +46,7 @@ class CupertinoAlert(private val context: Context) {
 
     class Action(val label: CharSequence, val destructive: Boolean = false, val onClick: () -> Unit)
 
+    @JvmOverloads
     fun show(
         title: CharSequence,
         message: CharSequence?,

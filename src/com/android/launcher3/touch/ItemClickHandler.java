@@ -260,17 +260,24 @@ public class ItemClickHandler {
             siFuture.thenAcceptAsync(marketLaunchAction, MAIN_EXECUTOR);
             return;
         }
-        new AlertDialog.Builder(launcher)
-                .setTitle(R.string.abandoned_promises_title)
-                .setMessage(R.string.abandoned_promise_explanation)
-                .setPositiveButton(R.string.abandoned_search,
-                        (d, i) -> siFuture.thenAcceptAsync(marketLaunchAction, MAIN_EXECUTOR))
-                .setNeutralButton(R.string.abandoned_clean_this,
-                        (d, i) -> launcher.getWorkspace()
-                                .persistRemoveItemsByMatcher(ItemInfoMatcher.ofPackages(
-                                        Collections.singleton(packageName), item.user),
-                                        "user explicitly removes the promise app icon"))
-                .create().show();
+        // LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt Material-AlertDialog
+        new app.lawnchair.ui.CupertinoAlert(launcher).show(
+                launcher.getText(R.string.abandoned_promises_title),
+                launcher.getText(R.string.abandoned_promise_explanation),
+                java.util.List.of(
+                        new app.lawnchair.ui.CupertinoAlert.Action(
+                                launcher.getText(R.string.abandoned_search), false, () -> {
+                                    siFuture.thenAcceptAsync(marketLaunchAction, MAIN_EXECUTOR);
+                                    return kotlin.Unit.INSTANCE;
+                                }),
+                        new app.lawnchair.ui.CupertinoAlert.Action(
+                                launcher.getText(R.string.abandoned_clean_this), true, () -> {
+                                    launcher.getWorkspace().persistRemoveItemsByMatcher(
+                                            ItemInfoMatcher.ofPackages(
+                                                    Collections.singleton(packageName), item.user),
+                                            "user explicitly removes the promise app icon");
+                                    return kotlin.Unit.INSTANCE;
+                                })));
     }
 
     /**
@@ -307,7 +314,7 @@ public class ItemClickHandler {
                     || (shortcut.runtimeStatusFlags & FLAG_DISABLED_LOCKED_USER) != 0) {
                 error = R.string.shortcut_not_available;
             }
-            Toast.makeText(context, error, Toast.LENGTH_SHORT).show();
+            app.lawnchair.ui.LiNotice.show(context, context.getText(error));
             return true;
         }
     }
@@ -325,22 +332,25 @@ public class ItemClickHandler {
                     return false;
                 }
 
-                new AlertDialog.Builder(context)
-                        .setTitle(R.string.dialog_update_title)
-                        .setMessage(R.string.dialog_update_message)
-                        .setPositiveButton(R.string.dialog_update, (d, i) -> {
-                            // Direct the user to the play store to update the app
-                            context.startActivity(marketIntent);
-                        })
-                        .setNeutralButton(R.string.dialog_remove, (d, i) -> {
-                            // Remove the icon if launcher is successfully initialized
-                            launcher.getWorkspace().persistRemoveItemsByMatcher(ItemInfoMatcher
-                                    .ofShortcutKeys(Collections.singleton(ShortcutKey
-                                            .fromItemInfo(shortcut))),
-                                    "user explicitly removes disabled shortcut");
-                        })
-                        .create()
-                        .show();
+                // LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt Material-AlertDialog
+                new app.lawnchair.ui.CupertinoAlert(launcher).show(
+                        context.getText(R.string.dialog_update_title),
+                        context.getText(R.string.dialog_update_message),
+                        java.util.List.of(
+                                new app.lawnchair.ui.CupertinoAlert.Action(
+                                        context.getText(R.string.dialog_update), false, () -> {
+                                            // Direct the user to the play store to update the app
+                                            context.startActivity(marketIntent);
+                                            return kotlin.Unit.INSTANCE;
+                                        }),
+                                new app.lawnchair.ui.CupertinoAlert.Action(
+                                        context.getText(R.string.dialog_remove), true, () -> {
+                                            launcher.getWorkspace().persistRemoveItemsByMatcher(
+                                                    ItemInfoMatcher.ofShortcutKeys(Collections.singleton(
+                                                            ShortcutKey.fromItemInfo(shortcut))),
+                                                    "user explicitly removes disabled shortcut");
+                                            return kotlin.Unit.INSTANCE;
+                                        })));
                 return true;
             }
         } catch (Exception e) {
