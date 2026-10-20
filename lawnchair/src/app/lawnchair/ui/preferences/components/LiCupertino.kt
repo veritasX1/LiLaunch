@@ -40,7 +40,10 @@ object LiCupertino {
     val Separator = 0.5.dp
     val RowMinHeight = 44.dp
     val TitleSize = 17.sp
+    // SF Pro 17 (Body) hat 22 Zeilenhöhe, 13 (Footnote) 18 – sonst gilt Materials 24 bzw. 20
+    val TitleLineHeight = 22.sp
     val FootnoteSize = 13.sp
+    val FootnoteLineHeight = 18.sp
 
     @Composable
     @ReadOnlyComposable

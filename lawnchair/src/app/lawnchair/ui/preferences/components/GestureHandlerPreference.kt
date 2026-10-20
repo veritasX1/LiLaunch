@@ -67,6 +67,7 @@ fun GestureHandlerPreference(
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
+        stackEndWidget = true,
         endWidget = {
             Box {
                 LiAuswahlWert(text = currentConfig.getLabel(context), dunkel = dark)
@@ -129,6 +130,7 @@ fun AppGesturePreference(
     PreferenceTemplate(
         title = { Text(text = label) },
         // LiLaunch (9af8e6e9): führt zu eigener Seite – Wert rechts mit „›“ wie iOS
+        stackEndWidget = true,
         endWidget = { LiDetailWert(text = currentConfig.getLabel(context), dunkel = LiCupertino.isDark()) },
         modifier = modifier.fillMaxWidth(),
         onClick = {

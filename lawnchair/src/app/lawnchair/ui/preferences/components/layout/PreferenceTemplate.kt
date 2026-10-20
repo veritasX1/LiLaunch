@@ -20,13 +20,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
@@ -44,6 +42,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.LiCupertino
 
@@ -74,6 +77,8 @@ fun PreferenceTemplate(
         disabledContainerColor = LiCupertino.cell(),
     ),
     interactionSource: MutableInteractionSource? = null,
+    // LiLaunch (9af8e6e9): Wert rechts (Pop-up-Knopf, Detailwert) darf bei großer Schrift unter den Titel
+    stackEndWidget: Boolean = false,
 ) {
     val titleContent = @Composable {
         ProvideTitleTextStyle {
@@ -107,7 +112,18 @@ fun PreferenceTemplate(
             drawRect(cell, topLeft = Offset(0f, -fuge), size = Size(16.dp.toPx(), fuge))
         },
     ) {
-        Row(
+        val fontScale = LocalDensity.current.fontScale
+        Layout(
+            content = {
+                CompositionLocalProvider(LocalContentColor provides contentColor) {
+                    if (startWidget != null) Box(Modifier.layoutId(SlotStart)) { startWidget() }
+                    Column(Modifier.layoutId(SlotText)) {
+                        titleContent()
+                        descriptionContent?.invoke()
+                    }
+                    if (endWidget != null) Box(Modifier.layoutId(SlotEnd)) { endWidget() }
+                }
+            },
             modifier = contentModifier
                 .fillMaxWidth()
                 .background(background)
@@ -124,31 +140,67 @@ fun PreferenceTemplate(
                     },
                 )
                 .heightIn(min = LiCupertino.RowMinHeight)
-                .padding(horizontal = 16.dp, vertical = 11.dp),
-            verticalAlignment = verticalAlignment,
-        ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                if (startWidget != null) {
-                    startWidget()
-                    Spacer(Modifier.width(16.dp))
+                .padding(horizontal = 16.dp),
+        ) { measurables, constraints ->
+            // Text 11 + 22 + 11 = 44 (Michelle/Richard 0.2.106: Padding kam bisher zur Mindesthöhe
+            // dazu); Schalter und Werte sitzen mittig in der Zeile und machen sie nicht höher
+            val padV = 11.dp.roundToPx()
+            val loose = constraints.copy(minWidth = 0, minHeight = 0)
+            val start = measurables.firstOrNull { it.layoutId == SlotStart }?.measure(loose)
+            val startW = start?.let { it.width + 16.dp.roundToPx() } ?: 0
+            val textM = measurables.first { it.layoutId == SlotText }
+            val end = measurables.firstOrNull { it.layoutId == SlotEnd }
+                ?.measure(loose.copy(maxWidth = (constraints.maxWidth - startW).coerceAtLeast(0)))
+            val endW = end?.let { it.width + 8.dp.roundToPx() } ?: 0
+            val beside = (constraints.maxWidth - startW - endW).coerceAtLeast(0)
+            // iOS (valueCell): Passt der Wert bei großer Schrift nicht mehr neben den Titel, rückt
+            // er darunter, statt den Titel mitten im Wort zu brechen (Michelle 200 %, HIG
+            // „stacked layout where text appears above secondary items“). Schalter bleiben rechts.
+            val stack = stackEndWidget && end != null && (
+                textM.minIntrinsicWidth(Constraints.Infinity) > beside ||
+                    (fontScale >= LargeFontScale && textM.maxIntrinsicWidth(Constraints.Infinity) > beside)
+                )
+            val text = textM.measure(
+                loose.copy(maxWidth = if (stack) constraints.maxWidth - startW else beside),
+            )
+            val minH = constraints.minHeight
+            if (stack) {
+                end!!
+                val gap = 2.dp.roundToPx()
+                val h = maxOf(minH, padV + text.height + gap + end.height + padV, start?.height ?: 0)
+                layout(constraints.maxWidth, h) {
+                    start?.placeRelative(0, verticalAlignment.align(start.height, h))
+                    text.placeRelative(startW, padV)
+                    end.placeRelative(startW, padV + text.height + gap)
                 }
-                Column(Modifier.weight(1f)) {
-                    titleContent()
-                    descriptionContent?.invoke()
-                }
-                if (endWidget != null) {
-                    Spacer(Modifier.width(8.dp))
-                    endWidget()
+            } else {
+                val textH = text.height + 2 * padV
+                val h = maxOf(minH, textH, start?.height ?: 0, end?.height ?: 0)
+                layout(constraints.maxWidth, h) {
+                    start?.placeRelative(0, verticalAlignment.align(start.height, h))
+                    text.placeRelative(startW, verticalAlignment.align(textH, h) + padV)
+                    end?.placeRelative(constraints.maxWidth - end.width, verticalAlignment.align(end.height, h))
                 }
             }
         }
     }
 }
 
+private const val SlotStart = "start"
+private const val SlotText = "text"
+private const val SlotEnd = "end"
+
+// Ab hier stapelt iOS Zellen auch ohne Engpass im Wort: größte Standardgröße xxxL = 23/17 ≈ 1,35
+private const val LargeFontScale = 1.35f
+
 @Composable
 fun ProvideTitleTextStyle(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(fontSize = LiCupertino.TitleSize),
+        LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(
+            fontSize = LiCupertino.TitleSize,
+            lineHeight = LiCupertino.TitleLineHeight,
+            lineHeightStyle = CellLineHeightStyle,
+        ),
         content = content,
     )
 }
@@ -157,7 +209,13 @@ fun ProvideTitleTextStyle(content: @Composable () -> Unit) {
 fun ProvideDescriptionTextStyle(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalContentColor provides LiCupertino.secondaryLabel(),
-        LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(fontSize = LiCupertino.FootnoteSize),
+        LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(
+            fontSize = LiCupertino.FootnoteSize,
+            lineHeight = LiCupertino.FootnoteLineHeight,
+            lineHeightStyle = CellLineHeightStyle,
+        ),
         content = content,
     )
 }
+
+private val CellLineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)

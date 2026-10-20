@@ -85,6 +85,7 @@ fun <T> ListPreference(
         modifier = modifier,
         enabled = enabled,
         description = description?.let { { Text(text = it) } },
+        stackEndWidget = true,
         endWidget = {
             Box {
                 Row(verticalAlignment = Alignment.CenterVertically) {
