@@ -43,7 +43,34 @@ class TodayPage(private val launcher: LawnchairLauncher) : LauncherOverlayTouchP
     private var tracking: TodayView? = null
     private var velocity = 0f
     private var progress = 0f
-    private var pending: Pair<Int, TodayWidgets.Size>? = null
+    /**
+     * Offenes „Widget hinzufügen“ – dauerhaft gespeichert: Erteilt man die Bindeerlaubnis, beendet
+     * Android den Prozess („Permission or app op changed“, Michelle 0.2.82 D2); [resumePending]
+     * schließt den Vorgang beim nächsten Start ab.
+     */
+    private var pending: Pair<Int, TodayWidgets.Size>?
+        get() = PreferenceManager.getInstance(launcher).lilaunchTodayPending.get().split(":").let { p ->
+            val id = p.getOrNull(0)?.toIntOrNull() ?: return null
+            val size = TodayWidgets.Size.entries.firstOrNull { it.name.first() == p.getOrNull(1)?.firstOrNull() }
+                ?: return null
+            id to size
+        }
+        set(value) {
+            PreferenceManager.getInstance(launcher).lilaunchTodayPending
+                .set(value?.let { "${it.first}:${it.second.name.first()}" } ?: "")
+        }
+
+    /** Beim Start: war ein Vorgang offen und ist das Widget inzwischen gebunden, abschließen. */
+    fun resumePending() {
+        val (id, _) = pending ?: return
+        val provider = AppWidgetManager.getInstance(launcher).getAppWidgetInfo(id)
+        if (provider == null) {
+            pending = null
+            launcher.appWidgetHolder.deleteAppWidgetId(id)
+        } else {
+            configure(id, provider)
+        }
+    }
 
     override fun onFlingVelocity(velocity: Float) {
         this.velocity = velocity
