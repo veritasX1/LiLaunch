@@ -153,7 +153,7 @@
     <bool name="config_default_enable_fuzzy_search">false</bool>
     <!-- LiLaunch: iOS 18 hat kein „Auf einen Blick“ -->
     <bool name="config_default_enable_smartspace">false</bool>
-    <bool name="config_default_enable_feed">false</bool>
+    <bool name="config_default_enable_feed">true</bool>
     <bool name="config_default_enable_icon_selection">false</bool>
     <bool name="config_default_show_component_names">false</bool>
     <bool name="config_default_smartspace_show_date">true</bool>

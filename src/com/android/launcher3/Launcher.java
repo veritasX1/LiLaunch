@@ -999,6 +999,14 @@ public class Launcher extends StatefulActivity<LauncherState>
         } else if (resultCode == RESULT_CANCELED) {
             mAppWidgetHolder.deleteAppWidgetId(appWidgetId);
             animationType = Workspace.CANCEL_TWO_STAGE_WIDGET_DROP_ANIMATION;
+            // LiLaunch (e435e264): Ohne gezogene Ansicht (Galerie per Tipp) räumt animateWidgetDrop
+            // nicht auf – den vorab angelegten Platzhalter selbst aus Workspace und Datenbank nehmen
+            if (mDragLayer.getAnimatedView() == null && enableAddAppWidgetViaConfigActivityV2()) {
+                LauncherAppWidgetHostView pending = mWorkspace.getWidgetForAppWidgetId(appWidgetId);
+                if (pending != null && pending.getTag() instanceof ItemInfo pendingInfo) {
+                    removeItem(pending, pendingInfo, true, "widget configuration cancelled");
+                }
+            }
         }
         if (mDragLayer.getAnimatedView() != null) {
             mWorkspace.animateWidgetDrop(requestArgs, cellLayout,

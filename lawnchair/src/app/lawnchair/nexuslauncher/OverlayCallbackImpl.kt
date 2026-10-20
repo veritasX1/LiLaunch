@@ -37,12 +37,11 @@ class OverlayCallbackImpl(private val mLauncher: LawnchairLauncher) :
     private var mFlags = 0
 
     init {
-        val prefs = PreferenceManager2.getInstance(mLauncher)
-        val enableFeed = prefs.enableFeed.firstCached()
+        // LiLaunch (6be8af18): enableFeed schaltet die eigene Ansicht „Heute“, nie den Google-Feed
         mClient = LauncherClient(
             mLauncher,
             this,
-            StaticInteger((if (enableFeed) 1 else 0) or 2 or 4 or 8),
+            StaticInteger(2 or 4 or 8),
         )
     }
 
