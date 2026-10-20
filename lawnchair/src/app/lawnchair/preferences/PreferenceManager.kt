@@ -141,7 +141,9 @@ class PreferenceManager @Inject constructor(
     val recentActionOrder = StringPref("pref_recentActionOrder", "0,1,2,3,4", recreate)
 
     private val fontCache = FontCache.INSTANCE.get(context)
-    val fontWorkspace = FontPref("pref_workspaceFont", fontCache.uiText, recreate)
+    // LiLaunch (089e96e3): HIG – Beschriftungen in neutraler Grotesk Regular (SF Pro ist nicht
+    // erlaubt), keine Google-Markenschrift als Vorgabe; eigene Ersatzschrift folgt mit Phase 6
+    val fontWorkspace = FontPref("pref_workspaceFont", FontCache.SystemFont("sans-serif"), recreate)
     val fontHeading = FontPref("pref_fontHeading", fontCache.uiRegular, recreate)
     val fontHeadingMedium = FontPref("pref_fontHeadingMedium", fontCache.uiMedium, recreate)
     val fontBody = FontPref("pref_fontBody", fontCache.uiText, recreate)
