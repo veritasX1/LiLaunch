@@ -221,12 +221,12 @@ public class PreviewBackground extends DelegatedCellDrawing {
         mUseBackdrop = LawnchairUtilsKt.getCustomFolderColor(context) == 0
                 && !(invalidateDelegate instanceof FolderIcon
                         && ((FolderIcon) invalidateDelegate).isInAppDrawer());
-        // LiMaterial ULTRA_THIN (54abdfce)
-        mBackdropTint = LiMaterial.ULTRA_THIN.toenung(context);
+        // LiMaterial ORDNER (54abdfce): nicht in Apples Vorlage, eine Schicht mit LiLaunch-Werten
+        mBackdropTint = LiMaterial.ORDNER.rezept(context).getSchichten().get(0).getFarbe();
         mDockBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint_dock);
         // Ohne vorab unscharfe Fassung: helles Material wie das Dock statt nur 24 % Abdunklung –
         // auf einem dunklen, unruhigen Foto war die Platte sonst unsichtbar (Michelle 0.2.42)
-        mFallbackPlateColor = LiMaterial.ULTRA_THIN.ersatz(context);
+        mFallbackPlateColor = LiMaterial.ORDNER.ersatz(context);
         // LiLaunch: Bei „Dunkel“/„Eingefärbt“ ist die Platte dunkel wie bei iOS 18 (Michelle 0.2.60)
         int[] liColors = app.lawnchair.icons.LiIconStyle.INSTANCE.colors(context);
         if (liColors != null) {

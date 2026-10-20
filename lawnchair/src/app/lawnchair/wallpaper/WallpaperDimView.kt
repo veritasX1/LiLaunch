@@ -55,6 +55,9 @@ class WallpaperDimView(context: Context, attrs: AttributeSet?) : View(context, a
         /** Stärke der Abdunklung (≈ 35 % Schwarz), am iOS-18-Bildschirmfoto abgeschätzt. */
         private const val DIM_ALPHA = 0x59
 
+        /** Faktor, mit dem die Abdunklung die Farben multipliziert. */
+        const val DIM_FACTOR = (255 - DIM_ALPHA) / 255f
+
         /** Dieselbe Abdunklung als Filter für Ausschnitte der unscharfen Fassung (Dock, Ordner). */
         @JvmField
         val DIM_FILTER = LightingColorFilter(

@@ -248,7 +248,7 @@ public class Hotseat extends FrameLayout implements Insettable {
         var alphaValue = (transparency * 255) / 100;
         // LiLaunch: ohne eigene Farbwahl mattes „Material“ wie iOS 18, hell und dunkel (keine echte Unschärfe)
         var baseColor = bgColor instanceof ColorOption.Default
-                ? LiMaterial.THIN.ersatz(getContext())
+                ? LiMaterial.DOCK.ersatz(getContext())
                 : bgColor.getColorPreferenceEntry().getLightColor().invoke(getContext());
         mFloatingDockMaterial = bgColor instanceof ColorOption.Default;
         var finalColor = Color.argb(alphaValue, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor));
@@ -853,15 +853,14 @@ public class Hotseat extends FrameLayout implements Insettable {
         p.cubicTo(l, t + c, l + c, t, l + corner, t);
         p.close();
         float alpha = mIconsContainer.getAlpha();
-        // LiMaterial THIN (54abdfce); ohne Systemunschärfe die Ersatzfläche wie iOS
+        // LiMaterial DOCK (54abdfce, Werte aus Apples Vorlage); ohne Systemunschärfe die Ersatzfläche wie iOS
+        LiMaterial.Rezept rezept = LiMaterial.DOCK.rezept(getContext());
         Paint backdrop = mFloatingDockMaterial && LiMaterialRegel.unschaerfeMoeglich(getContext())
-                ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha) : null;
+                ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung())
+                : null;
         if (backdrop != null) {
             canvas.drawPath(mFloatingDockPath, backdrop);
-            int tint = LiMaterial.THIN.toenung(getContext());
-            mDockBackdrop.tint.setColor(tint);
-            mDockBackdrop.tint.setAlpha(Math.round(Color.alpha(tint) * alpha));
-            canvas.drawPath(mFloatingDockPath, mDockBackdrop.tint);
+            rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
             return;
         }
         int color = mFloatingDockBackground.getColor() != null

@@ -47,6 +47,12 @@ import com.android.quickstep.util.BaseDepthController
  * Dock und geschlossene Ordner: 1 mit Ausschnitt der unscharfen Fassung (normal), 0 wie bis 0.2.18
  * (nur getönte Fläche). Ohne „mode“ bleibt der Ordner-Modus unverändert.
  *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ef sigma <dp>
+ *
+ * Unschärfe der Fassung (Dock, Ordnerplatten, offener Ordner) mit diesem Sigma neu rechnen, 0 =
+ * Vorgabe 50 (54abdfce, Bildvergleich Sketch-Radius ↔ Sigma). Geht nur mit einem Hintergrundbild,
+ * das ab 0.2.96 in LiLaunch gesetzt wurde; das Ergebnis steht im Logcat.
+ *
  *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ez bottom true
  *
  * Setzt den ersten Ordner der sichtbaren Seite auf den ersten freien Platz der untersten Reihe,
@@ -76,6 +82,15 @@ class DebugFolder(private val launcher: Launcher) {
                 LiWallpaper.debugSurfacesOff = intent.getIntExtra(EXTRA_SURFACES, 1) == 0
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Dock/Ordnerplatten mit Ausschnitt: ${!LiWallpaper.debugSurfacesOff}")
+            }
+            if (intent.hasExtra(EXTRA_SIGMA)) {
+                val sigma = intent.getFloatExtra(EXTRA_SIGMA, 0f)
+                val appContext = context.applicationContext
+                com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
+                    val done = LiWallpaper.debugSetSigma(appContext, sigma)
+                    launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces() }
+                    Log.d(TAG, "Fassung Sigma ${if (sigma > 0f) sigma else 50f} dp: ${if (done) "neu gerechnet" else "keine Quelle (Bild vor 0.2.96 gesetzt?)"}")
+                }
             }
             if (intent.getBooleanExtra(EXTRA_BOTTOM, false)) moveFolderToBottomRow()
             intent.getStringExtra(EXTRA_SHUFFLE)?.let { value ->
@@ -162,5 +177,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_FOCUS_LOSS = "focusloss"
         const val EXTRA_A11Y_REMOVE = "a11yremove"
         const val EXTRA_SHUFFLE = "shuffle"
+        const val EXTRA_SIGMA = "sigma"
     }
 }

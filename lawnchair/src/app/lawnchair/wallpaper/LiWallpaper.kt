@@ -54,11 +54,23 @@ object LiWallpaper {
     private const val PREFIX = "lilaunch-wallpaper-blur-"
     private const val SUFFIX = ".png"
 
+    // Verkleinerte, noch scharfe Quelle der Fassung: Damit lässt sich die Unschärfe neu rechnen,
+    // ohne das Hintergrundbild zu lesen (das darf LiLaunch nicht)
+    private const val SOURCE_PREFIX = "lilaunch-wallpaper-src-"
+
     // Die unscharfe Fassung wird so stark verkleinert; beim Zeichnen wird sie wieder aufgezogen
     private const val SCALE = 8
 
-    // Unschärfe der vollen Bildgröße in dp (Gauß-Sigma), etwa wie iOS 18 hinter dem Ordner
-    private const val BLUR_SIGMA_DP = 18f
+    // Unschärfe der Fassung in dp (Gauß-Sigma). Apples Vorlage nennt für die Materialien Radius 50
+    // (54abdfce, 0.2.96, vorher 18). Ob Sketch-Radius = Sigma ist, ist nicht belegt – Michelle
+    // vergleicht im Bild, dafür [debugSetSigma]
+    private const val SURFACE_SIGMA_DP = 50f
+
+    // „Weichzeichnen“ des Home-Bildschirms (41a7bbc1), unverändert
+    private const val SOFTEN_SIGMA_DP = 18f
+
+    @Volatile
+    private var surfaceSigmaDp = SURFACE_SIGMA_DP
 
     @Volatile
     private var cached: Pair<Int, Bitmap>? = null
@@ -199,7 +211,7 @@ object LiWallpaper {
             HomeStyle.PHOTO -> cropToScreen(decode(context, homeUri ?: error("Kein Foto"), size), size)
         }
         if (soften && style != HomeStyle.COLOR) {
-            home = Bitmap.createScaledBitmap(blur(home, density), size.x, size.y, true)
+            home = Bitmap.createScaledBitmap(blur(downscale(home), density, SOFTEN_SIGMA_DP), size.x, size.y, true)
         }
         val manager = WallpaperManager.getInstance(context)
         // Keine Sicherung des Bilds durch Android (Olaf: keine Sicherungen außer Haus)
@@ -212,9 +224,14 @@ object LiWallpaper {
         }
         val bitmap = home
         val id = manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
-        val blurred = blur(bitmap, density)
+        val source = downscale(bitmap)
         bitmap.recycle()
+        val blurred = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, surfaceSigmaDp)
         deleteFiles(context)
+        File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX").outputStream().use {
+            source.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        source.recycle()
         File(context.noBackupFilesDir, "$PREFIX$id$SUFFIX").outputStream().use {
             blurred.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
@@ -247,20 +264,46 @@ object LiWallpaper {
         return null
     }
 
-    /** Lädt die abgelegte unscharfe Fassung in den Speicher. */
+    /**
+     * Lädt die unscharfe Fassung in den Speicher: aus der abgelegten Quelle mit dem aktuellen Sigma
+     * neu gerechnet (wenige ms), sonst – Bild vor 0.2.96 gesetzt – die abgelegte Fassung.
+     */
     @WorkerThread
     private fun preload(context: Context) {
         if (cached != null) return
         val file = storedFile(context) ?: return
         val id = file.name.removePrefix(PREFIX).removeSuffix(SUFFIX).toIntOrNull() ?: return
-        BitmapFactory.decodeFile(file.path)?.let { cached = id to it }
+        val source = File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX")
+        val fromSource = if (source.exists()) {
+            BitmapFactory.decodeFile(source.path)?.copy(Bitmap.Config.ARGB_8888, true)
+                ?.let { blur(it, context.resources.displayMetrics.density, surfaceSigmaDp) }
+        } else {
+            null
+        }
+        (fromSource ?: BitmapFactory.decodeFile(file.path))?.let { cached = id to it }
+    }
+
+    /**
+     * Messschalter (nur Debug, DEBUG_FOLDER --ef sigma <dp>): Fassung mit anderem Sigma neu
+     * rechnen, 0 = Vorgabe. Wirkt nur, wenn die Quelle abgelegt ist (Bild ab 0.2.96 gesetzt).
+     * Gibt zurück, ob neu gerechnet wurde.
+     */
+    @WorkerThread
+    fun debugSetSigma(context: Context, sigmaDp: Float): Boolean {
+        surfaceSigmaDp = if (sigmaDp > 0f) sigmaDp else SURFACE_SIGMA_DP
+        val id = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        if (!File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX").exists()) return false
+        cached = null
+        surface = null
+        refresh(context)
+        return surface != null
     }
 
     private fun storedFile(context: Context): File? =
         context.noBackupFilesDir.listFiles { _, name -> name.startsWith(PREFIX) }?.firstOrNull()
 
     private fun deleteFiles(context: Context) {
-        context.noBackupFilesDir.listFiles { _, name -> name.startsWith(PREFIX) }
+        context.noBackupFilesDir.listFiles { _, name -> name.startsWith(PREFIX) || name.startsWith(SOURCE_PREFIX) }
             ?.forEach { it.delete() }
     }
 
@@ -305,14 +348,19 @@ object LiWallpaper {
     }
 
     /** Weichgezeichnete Vorschau für „Weichzeichnen“ (gleiches Verfahren wie beim Setzen). */
-    fun softenedPreview(bitmap: Bitmap, density: Float): Bitmap = blur(bitmap, density)
+    fun softenedPreview(bitmap: Bitmap, density: Float): Bitmap = blur(downscale(bitmap), density, SOFTEN_SIGMA_DP)
 
-    /** Verkleinert und weichgezeichnet (dreimal Kastenfilter ≈ Gauß). */
-    private fun blur(bitmap: Bitmap, density: Float): Bitmap {
-        val small = Bitmap.createScaledBitmap(
-            bitmap, max(1, bitmap.width / SCALE), max(1, bitmap.height / SCALE), true,
-        ).copy(Bitmap.Config.ARGB_8888, true)
-        val sigma = BLUR_SIGMA_DP * density / SCALE
+    /** Auf 1/[SCALE] verkleinert, veränderbar (Grundlage für [blur]). */
+    private fun downscale(bitmap: Bitmap): Bitmap = Bitmap.createScaledBitmap(
+        bitmap, max(1, bitmap.width / SCALE), max(1, bitmap.height / SCALE), true,
+    ).copy(Bitmap.Config.ARGB_8888, true)
+
+    /**
+     * Weichzeichnen einer mit [downscale] verkleinerten, veränderbaren Fassung an Ort und Stelle
+     * (dreimal Kastenfilter ≈ Gauß), [sigmaDp] bezogen auf die volle Bildgröße.
+     */
+    private fun blur(small: Bitmap, density: Float, sigmaDp: Float): Bitmap {
+        val sigma = sigmaDp * density / SCALE
         // Drei Kastenfilter der Breite 2r+1 haben zusammen die Varianz r(r+1)
         val radius = max(1, ((sqrt(1f + 4f * sigma * sigma) - 1f) / 2f).roundToInt())
         val w = small.width

@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 20.10.2026, LiLaunch 0.2.95, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 20.10.2026, LiLaunch 0.2.96, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, von Michelle 🔵 gegen 0.2.52 geprüft (Kommentar auf 30b0d73b). Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -94,7 +94,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Berechtigung | Wofür | Wann gefragt |
 |---|---|---|
 | Kontakte (`READ_CONTACTS`) | Kontakte in der Suche | erst wenn du „Personen“ in der Suche einschaltest |
-| Foto für das Hintergrundbild (System-Fotoauswahl oder von einer anderen App übergeben, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte bzw. übergebene Foto (bei „Home-Bildschirm anpassen“ › Foto auch dieses zweite) | nur wenn du „Hintergrundbild wählen“ antippst oder ein Bild an LiLaunch übergibst. LiLaunch legt vom Home-Bild eine verkleinerte, unscharfe Fassung für Dock und Ordner im App-Speicher ab (nicht in Sicherungen). Sie ersetzt die vorige und wird gelöscht, sobald ein anderes Hintergrundbild gesetzt wird. Aus ihr liest LiLaunch auch die Helligkeit oben und unten, um Status- und Navigationsleiste hell oder dunkel zu zeichnen |
+| Foto für das Hintergrundbild (System-Fotoauswahl oder von einer anderen App übergeben, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte bzw. übergebene Foto (bei „Home-Bildschirm anpassen“ › Foto auch dieses zweite) | nur wenn du „Hintergrundbild wählen“ antippst oder ein Bild an LiLaunch übergibst. LiLaunch legt vom Home-Bild eine auf 1/8 verkleinerte Fassung (scharf, ab 0.2.96, daraus wird die Unschärfe gerechnet) und eine unscharfe Fassung für Dock und Ordner im App-Speicher ab (nicht in Sicherungen). Beide ersetzen die vorigen und werden gelöscht, sobald ein anderes Hintergrundbild gesetzt wird. Aus ihr liest LiLaunch auch die Helligkeit oben und unten, um Status- und Navigationsleiste hell oder dunkel zu zeichnen |
 | Ordner für die Dateisuche (Systemauswahl, keine Berechtigung) | Dateisuche nach Dateinamen | nur Ordner, die du unter Suche › Dateien selbst hinzufügst; „Entfernen“ gibt die Freigabe an Android zurück |
 | Private Bereiche (`ACCESS_HIDDEN_PROFILES`) | privaten Bereich von Android 15 anzeigen | Android gibt sie nur, solange LiLaunch als Home-Bildschirm eingestellt ist |
 | Benachrichtigungen anzeigen (`POST_NOTIFICATIONS`) | Hinweis nach einem Absturz mit Fehlerbericht | Android fragt beim ersten Mal |
@@ -139,20 +139,23 @@ arm64-Geräte. Modelle bringt LiLaunch nicht mit: Man lädt eine `.onnx`-Datei s
 Quelle seiner Wahl und wählt sie über die Dateiauswahl aus. Sie liegt dann in
 `no_backup/limodelle/` und läuft nur auf dem Gerät.
 
-ONNX Runtime enthält eine Telemetrie (1DS). LiLaunch sperrt sie dreifach:
+ONNX Runtime enthält eine Telemetrie (1DS). LiLaunch sperrt sie vierfach (ab 0.2.96):
 
-1. Der Start-Provider `ai.onnxruntime.TelemetryInitializer` ist aus dem Manifest entfernt, damit
+1. Vor dem ersten Start von ONNX Runtime setzt LiModelle `ORT_DISABLE_TELEMETRY=1`. Laut
+   ORT 1.30.0 (`docs/Privacy.md`, `core/platform/telemetry_environment.h`) entstehen dann für die
+   ganze Laufzeit weder Uploader noch Ereignisse noch eine dauerhafte Gerätekennung.
+2. Der Start-Provider `ai.onnxruntime.TelemetryInitializer` ist aus dem Manifest entfernt, damit
    wird der Java-Teil zum Senden (`ai.onnxruntime.telemetry.HttpClient`) nie eingerichtet.
-2. Jede ORT-Umgebung ruft `setTelemetry(false)` auf, in der Java-Schnittstelle der Name für
-   `DisableTelemetryEvents`.
-3. Die App hat weder `INTERNET` noch `ACCESS_NETWORK_STATE` (beide aus dem Manifest entfernt,
+3. Jede ORT-Umgebung ruft zusätzlich `setTelemetry(false)` auf, in der Java-Schnittstelle der Name
+   für `DisableTelemetryEvents`. Das greift erst nach dem Start der Umgebung, deshalb ist es nur
+   die zweite Sperre hinter Punkt 1.
+4. Die App hat weder `INTERNET` noch `ACCESS_NETWORK_STATE` (beide aus dem Manifest entfernt,
    `tools/apk-pruefen.py` prüft das).
 
-Im Logcat steht beim ersten Laden eines Modells trotzdem
-`telemetry.cc:453 … 1DS Java HttpClient was not initialized`. Das meldet der native Teil beim
-Anlegen der Umgebung, noch bevor `setTelemetry(false)` greifen kann. Gemeint ist damit, dass
-Punkt 1 wirkt: Es gibt keinen Weg zum Senden, und ohne Internet-Berechtigung verlässt nichts das
-Gerät.
+In 0.2.93–0.2.95 fehlte Punkt 1. Dort stand im Logcat beim ersten Laden eines Modells
+`telemetry.cc:453 … 1DS Java HttpClient was not initialized`, der native Teil hatte also zu
+starten versucht. Gesendet wurde nichts (Punkte 2 und 4), eine 1DS-Datei entstand nicht
+(Michelle 20.10.).
 
 ## Lizenz
 
