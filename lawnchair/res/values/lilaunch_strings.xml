@@ -113,4 +113,15 @@
     <string name="lilaunch_unhide_title">Unhide %1$s?</string>
     <string name="lilaunch_unhide_message">This app will be visible on your Home Screen again.</string>
     <string name="lilaunch_unhide_app">Unhide App</string>
+    <string name="lilaunch_shuffle_label">Photo Shuffle</string>
+    <string name="lilaunch_shuffle_description">Choose photos that change on their own</string>
+    <string name="lilaunch_shuffle_frequency">Frequency</string>
+    <string name="lilaunch_shuffle_on_lock">On Lock</string>
+    <string name="lilaunch_shuffle_hourly">Hourly</string>
+    <string name="lilaunch_shuffle_daily">Daily</string>
+    <string name="lilaunch_shuffle_off">Off</string>
+    <plurals name="lilaunch_shuffle_count">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
 </resources>

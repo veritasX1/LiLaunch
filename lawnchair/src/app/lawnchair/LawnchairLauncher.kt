@@ -190,6 +190,8 @@ class LawnchairLauncher : QuickstepLauncher() {
         // Ansicht „Heute“ links der ersten Seite, solange kein Feed-Dienst angebunden ist
         super.setLauncherOverlay(todayPage)
         todayPage.resumePending()
+        // Foto-Shuffle (ec34e814): „Beim Sperren“ = Bildschirm aus
+        registerReceiver(shuffleReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
         // Unscharfe Fassung des in LiLaunch gewählten Hintergrundbilds für Ordner und Dock laden
         refreshWallpaperSurfaces()
         WallpaperManager.getInstance(this)
@@ -568,6 +570,11 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         restartIfPending()
+        // Foto-Shuffle: stündlich/täglich beim Zurückkehren prüfen
+        val shuffleContext = applicationContext
+        Executors.UI_HELPER_EXECUTOR.execute {
+            app.lawnchair.wallpaper.LiShuffle.maybeAdvance(shuffleContext, "resume")
+        }
         refreshWallpaperSurfaces()
         // „Automatisch“ in Bearbeiten › Anpassen: Symbole nach Hell/Dunkel-Wechsel umfärben
         (com.android.launcher3.graphics.ThemeManager.INSTANCE.get(this) as? app.lawnchair.icons.LawnchairThemeManager)
@@ -599,7 +606,17 @@ class LawnchairLauncher : QuickstepLauncher() {
         refreshPredictionContainersFromModel()
     }
 
+    private val shuffleReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: Intent) {
+            val appContext = applicationContext
+            Executors.UI_HELPER_EXECUTOR.execute {
+                app.lawnchair.wallpaper.LiShuffle.maybeAdvance(appContext, app.lawnchair.wallpaper.LiShuffle.ON_LOCK)
+            }
+        }
+    }
+
     override fun onDestroy() {
+        runCatching { unregisterReceiver(shuffleReceiver) }
         super.onDestroy()
         debugBadges.unregister()
         debugFolder.unregister()

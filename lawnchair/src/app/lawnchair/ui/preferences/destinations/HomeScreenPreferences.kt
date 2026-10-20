@@ -24,6 +24,12 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.Dispatchers
+import app.lawnchair.wallpaper.LiShuffle
+import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -139,6 +145,7 @@ fun HomeScreenPreferences(
         }
         PreferenceGroup(heading = stringResource(id = R.string.wallpaper)) {
             LiWallpaperPreference()
+            LiShufflePreference()
             SwitchPreference(
                 prefs.wallpaperScrolling.getAdapter(),
                 label = stringResource(id = R.string.lilaunch_wallpaper_scrolling_label),
@@ -299,6 +306,49 @@ fun HomeScreenTextColorPreference(
         label = stringResource(id = R.string.home_screen_text_color),
         modifier = modifier,
     )
+}
+
+/**
+ * LiLaunch (ec34e814): Foto-Shuffle wie iOS 18 – Fotos über den System-Fotoauswähler, Häufigkeit
+ * „Beim Sperren“, „Stündlich“, „Täglich“ (ohne „Beim Tippen“: der Sperrbildschirm gehört Android).
+ */
+@Composable
+private fun LiShufflePreference() {
+    val context = LocalContext.current
+    val prefs = preferenceManager()
+    val scope = rememberCoroutineScope()
+    var count by remember { mutableIntStateOf(LiShuffle.photos(context).size) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch(Dispatchers.IO) {
+            count = LiShuffle.replacePhotos(context, uris)
+            if (prefs.lilaunchShuffleMode.get() == LiShuffle.OFF) {
+                prefs.lilaunchShuffleMode.set(LiShuffle.DAILY)
+            }
+            LiShuffle.advance(context)
+        }
+    }
+    ClickablePreference(
+        label = stringResource(id = R.string.lilaunch_shuffle_label),
+        subtitle = if (count == 0) {
+            stringResource(id = R.string.lilaunch_shuffle_description)
+        } else {
+            pluralStringResource(id = R.plurals.lilaunch_shuffle_count, count = count, count)
+        },
+        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+    )
+    if (count > 0) {
+        ListPreference(
+            adapter = prefs.lilaunchShuffleMode.getAdapter(),
+            entries = listOf(
+                ListPreferenceEntry(LiShuffle.ON_LOCK) { stringResource(R.string.lilaunch_shuffle_on_lock) },
+                ListPreferenceEntry(LiShuffle.HOURLY) { stringResource(R.string.lilaunch_shuffle_hourly) },
+                ListPreferenceEntry(LiShuffle.DAILY) { stringResource(R.string.lilaunch_shuffle_daily) },
+                ListPreferenceEntry(LiShuffle.OFF) { stringResource(R.string.lilaunch_shuffle_off) },
+            ),
+            label = stringResource(id = R.string.lilaunch_shuffle_frequency),
+        )
+    }
 }
 
 /**

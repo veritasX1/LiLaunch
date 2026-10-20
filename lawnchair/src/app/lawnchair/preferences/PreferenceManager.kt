@@ -183,6 +183,10 @@ class PreferenceManager @Inject constructor(
     val lilaunchTodayWidgets = StringPref("lilaunch_today_widgets", "")
     // LiLaunch (b4f918e3): gesperrte Apps (Paketnamen, „;“-getrennt)
     val lilaunchLockedApps = StringPref("lilaunch_locked_apps", "")
+    // LiLaunch (ec34e814): Foto-Shuffle – Häufigkeit, Stelle in der Liste, letzter Wechsel (ms)
+    val lilaunchShuffleMode = StringPref("lilaunch_shuffle_mode", "off")
+    val lilaunchShuffleIndex = IntPref("lilaunch_shuffle_index", -1)
+    val lilaunchShuffleLast = StringPref("lilaunch_shuffle_last", "0")
     // offenes „Widget hinzufügen“ für „Heute“ („kennung:größe“), übersteht das Beenden des Prozesses
     val lilaunchTodayPending = StringPref("lilaunch_today_pending", "")
     // Einmal gewählt (oder vorgeschlagen): danach kein neuer Vorschlag aus dem Hintergrund
