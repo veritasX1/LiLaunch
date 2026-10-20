@@ -126,7 +126,10 @@ public class Hotseat extends FrameLayout implements Insettable {
 
     // LiLaunch: schwebendes Dock wie iOS 18 – Ränder nach Apples Sketch-Vorlage (Richard, 7a3e3c20):
     // Innenabstand oben/unten 19 pt, seitlich 16 pt zum Bildschirm (× 432/402 ≈ 1,075 → dp)
-    private static final int FLOATING_DOCK_ICON_MARGIN_DP = 20;
+    // Die Symbolplatte sitzt ≈ 1,6 dp über bzw. 3,2 dp unter den Symbolgrenzen (Schattenrand im Bild);
+    // oben 22/unten 17 ergibt je ≈ 20 dp um die Platte (Michelle 0.2.66: 18,4/23,2 bei 20/20)
+    private static final int FLOATING_DOCK_ICON_MARGIN_TOP_DP = 22;
+    private static final int FLOATING_DOCK_ICON_MARGIN_BOTTOM_DP = 17;
     private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 17;
     private static final int FLOATING_DOCK_ICON_SHIFT_DP = 12;
     /** Vorgabe der Dock-Ecken (dp); steht sie unverändert, richten sich die Ecken nach der Dock-Höhe. */
@@ -880,9 +883,8 @@ public class Hotseat extends FrameLayout implements Insettable {
         int top;
         int bottom;
         if (icons != null) {
-            int margin = dpToPx(FLOATING_DOCK_ICON_MARGIN_DP);
-            top = Math.max(0, icons.top - margin);
-            bottom = Math.min(getHeight(), icons.bottom + margin);
+            top = Math.max(0, icons.top - dpToPx(FLOATING_DOCK_ICON_MARGIN_TOP_DP));
+            bottom = Math.min(getHeight(), icons.bottom + dpToPx(FLOATING_DOCK_ICON_MARGIN_BOTTOM_DP));
         } else {
             top = getPaddingTop();
             bottom = getHeight() - getPaddingBottom();

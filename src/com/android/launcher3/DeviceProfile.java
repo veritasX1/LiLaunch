@@ -181,10 +181,12 @@ public class DeviceProfile {
      * Statusleiste → Kapsel wie Apple verteilt – erste Symbol-Oberkante ≈ 45 dp unter der Statusleiste,
      * Teilung ≈ 108,7 dp, letzte Beschriftung → Kapsel 48–60 dp. Ausgangslage 0.2.65 (g84): Zelle
      * 116 dp, erste Zelle 11 dp unter der Statusleiste, Symbol 12 dp unter Zellanfang. Unten zusätzlich
-     * +6 dp, weil das Dock mit Apples Innenabstand (Hotseat FLOATING_DOCK_ICON_MARGIN_DP 20) höher reicht.
+     * +6 dp, weil das Dock mit Apples Innenabstand (Hotseat FLOATING_DOCK_ICON_MARGIN_*) höher reicht.
+     * 0.2.66 (+26/+73): Teilung 108,0, erste Symbol-Oberkante 46,4 ✔, Beschriftung → Kapsel 64,8 ✘ →
+     * unten 10 dp weniger (Teilung ≈ 109,6, Dock oben 2 dp höher) für ≈ 54 dp.
      */
     private static final float LILAUNCH_EXTRA_WORKSPACE_TOP_DP = 26f;
-    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 73f;
+    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 63f;
     private final int mWorkspacePageIndicatorOverlapWorkspace;
 
     // Workspace icons
