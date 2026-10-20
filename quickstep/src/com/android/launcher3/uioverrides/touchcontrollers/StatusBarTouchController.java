@@ -221,6 +221,13 @@ public class StatusBarTouchController implements TouchController {
     }
 
     private boolean canInterceptTouch(MotionEvent ev) {
+        // LiLaunch: Wie iOS 18 öffnet ein Zug nach unten mitten auf dem Home-Bildschirm nicht die
+        // Mitteilungen – die kommen nur vom oberen Rand, und den bedient das System selbst. Die Mitte
+        // gehört später der Suche (Phase 2, 582a1950). Lawnchairs Geste fing sonst Züge ab, die ein
+        // Symbol ins Dock ziehen sollten (Michelle cf3e8f23: 4 von 4 Versuchen).
+        if (mLauncher instanceof app.lawnchair.LawnchairLauncher) {
+            return false;
+        }
         // LiLaunch: Im Wackelmodus wird gezogen, nicht die Mitteilungsleiste geöffnet
         if (mLauncher instanceof app.lawnchair.LawnchairLauncher lawnchair
                 && lawnchair.getJiggleMode().isActive()) {

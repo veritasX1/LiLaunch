@@ -78,12 +78,22 @@ class VerticalSwipeTouchController(
         ) {
             noIntercept = true
         }
+        if (!noIntercept && ev.actionMasked != MotionEvent.ACTION_DOWN && isHoldingItem()) {
+            // LiLaunch: Nach langem Drücken liegt das Kontextmenü offen bzw. ein Symbol am Finger –
+            // ein Zug nach unten zieht dann das Symbol und öffnet nicht die Mitteilungen
+            // (Michelle cf3e8f23: 4 von 4 Zügen ins Dock öffneten die Mitteilungsleiste)
+            noIntercept = true
+        }
         if (noIntercept) {
             return false
         }
         onControllerTouchEvent(ev)
         return detector.isDraggingOrSettling
     }
+
+    private fun isHoldingItem() = launcher.dragController.isDragging ||
+        AbstractFloatingView.getTopOpenView(launcher) != null ||
+        launcher.jiggleMode.isActive
 
     override fun onControllerTouchEvent(ev: MotionEvent): Boolean {
         // We don't need to check when the pointer count changes during a swipe
@@ -109,8 +119,9 @@ class VerticalSwipeTouchController(
         if (isIconSwipe) {
             return false
         }
+        // LiLaunch: Im Wackelmodus wird gezogen, nicht gewischt
         return AbstractFloatingView.getTopOpenView(launcher) == null &&
-            launcher.isInState(LauncherState.NORMAL)
+            launcher.isInState(LauncherState.NORMAL) && !launcher.jiggleMode.isActive
     }
 
     override fun onDragStart(start: Boolean) {
