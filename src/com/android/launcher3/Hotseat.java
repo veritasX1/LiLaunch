@@ -131,7 +131,8 @@ public class Hotseat extends FrameLayout implements Insettable {
     private static final int FLOATING_DOCK_ICON_MARGIN_TOP_DP = 22;
     private static final int FLOATING_DOCK_ICON_MARGIN_BOTTOM_DP = 17;
     private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 17;
-    private static final int FLOATING_DOCK_ICON_SHIFT_DP = 12;
+    // Symbole tiefer: iOS-Dock endet 17 pt (≈ 18 dp) über dem Bildschirmrand (Michelle 0.2.67: 29,2 dp bei 12)
+    private static final int FLOATING_DOCK_ICON_SHIFT_DP = 23;
     /** Vorgabe der Dock-Ecken (dp); steht sie unverändert, richten sich die Ecken nach der Dock-Höhe. */
     public static final float FLOATING_DOCK_DEFAULT_CORNER_DP = 44f;
     /** iOS 18: Die Cupertino-Ecke reicht über ≈ 47 % der Dock-Höhe – fast eine Kapsel. */
@@ -557,8 +558,9 @@ public class Hotseat extends FrameLayout implements Insettable {
         Rect padding = grid.getHotseatLayoutPadding(getContext());
         if (mFloatingDockBackground != null && !grid.isVerticalBarLayout()) {
             // LiLaunch: Symbole etwas tiefer, damit über ihnen Platz für die Dock-Fläche bleibt
-            int shift = Math.min(dpToPx(FLOATING_DOCK_ICON_SHIFT_DP),
-                    Math.max(0, padding.bottom - insets.bottom));
+            // Die Dock-Fläche darf wie bei iOS in den Bereich der Gestenleiste reichen, die Symbole
+            // bleiben darüber; daher nur durch die untere Polsterung selbst begrenzt
+            int shift = Math.min(dpToPx(FLOATING_DOCK_ICON_SHIFT_DP), Math.max(0, padding.bottom));
             padding.top += shift;
             padding.bottom -= shift;
         }
