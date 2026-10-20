@@ -85,7 +85,7 @@
     <string name="label">Titel</string>
     <string name="icons">Symbole</string>
     <string name="grid">Raster</string>
-    <string name="layout">Layout</string>
+    <string name="layout">Anordnung</string>
     <!-- Generic styling options -->
     <string name="show_wallpaper">Hintergrundbild anzeigen</string>
     <string name="wallpaper">Hintergrund</string>
@@ -98,8 +98,8 @@
     <!-- Miscellaneous -->
     <string name="what_to_show">Was angezeigt werden soll</string>
     <string name="wallpapers">Hintergrundbilder</string>
-    <string name="caddy_beta">Caddy (beta)</string>
-    <string name="caddy">Caddy</string>
+    <string name="caddy_beta">Ordner (Beta)</string>
+    <string name="caddy">Ordner</string>
     <string name="app_drawer_folder">Ordner in App-Übersicht</string>
     <string name="selected_apps">Ausgewählte Apps</string>
     <string name="add_apps">Apps hinzufügen</string>
@@ -138,7 +138,7 @@
     <string name="general_label">Allgemein</string>
     <string name="general_description">Farben, Symbolpakete, Kennzeichen</string>
     <string name="home_screen_label">Home-Bildschirm</string>
-    <string name="home_screen_description">Feed, Raster, Symbole</string>
+    <string name="home_screen_description">Heute-Ansicht, Raster, Symbole</string>
     <string name="home_screen_actions">Home-Bildschirm-Aktionen</string>
     <string name="dock_label">Dock</string>
     <string name="dock_description">Suchleiste, Symbolanzahl</string>
@@ -182,7 +182,7 @@
     <string name="gesturenavcontract_label">API für GestureNavContract verwenden</string>
     <string name="gesturenavcontract_description">Androids erweiterte Animationen bei der Gestensteuerung unterstützen</string>
     <string name="gesturenavcontract_warning_incompatibility">Dein Gerät wird nicht vollständig unterstützt. Manche Animationen können fehlerhaft aussehen.</string>
-    <string name="vibration_feedback_level_label">Vibrations-Feedback-Level</string>
+    <string name="vibration_feedback_level_label">Stärke der Haptik</string>
     <string name="vibration_feedback_no_feedback_choice">Aus</string>
     <string name="vibration_feedback_minimal_choice">Minimal</string>
     <string name="vibration_feedback_default_choice">Standard</string>
@@ -219,9 +219,9 @@
     -->
     <string name="set_default_launcher_tip">Um auf Verknüpfungen und zusätzliche Funktionen zuzugreifen, richte LiLaunch als Standard-Start-App ein</string>
     <string name="notification_dots">Kennzeichen</string>
-    <string name="show_notification_count">Benachrichtigungszähler anzeigen</string>
+    <string name="show_notification_count">Kennzeichen mit Zahl anzeigen</string>
     <string name="notification_dots_color">Farbe der Kennzeichen</string>
-    <string name="notification_dots_text_color">Benachrichtigungszähler-Farbe</string>
+    <string name="notification_dots_text_color">Farbe der Kennzeichen</string>
     <string name="notification_dots_color_contrast_warning_always">Die Farben von Kennzeichen und Zahl unterscheiden sich zu wenig</string>
     <string name="notification_dots_color_contrast_warning_sometimes">Die Farben von Kennzeichen und Zahl unterscheiden sich nicht immer genug</string>
     <!--
@@ -349,12 +349,12 @@
     <string name="theme_follow_wallpaper">An Hintergrund anpassen</string>
     <!-- Color style -->
     <string name="color_style_label">Farbstil</string>
-    <string name="color_style_spritz">Spritz</string>
-    <string name="color_style_tonal_spot">Tonal Spot</string>
+    <string name="color_style_spritz">Spritzig</string>
+    <string name="color_style_tonal_spot">Tonaler Akzent</string>
     <string name="color_style_vibrant">Lebendig</string>
     <string name="color_style_expressive">Ausdrucksvoll</string>
     <string name="color_style_rainbow">Regenbogen</string>
-    <string name="color_style_fruit_salad">Fruit Salad</string>
+    <string name="color_style_fruit_salad">Obstsalat</string>
     <string name="color_style_content">Inhalt</string>
     <string name="color_style_monochromatic">Einfarbig</string>
     <!-- Accent color and color picker -->
@@ -418,8 +418,8 @@
     <string name="onboarding_swipe_up">Nach oben wischen, um alle Apps zu sehen</string>
     <!-- Smartspacer strings -->
     <string name="maximum_number_of_targets">Maximale Anzahl von Zielen</string>
-    <string name="open_smartspacer_settings">Smartspacer Einstellungen öffnen</string>
-    <string name="smartspacer_settings">Smartspacer Einstellungen</string>
+    <string name="open_smartspacer_settings">Smartspacer-Einstellungen öffnen</string>
+    <string name="smartspacer_settings">Smartspacer-Einstellungen</string>
     <!-- Setup settings -->
     <string name="smartspace_requires_setup">Zum Einrichten tippen</string>
     <string name="event_provider_missing_notification_dots">Für %1$s die Kennzeichen an App-Symbolen einschalten</string>
@@ -487,7 +487,7 @@
     <string name="nova_folder_label">Ordner</string>
     <string name="nova_shortcut_label">Verknüpfungen</string>
     <string name="nova_icon_pack_label">Symbol-Paket</string>
-    <string name="create_backup_description">Einstellungen und Launcher-Layout exportieren</string>
+    <string name="create_backup_description">Einstellungen und Anordnung des Home-Bildschirms exportieren</string>
     <string name="restore_backup_description">Eine zuvor erstellte Sicherung importieren</string>
     <string name="restore_nova_backup_description">Layout aus einer Nova-Launcher-Sicherung importieren</string>
     <!--
@@ -560,14 +560,14 @@
     <string name="wallpaper_blur">Bildschirmhintergrund unscharf machen (experimentell)</string>
     <string name="wallpaper_background_blur">Unschärfe-Intensität</string>
     <string name="wallpaper_background_blur_factor">Faktor-Schwellenwert</string>
-    <string name="home_lawn_deck_label">Deck</string>
-    <string name="home_lawn_deck_label_beta">Deck (Beta)</string>
+    <string name="home_lawn_deck_label">Alle Apps auf dem Home-Bildschirm</string>
+    <string name="home_lawn_deck_label_beta">Alle Apps auf dem Home-Bildschirm (Beta)</string>
     <string name="home_lawn_deck_description">Alle Apps direkt auf dem Home-Bildschirm, ohne App-Übersicht – einfach und übersichtlich</string>
     <string name="auto_add_shortcuts_label">Neue Apps zum Home-Bildschirm hinzufügen</string>
-    <string name="minus_one_enable">Feed anzeigen</string>
+    <string name="minus_one_enable">Heute-Ansicht anzeigen</string>
     <string name="minus_one_unavailable">Keine Feed-Apps installiert</string>
-    <string name="minus_one">Feed</string>
-    <string name="feed_provider">Feed-Anbieter</string>
+    <string name="minus_one">Heute-Ansicht</string>
+    <string name="feed_provider">Anbieter der Heute-Ansicht</string>
     <string name="wallpaper_scrolling_label">Hintergrund scrollen</string>
     <string name="wallpaper_depth_effect_label">Hintergrundbild-Tiefeneffekt</string>
     <string name="wallpaper_depth_effect_description">Beim Wechsel der Launcher-Bereiche Bildschirmhintergrund rein- und rauszoomen</string>
@@ -594,9 +594,9 @@
     <string name="edit_mode_page_strip_home_selected">Standard-Startseite</string>
     <!-- LiLaunch: Komma und „deine“ klein (Michelle 18.10.) -->
     <string name="edit_mode_page_strip_tip">Ziehe Seiten, um sie neu anzuordnen. Tippe auf das Haus-Symbol, um deine Standard-Startseite festzulegen.</string>
-    <string name="popup_menu">Pop-up-Menü</string>
-    <string name="popup_menu_items">Pop-up-Menü-Einträge</string>
-    <string name="edit_menu_items">Pop-up-Menü-Einträge bearbeiten</string>
+    <string name="popup_menu">Schnellaktionen</string>
+    <string name="popup_menu_items">Einträge der Schnellaktionen</string>
+    <string name="edit_menu_items">Schnellaktionen bearbeiten</string>
     <string name="wallpaper_quick_picker">Hintergrundbild-Schnellwahl</string>
     <string name="status_bar_label">Statusleiste</string>
     <string name="show_status_bar">Statusleiste anzeigen</string>
@@ -675,7 +675,7 @@
     <string name="pref_all_apps_show_scrollbar_title">Scroll-Leiste anzeigen</string>
     <string name="app_drawer_columns">Spalten der App-Übersicht</string>
     <string name="row_height_label">Zeilenhöhe</string>
-    <string name="app_drawer_haptic_feedback_label">Haptisches Feedback</string>
+    <string name="app_drawer_haptic_feedback_label">Haptik</string>
     <string name="app_drawer_indent_label">Horizontaler Abstand</string>
     <string name="app_drawer_bg_color_label">Hintergrundfarbe</string>
     <string name="work_profile_tab_background_label">Hintergrundfarbe der Tabs</string>
@@ -823,4 +823,6 @@
     <string name="please_wait">Bitte warten…</string>
     <!-- LiLaunch (3dae5695): deutsch mit Leerzeichen vor dem Prozentzeichen -->
     <string name="n_percent">%1$d %%</string>
+    <string name="smartspace_long_press_popup_feedback">Rückmeldung</string>
+    <string name="manage_windows_icon_text">Fenster %1$d öffnen</string>
 </resources>
