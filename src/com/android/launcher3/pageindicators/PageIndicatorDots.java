@@ -94,6 +94,14 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     // LiLaunch: Im Wackelmodus liegen die Punkte auf einer Kapsel, ein Tipp öffnet die
     // Seitenübersicht (iOS 18, Apple Support 108324). Auch bei nur einer Seite sichtbar.
     private boolean mEditCapsule;
+    /**
+     * LiLaunch: iOS 18 laut Apples Sketch-Vorlage „Home Screen“ (Richard, 2c3d6a53): Kapsel 30 pt
+     * hoch, 20 pt frei über dem Dock.
+     */
+    public static final float LILAUNCH_CAPSULE_HEIGHT_DP = 30f;
+    public static final float LILAUNCH_DOCK_GAP_DP = 20f;
+    /** Höhe des Bereichs der Seitenpunkte über dem Dock, damit die Kapsel nicht beschnitten wird. */
+    public static final float LILAUNCH_AREA_HEIGHT_DP = 34f;
     private final Paint mCapsulePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final RectF sCapsuleRect = new RectF();
 
@@ -512,7 +520,7 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             int dots = Math.max(mNumPages, 1);
             float padH = mDotRadius * 3.5f;
             float halfW = (mCircleGap * (dots - 1)) / 2 + mDotRadius + padH;
-            float halfH = mDotRadius * 3.2f;
+            float halfH = LILAUNCH_CAPSULE_HEIGHT_DP * getResources().getDisplayMetrics().density / 2;
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
             sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);

@@ -138,6 +138,8 @@ public class Hotseat extends FrameLayout implements Insettable {
     private float mFloatingDockCornerRadius;
     private boolean mFloatingDockCornerFollowsHeight;
     private final Paint mFloatingDockPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** LiLaunch: Abstand der Dock-Oberkante vom unteren Rand des Docks, -1 ohne Fläche. */
+    private int mLiLaunchDockTopFromBottom = -1;
     private final Path mFloatingDockPath = new Path();
     private final Rect mFloatingDockBounds = new Rect();
     private final Rect mTempIconBounds = new Rect();
@@ -799,6 +801,12 @@ public class Hotseat extends FrameLayout implements Insettable {
             if (!mFloatingDockBounds.isEmpty()) {
                 drawFloatingDock(canvas);
             }
+            // Seitenpunkte stehen über der Dock-Fläche, nicht über dem Hotseat-Bereich (2c3d6a53)
+            int fromBottom = mFloatingDockBounds.isEmpty() ? -1 : getHeight() - mFloatingDockBounds.top;
+            if (fromBottom != mLiLaunchDockTopFromBottom) {
+                mLiLaunchDockTopFromBottom = fromBottom;
+                if (mWorkspace != null) post(mWorkspace::setPageIndicatorInset);
+            }
         }
         super.dispatchDraw(canvas);
     }
@@ -892,6 +900,11 @@ public class Hotseat extends FrameLayout implements Insettable {
                 ? out.height() * FLOATING_DOCK_CORNER_HEIGHT_FACTOR
                 : mFloatingDockCornerRadius;
         return Math.min(corner, Math.min(out.width(), out.height()) / 2f);
+    }
+
+    /** LiLaunch: Abstand der Dock-Oberkante vom unteren Bildrand, -1 ohne schwebendes Dock. */
+    public int getLiLaunchDockTopFromBottom() {
+        return mFloatingDockBackground != null && !mHasVerticalHotseat ? mLiLaunchDockTopFromBottom : -1;
     }
 
     private int dpToPx(int dp) {

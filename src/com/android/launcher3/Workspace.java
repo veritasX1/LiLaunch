@@ -112,6 +112,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicator;
+import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.statemanager.StateManager;
 import com.android.launcher3.statemanager.StateManager.StateHandler;
 import com.android.launcher3.statemanager.StateManager.StateListener;
@@ -414,7 +415,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         setPageIndicatorInset();
     }
 
-    private void setPageIndicatorInset() {
+    // LiLaunch: public, damit das Dock nach einer Änderung seiner Oberkante neu auslegen lässt
+    public void setPageIndicatorInset() {
         DeviceProfile grid = mLauncher.getDeviceProfile();
 
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) mPageIndicator.getLayoutParams();
@@ -429,6 +431,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             lp.leftMargin = lp.rightMargin = 0;
             lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM;
             lp.bottomMargin = grid.hotseatBarSizePx - grid.workspaceCellPaddingXPx;
+            lp.height = getResources().getDimensionPixelSize(R.dimen.workspace_page_indicator_height);
+            // LiLaunch: wie iOS 18 frei über der schwebenden Dock-Fläche (Olaf 2c3d6a53: Pille ragte
+            // ≈ 5 dp ins Dock). Bereich hoch genug für die 30-dp-Kapsel im Wackelmodus.
+            Hotseat hotseat = mLauncher.getHotseat();
+            int dockTop = hotseat != null ? hotseat.getLiLaunchDockTopFromBottom() : -1;
+            if (dockTop > 0) {
+                float density = getResources().getDisplayMetrics().density;
+                lp.height = Math.round(PageIndicatorDots.LILAUNCH_AREA_HEIGHT_DP * density);
+                lp.bottomMargin = dockTop + Math.round((PageIndicatorDots.LILAUNCH_DOCK_GAP_DP
+                        - (PageIndicatorDots.LILAUNCH_AREA_HEIGHT_DP
+                        - PageIndicatorDots.LILAUNCH_CAPSULE_HEIGHT_DP) / 2) * density);
+            }
         }
         mPageIndicator.setLayoutParams(lp);
     }
