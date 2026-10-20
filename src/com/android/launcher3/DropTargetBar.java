@@ -34,7 +34,6 @@ import com.android.app.animation.Interpolators;
 import com.android.launcher3.dragndrop.DragController;
 import com.android.launcher3.dragndrop.DragController.DragListener;
 import com.android.launcher3.dragndrop.DragOptions;
-import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 
 /*
  * The top bar containing various drop targets: Delete/App Info/Uninstall.
@@ -334,13 +333,12 @@ public class DropTargetBar extends FrameLayout
     }
 
     /**
-     * LiLaunch: Wie bei iOS 18 gibt es beim Ziehen von Apps und Ordnern keine Leiste
-     * „Entfernen“ – das geht über das „–“ im Wackelmodus oder das Kontextmenü (Karte 15101fb6).
-     * Widgets haben noch kein „–“, und Bedienungshilfen brauchen die Ziele, dort bleibt sie.
+     * LiLaunch: Wie bei iOS 18 gibt es beim Ziehen von Apps, Ordnern und Widgets keine Leiste
+     * „Entfernen“ – das geht über das „–“ im Wackelmodus oder das Kontextmenü (Karten 15101fb6,
+     * 82c8a286). Bedienungshilfen brauchen die Ziele, dort bleibt sie.
      */
     public static boolean showsDropTargets(DropTarget.DragObject dragObject, DragOptions options) {
-        return options.isAccessibleDrag || options.isKeyboardDrag
-                || dragObject.dragInfo instanceof LauncherAppWidgetInfo;
+        return options.isAccessibleDrag || options.isKeyboardDrag;
     }
 
     /**

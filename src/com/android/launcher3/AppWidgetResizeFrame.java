@@ -219,6 +219,11 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     }
 
     public static void showForWidget(LauncherAppWidgetHostView widget, CellLayout cellLayout) {
+        // LiLaunch (82c8a286): nie Androids Größenrahmen – auch nicht nach „Widget hinzufügen“
+        // aus der Galerie (Launcher.showWidgetResizeFrame); Größe wie iOS 18 am Bogen
+        if (Launcher.getLauncher(cellLayout.getContext()) instanceof app.lawnchair.LawnchairLauncher) {
+            return;
+        }
         PreferenceManager2 pref2 = PreferenceManager2.getInstance(widget.getContext());
         boolean force = PreferenceCacheExtensionsKt.firstCached(pref2.getForceWidgetResize());
         boolean unlimited = PreferenceCacheExtensionsKt.firstCached(pref2.getWidgetUnlimitedSize());
