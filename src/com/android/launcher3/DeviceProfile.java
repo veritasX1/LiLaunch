@@ -176,6 +176,12 @@ public class DeviceProfile {
 
     // Workspace page indicator
     public int workspacePageIndicatorHeight;
+    /**
+     * LiLaunch: iOS 18 lässt zwischen Beschriftung der letzten Reihe und Seitenpunkt-Kapsel 48–50 pt
+     * frei (Richard, Apples Sketch-Vorlage, 7a3e3c20). 0.2.64 hatte ≈ 3 dp; die Zellen werden mit
+     * kleiner, daher etwas mehr als die Differenz. Michelle misst nach.
+     */
+    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 49f;
     private final int mWorkspacePageIndicatorOverlapWorkspace;
 
     // Workspace icons
@@ -1804,6 +1810,8 @@ public class DeviceProfile {
                 paddingBottom +=
                         workspacePageIndicatorHeight - mWorkspacePageIndicatorOverlapWorkspace;
             }
+            // LiLaunch: Platz zwischen letzter Reihe und Seitenpunkt-Kapsel wie iOS 18
+            paddingBottom += pxFromDp(LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP, mMetrics);
             int paddingTop = workspaceTopPadding + (mIsScalableGrid ? 0 : edgeMarginPx);
             int paddingLeft = desiredWorkspaceHorizontalMarginPx;
             int paddingRight = desiredWorkspaceHorizontalMarginPx;
