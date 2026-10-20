@@ -559,8 +559,13 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             // Tippfläche 34 dp, sichtbar nur eine flachere Kapsel – sie reicht nicht mehr über die Symbole
             val visualInset = ((dp(MIN_TOUCH_DP) - dp(PILL_HEIGHT_DP)) / 2f).toInt()
             background = InsetDrawable(
-                GradientDrawable().apply {
-                    cornerRadius = dp(PILL_HEIGHT_DP) / 2f
+                // 1c1dbf2f: Radius immer halbe Höhe – bei 200 % Schrift wird die Kapsel höher
+                object : GradientDrawable() {
+                    override fun onBoundsChange(r: Rect) {
+                        super.onBoundsChange(r)
+                        cornerRadius = r.height() / 2f
+                    }
+                }.apply {
                     setColor(ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA))
                 },
                 0,
