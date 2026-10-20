@@ -20,12 +20,15 @@ package app.lawnchair.wallpaper
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LightingColorFilter
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
+import kotlin.math.roundToInt
 import li.material.LiMaterial
 
 /**
@@ -41,6 +44,7 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
     private val dst = RectF()
     private val location = IntArray(2)
     private var rezept: LiMaterial.Rezept? = null
+    private var paintDim = 1f
     private val layers = Paint(Paint.ANTI_ALIAS_FLAG)
     private val full = Path()
 
@@ -98,6 +102,13 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
         val left = (screenW - screenW * scale) / 2f - location[0]
         val top = (screenH - screenH * scale) / 2f - location[1]
         dst.set(left, top, left + screenW * scale, top + screenH * scale)
+        // Wie das echte Bild: SystemUI dunkelt Bilder mittlerer Helligkeit ab
+        val dim = LiWallpaper.systemDimFactor
+        if (dim != paintDim) {
+            paintDim = dim
+            val c = (255 * dim).roundToInt()
+            paint.colorFilter = if (dim == 1f) null else LightingColorFilter(Color.rgb(c, c, c), 0)
+        }
         canvas.drawBitmap(bitmap, src, dst, paint)
         rezept?.zeichnen(canvas, full, layers)
     }

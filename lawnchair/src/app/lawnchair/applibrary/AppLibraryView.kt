@@ -576,7 +576,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         const val SEARCH_TEXT_PT = 17f
         const val SEARCH_ICON_PT = 22f
         const val SEARCH_TOP_PT = 23f // Richard ≈ 23 (unsicher), Michelle 0.2.80: 8 zu knapp
-        const val SEARCH_GAP_PT = 23f
+        const val SEARCH_GAP_PT = 32f // Handbuch-Abbildung ≈ 32 (Richard/Michelle 582a1950, vorher 23)
         const val LABEL_PT = 12f
         const val LABEL_GAP_PT = 6f
         const val EXPANDED_TITLE_PT = 22f

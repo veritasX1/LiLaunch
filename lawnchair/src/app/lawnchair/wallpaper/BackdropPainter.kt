@@ -62,6 +62,7 @@ class BackdropPainter {
     // Farbfilter aus Sättigung (LiMaterial-Rezept) und Abdunklung, nur bei Änderung neu
     private var filterSaturation = 1f
     private var filterBrightness = 1f
+    private var filterSystemDim = 1f
     private var filterDimmed = false
     private var filter: ColorFilter? = null
 
@@ -107,16 +108,21 @@ class BackdropPainter {
      * Hintergrund (Sonnen-Knopf: Ausschnitt genauso dunkel wie die Ebene darunter) als ein Filter.
      */
     private fun filter(saturation: Float, brightness: Float, dimmed: Boolean): ColorFilter? {
-        if (saturation == 1f && brightness == 1f) return if (dimmed) WallpaperDimView.DIM_FILTER else null
+        // Abdunklung durch SystemUI (LiWallpaper.systemDimFactor), sonst wäre der Ausschnitt heller als das Bild
+        val systemDim = LiWallpaper.systemDimFactor
+        if (saturation == 1f && brightness == 1f && systemDim == 1f) {
+            return if (dimmed) WallpaperDimView.DIM_FILTER else null
+        }
         if (filter == null || saturation != filterSaturation || brightness != filterBrightness ||
-            dimmed != filterDimmed
+            systemDim != filterSystemDim || dimmed != filterDimmed
         ) {
             val matrix = ColorMatrix().apply { setSaturation(saturation) }
-            val f = brightness * if (dimmed) WallpaperDimView.DIM_FACTOR else 1f
+            val f = brightness * systemDim * if (dimmed) WallpaperDimView.DIM_FACTOR else 1f
             if (f != 1f) matrix.postConcat(ColorMatrix().apply { setScale(f, f, f, 1f) })
             filter = ColorMatrixColorFilter(matrix)
             filterSaturation = saturation
             filterBrightness = brightness
+            filterSystemDim = systemDim
             filterDimmed = dimmed
         }
         return filter

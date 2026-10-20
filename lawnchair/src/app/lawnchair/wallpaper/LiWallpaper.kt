@@ -17,6 +17,7 @@
 
 package app.lawnchair.wallpaper
 
+import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.res.Resources
@@ -106,6 +107,34 @@ object LiWallpaper {
         if (value != null && value >= 1f) value else 1.1f
     }
 
+    /**
+     * Faktor, mit dem SystemUI das Hintergrundbild abdunkelt: Bilder mittlerer Helligkeit (weder
+     * „dunkle Schrift“ noch „dunkles Design“ in den WallpaperColors) um config_wallpaperDimAmount,
+     * AOSP WallpaperService.Engine mShouldDimByDefault (Michelle 20.10.: × 0,95). Die Fassungen
+     * übernehmen ihn, damit Ausschnitt und Bild gleich hell sind. Stand des letzten [refresh].
+     */
+    @Volatile
+    @JvmStatic
+    var systemDimFactor = 1f
+        private set
+
+    private val defaultDimAmount: Float by lazy {
+        val res = Resources.getSystem()
+        val id = res.getIdentifier("config_wallpaperDimAmount", "dimen", "android")
+        val value = if (id != 0) runCatching { res.getFloat(id) }.getOrNull() else null
+        value?.takeIf { it in 0f..1f } ?: 0.05f
+    }
+
+    @WorkerThread
+    private fun computeSystemDimFactor(context: Context): Float {
+        val colors = runCatching {
+            WallpaperManager.getInstance(context).getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+        }.getOrNull() ?: return 1f
+        val hints = colors.colorHints
+        val dims = (hints and (WallpaperColors.HINT_SUPPORTS_DARK_TEXT or WallpaperColors.HINT_SUPPORTS_DARK_THEME)) == 0
+        return if (dims) 1f - defaultDimAmount else 1f
+    }
+
     /** Vom DepthController bei jedem gesendeten setWallpaperZoomOut aufrufen. */
     @JvmStatic
     fun setWallpaperZoomOut(zoom: Float) {
@@ -179,7 +208,9 @@ object LiWallpaper {
     fun refresh(context: Context): Boolean {
         val before = surface
         val oldScreen = screen
+        val oldDim = systemDimFactor
         screen = screenSize(context)
+        systemDimFactor = computeSystemDimFactor(context)
         val blurred = blurredIfCurrent(context) ?: run {
             preload(context)
             blurredIfCurrent(context)
@@ -188,7 +219,7 @@ object LiWallpaper {
         val still = !PreferenceManager.getInstance(context).wallpaperScrolling.get()
         surface = if (still) blurred else null
         menuSurface = if (surface != null) cachedMenu else null
-        return surface !== before || screen != oldScreen
+        return surface !== before || screen != oldScreen || systemDimFactor != oldDim
     }
 
     /**

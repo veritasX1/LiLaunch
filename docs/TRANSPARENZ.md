@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 20.10.2026, LiLaunch 0.2.96, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 20.10.2026, LiLaunch 0.2.101, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, von Michelle 🔵 gegen 0.2.52 geprüft (Kommentar auf 30b0d73b). Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -94,7 +94,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Berechtigung | Wofür | Wann gefragt |
 |---|---|---|
 | Kontakte (`READ_CONTACTS`) | Kontakte in der Suche | erst wenn du „Personen“ in der Suche einschaltest |
-| Foto für das Hintergrundbild (System-Fotoauswahl oder von einer anderen App übergeben, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte bzw. übergebene Foto (bei „Home-Bildschirm anpassen“ › Foto auch dieses zweite) | nur wenn du „Hintergrundbild wählen“ antippst oder ein Bild an LiLaunch übergibst. LiLaunch legt vom Home-Bild eine auf 1/8 verkleinerte Fassung (scharf, ab 0.2.96, daraus wird die Unschärfe gerechnet) und eine unscharfe Fassung für Dock und Ordner im App-Speicher ab (nicht in Sicherungen). Beide ersetzen die vorigen und werden gelöscht, sobald ein anderes Hintergrundbild gesetzt wird. Aus ihr liest LiLaunch auch die Helligkeit oben und unten, um Status- und Navigationsleiste hell oder dunkel zu zeichnen |
+| Foto für das Hintergrundbild (System-Fotoauswahl oder von einer anderen App übergeben, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte bzw. übergebene Foto (bei „Home-Bildschirm anpassen“ › Foto auch dieses zweite) | nur wenn du „Hintergrundbild wählen“ antippst oder ein Bild an LiLaunch übergibst. LiLaunch legt vom Home-Bild eine auf 1/8 verkleinerte Fassung (scharf, ab 0.2.96, daraus wird die Unschärfe gerechnet) und eine unscharfe Fassung für Dock und Ordner im App-Speicher ab (nicht in Sicherungen). Beide ersetzen die vorigen und werden gelöscht, sobald ein anderes Hintergrundbild gesetzt wird. Aus ihr liest LiLaunch auch die Helligkeit oben und unten, um Status- und Navigationsleiste hell oder dunkel zu zeichnen. Ab 0.2.101 fragt LiLaunch außerdem die vom System berechneten Farbhinweise des Hintergrundbilds ab (`WallpaperManager.getWallpaperColors`, ohne Berechtigung), um die Abdunklung durch das System in den Ausschnitten nachzubilden |
 | Ordner für die Dateisuche (Systemauswahl, keine Berechtigung) | Dateisuche nach Dateinamen | nur Ordner, die du unter Suche › Dateien selbst hinzufügst; „Entfernen“ gibt die Freigabe an Android zurück |
 | Private Bereiche (`ACCESS_HIDDEN_PROFILES`) | privaten Bereich von Android 15 anzeigen | Android gibt sie nur, solange LiLaunch als Home-Bildschirm eingestellt ist |
 | Benachrichtigungen anzeigen (`POST_NOTIFICATIONS`) | Hinweis nach einem Absturz mit Fehlerbericht | Android fragt beim ersten Mal |
