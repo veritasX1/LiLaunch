@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 19.10.2026, LiLaunch 0.2.53, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 20.10.2026, LiLaunch 0.2.95, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, von Michelle 🔵 gegen 0.2.52 geprüft (Kommentar auf 30b0d73b). Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -131,6 +131,28 @@ Guava, Dagger/Hilt, Room, Lottie (Animationen), FuzzyWuzzy (unscharfe Suche), Ho
 (Unschärfe), Reorderable, Smartspacer-SDK (spricht nur mit der App Smartspacer, falls
 installiert) und LeakCanary (nur in Debug-Fassungen, sucht Speicherlecks; dass es in der
 Release-Fassung fehlt, prüft `tools/apk-pruefen.py <apk> release`).
+
+### ONNX Runtime (KI-Modelle, ab 0.2.93)
+
+Für Einstellungen › „KI-Modelle“ ist ONNX Runtime 1.30.0 (Microsoft, MIT) eingebunden, nur für
+arm64-Geräte. Modelle bringt LiLaunch nicht mit: Man lädt eine `.onnx`-Datei selbst von einer
+Quelle seiner Wahl und wählt sie über die Dateiauswahl aus. Sie liegt dann in
+`no_backup/limodelle/` und läuft nur auf dem Gerät.
+
+ONNX Runtime enthält eine Telemetrie (1DS). LiLaunch sperrt sie dreifach:
+
+1. Der Start-Provider `ai.onnxruntime.TelemetryInitializer` ist aus dem Manifest entfernt, damit
+   wird der Java-Teil zum Senden (`ai.onnxruntime.telemetry.HttpClient`) nie eingerichtet.
+2. Jede ORT-Umgebung ruft `setTelemetry(false)` auf, in der Java-Schnittstelle der Name für
+   `DisableTelemetryEvents`.
+3. Die App hat weder `INTERNET` noch `ACCESS_NETWORK_STATE` (beide aus dem Manifest entfernt,
+   `tools/apk-pruefen.py` prüft das).
+
+Im Logcat steht beim ersten Laden eines Modells trotzdem
+`telemetry.cc:453 … 1DS Java HttpClient was not initialized`. Das meldet der native Teil beim
+Anlegen der Umgebung, noch bevor `setTelemetry(false)` greifen kann. Gemeint ist damit, dass
+Punkt 1 wirkt: Es gibt keinen Weg zum Senden, und ohne Internet-Berechtigung verlässt nichts das
+Gerät.
 
 ## Lizenz
 

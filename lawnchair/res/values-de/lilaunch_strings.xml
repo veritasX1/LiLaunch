@@ -133,8 +133,8 @@
     <string name="lilaunch_models_details">%1$s · %2$d × %3$d</string>
     <string name="lilaunch_models_add">Modell hinzufügen …</string>
     <string name="lilaunch_models_checking">Modell wird geprüft …</string>
-    <string name="lilaunch_models_selected">Ausgewählt</string>
-    <string name="lilaunch_models_remove">Modell entfernen</string>
+    <string name="lilaunch_models_remove">Modell löschen</string>
+    <string name="lilaunch_models_delete">Löschen</string>
     <string name="lilaunch_models_remove_confirm">„%1$s“ wird von diesem Gerät gelöscht.</string>
     <string name="lilaunch_models_already">„%1$s“ ist schon geladen.</string>
     <string name="lilaunch_models_no_model">Die Datei ist kein ONNX-Modell.</string>

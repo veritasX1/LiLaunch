@@ -17,11 +17,24 @@
 
 package app.lawnchair.ui.preferences.destinations
 
+import android.content.Context
 import android.text.format.Formatter
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -33,17 +46,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.CupertinoActionSheet
+import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.LiCupertino
-import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import com.android.launcher3.R
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,6 +75,8 @@ import li.modelle.LiModelle
 /**
  * LiLaunch: KI-Modelle, die man selbst lädt (Olaf 20.10.2026). Datei irgendwo ablegen, hier über
  * die Dateiauswahl übernehmen, aus der Liste eines auswählen. Kein Internet, ab Werk leer.
+ * Nach HIG wie eine iOS-Auswahlliste: Häkchen, blaue Aktionszeile, Löschen per Wischen nach links,
+ * Meldungen als Hinweisbox (Michelle 0.2.93).
  */
 @Composable
 fun LiModellePreferences(
@@ -91,9 +116,32 @@ fun LiModellePreferences(
                 LiModelle.Ergebnis.NichtVerfuegbar -> context.getString(R.string.lilaunch_models_unavailable)
                 is LiModelle.Ergebnis.Fehler -> context.getString(R.string.lilaunch_models_failed)
             }
-            text?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+            // iOS meldet so etwas mit einer Hinweisbox und „OK“, nicht mit einem Toast
+            text?.let { meldung(context, it) }
             neuLesen()
         }
+    }
+
+    fun loeschen(modell: LiModelle.Modell) {
+        CupertinoActionSheet(context).show(
+            context.getString(R.string.lilaunch_models_remove_confirm, modell.name),
+            listOf(
+                CupertinoAlert.Action(context.getText(R.string.lilaunch_models_remove), destructive = true) {
+                    scope.launch {
+                        withContext(Dispatchers.IO) {
+                            LiModelle.entfernen(context, modell)
+                            // Wie beim ersten Laden: war es ausgewählt und bleibt eines übrig, ist das ausgewählt
+                            if (LiModelle.aktiv(context, aufgabe) == null) {
+                                LiModelle.liste(context, aufgabe).firstOrNull()?.let {
+                                    LiModelle.setzeAktiv(context, aufgabe, it.id)
+                                }
+                            }
+                        }
+                        neuLesen()
+                    }
+                },
+            ),
+        )
     }
 
     PreferenceLayout(
@@ -106,64 +154,122 @@ fun LiModellePreferences(
             description = stringResource(id = R.string.lilaunch_models_cutout_footer),
         ) {
             modelle.forEach { modell ->
-                PreferenceTemplate(
-                    title = { Text(text = modell.name) },
-                    description = {
-                        Text(
-                            text = stringResource(
-                                R.string.lilaunch_models_details,
-                                Formatter.formatShortFileSize(context, modell.groesse),
-                                modell.breite,
-                                modell.hoehe,
-                            ),
-                        )
-                    },
-                    endWidget = if (modell.id == aktivId) {
-                        {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = stringResource(R.string.lilaunch_models_selected),
-                                tint = LiCupertino.tint(),
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    onClick = {
+                ModellZeile(
+                    modell = modell,
+                    ausgewaehlt = modell.id == aktivId,
+                    onAuswaehlen = {
                         LiModelle.setzeAktiv(context, aufgabe, modell.id)
                         aktivId = modell.id
                     },
+                    onLoeschen = { loeschen(modell) },
                 )
             }
-            ClickablePreference(
-                label = stringResource(
-                    id = if (laedt) R.string.lilaunch_models_checking else R.string.lilaunch_models_add,
-                ),
+            PreferenceTemplate(
+                title = {
+                    Text(
+                        text = stringResource(
+                            id = if (laedt) R.string.lilaunch_models_checking else R.string.lilaunch_models_add,
+                        ),
+                        color = if (laedt) LiCupertino.secondaryLabel() else LiCupertino.tint(),
+                    )
+                },
                 onClick = { if (!laedt) auswahl.launch(arrayOf("*/*")) },
             )
         }
+    }
+}
 
-        val aktiv = modelle.firstOrNull { it.id == aktivId }
-        if (aktiv != null) {
-            PreferenceGroup {
-                ClickablePreference(
-                    label = stringResource(id = R.string.lilaunch_models_remove),
-                    confirmationText = stringResource(R.string.lilaunch_models_remove_confirm, aktiv.name),
-                    onClick = {
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                LiModelle.entfernen(context, aktiv)
-                                // Wie beim ersten Laden: bleibt eines übrig, ist es ausgewählt
-                                LiModelle.liste(context, aufgabe).firstOrNull()?.let {
-                                    LiModelle.setzeAktiv(context, aufgabe, it.id)
-                                }
-                            }
-                            neuLesen()
-                        }
+/** Hinweisbox mit nur „OK“ (CupertinoAlert ohne weitere Aktion). */
+private fun meldung(context: Context, text: CharSequence) {
+    CupertinoAlert(context).show(text, null, emptyList(), cancelLabel = context.getText(android.R.string.ok))
+}
+
+/** Breite der roten Taste „Löschen“ hinter der Zeile, wie die Wischaktion in iOS-Listen. */
+private val LoeschenBreite = 80.dp
+
+/**
+ * Eine Modellzeile: Tippen wählt aus (Häkchen), Wischen nach links legt „Löschen“ frei. Für
+ * Bedienungshilfen meldet die Zeile selbst „ausgewählt“ und bietet „Löschen“ als Aktion an.
+ */
+@Composable
+private fun ModellZeile(
+    modell: LiModelle.Modell,
+    ausgewaehlt: Boolean,
+    onAuswaehlen: () -> Unit,
+    onLoeschen: () -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val maxPx = with(LocalDensity.current) { LoeschenBreite.toPx() }
+    val versatz = remember { Animatable(0f) }
+    val loeschenText = stringResource(R.string.lilaunch_models_delete)
+
+    fun schliessen() = scope.launch { versatz.animateTo(0f) }
+
+    Box(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .width(LoeschenBreite)
+                .background(LiCupertino.destructive())
+                .clickable {
+                    schliessen()
+                    onLoeschen()
+                },
+        ) {
+            Text(text = loeschenText, color = Color.White)
+        }
+        PreferenceTemplate(
+            title = { Text(text = modell.name) },
+            description = {
+                Text(
+                    text = stringResource(
+                        R.string.lilaunch_models_details,
+                        Formatter.formatShortFileSize(context, modell.groesse),
+                        modell.breite,
+                        modell.hoehe,
+                    ),
+                )
+            },
+            endWidget = if (ausgewaehlt) {
+                {
+                    // Der Zustand steht an der Zeile (semantics.selected), das Häkchen ist nur Bild
+                    Icon(
+                        imageVector = Icons.Filled.Check,
+                        contentDescription = null,
+                        tint = LiCupertino.tint(),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            } else {
+                null
+            },
+            onClick = {
+                if (versatz.value != 0f) schliessen() else onAuswaehlen()
+            },
+            modifier = Modifier
+                .offset { IntOffset(versatz.value.roundToInt(), 0) }
+                .draggable(
+                    orientation = Orientation.Horizontal,
+                    state = rememberDraggableState { delta ->
+                        scope.launch { versatz.snapTo((versatz.value + delta).coerceIn(-maxPx, 0f)) }
+                    },
+                    onDragStopped = { tempo ->
+                        val offen = versatz.value < -maxPx / 2 || tempo < -1000f
+                        versatz.animateTo(if (offen) -maxPx else 0f)
                     },
                 )
-            }
-        }
+                .semantics {
+                    selected = ausgewaehlt
+                    customActions = listOf(
+                        CustomAccessibilityAction(loeschenText) {
+                            onLoeschen()
+                            true
+                        },
+                    )
+                },
+        )
     }
 }

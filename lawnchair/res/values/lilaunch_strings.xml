@@ -137,8 +137,8 @@
     <string name="lilaunch_models_details">%1$s · %2$d × %3$d</string>
     <string name="lilaunch_models_add">Add Model…</string>
     <string name="lilaunch_models_checking">Checking Model…</string>
-    <string name="lilaunch_models_selected">Selected</string>
-    <string name="lilaunch_models_remove">Remove Model</string>
+    <string name="lilaunch_models_remove">Delete Model</string>
+    <string name="lilaunch_models_delete">Delete</string>
     <string name="lilaunch_models_remove_confirm">“%1$s” will be deleted from this device.</string>
     <string name="lilaunch_models_already">“%1$s” is already added.</string>
     <string name="lilaunch_models_no_model">This file is not an ONNX model.</string>

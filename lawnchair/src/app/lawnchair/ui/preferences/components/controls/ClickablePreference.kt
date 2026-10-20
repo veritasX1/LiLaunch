@@ -22,7 +22,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.CupertinoActionSheet
+import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.ui.ModalBottomSheetContent
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
-import app.lawnchair.ui.util.bottomSheetHandler
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -45,15 +46,16 @@ fun ClickablePreference(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     confirmationText: String? = null,
+    // LiLaunch: Zellfarbe wie alle Zeilen (Michelle 0.2.93: „Modell hinzufügen …“ war grauer)
     colors: ListItemColors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = LiCupertino.cell(),
+        disabledContainerColor = LiCupertino.cell(),
     ),
     hapticToken: MSDLToken? = MSDLToken.TAP_LOW_EMPHASIS,
     onClick: () -> Unit,
 ) {
-    val bottomSheetHandler = bottomSheetHandler
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
@@ -61,14 +63,12 @@ fun ClickablePreference(
         onClick = {
             if (confirmationText != null) {
                 mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                bottomSheetHandler.show {
-                    PreferenceClickConfirmation(
-                        title = label,
-                        text = confirmationText,
-                        onDismissRequest = { bottomSheetHandler.hide() },
-                        onConfirm = onClick,
-                    )
-                }
+                // LiLaunch: Bestätigt wird hier nur Entfernen/Zurücksetzen – iOS-Aktionsblatt mit
+                // roter Aktion und „Abbrechen“ statt Material-Blatt (HIG „Action sheets“, 57e94363)
+                CupertinoActionSheet(context).show(
+                    confirmationText,
+                    listOf(CupertinoAlert.Action(label, destructive = true, onClick = onClick)),
+                )
             } else {
                 hapticToken?.let { mMSDLPlayerWrapper.playToken(it) }
                 onClick()

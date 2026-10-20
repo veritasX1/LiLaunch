@@ -78,6 +78,11 @@ object LiCupertino {
     @ReadOnlyComposable
     fun tint() = if (isDark()) Color(0xFF0A84FF) else Color(0xFF007AFF)
 
+    /** systemRed – Löschen, destruktive Aktionen. */
+    @Composable
+    @ReadOnlyComposable
+    fun destructive() = if (isDark()) Color(0xFFFF453A) else Color(0xFFFF3B30)
+
     /** iOS-Schalter: grün an, hellgrau aus, weißer Knopf, ohne Rand und Symbol. */
     @Composable
     fun switchColors(): SwitchColors {
