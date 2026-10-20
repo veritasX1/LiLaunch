@@ -184,6 +184,8 @@ class PreferenceManager @Inject constructor(
     // LiLaunch (b4f918e3): gesperrte Apps (Paketnamen, „;“-getrennt)
     val lilaunchLockedApps = StringPref("lilaunch_locked_apps", "")
     // LiLaunch (ec34e814): Foto-Shuffle – Häufigkeit, Stelle in der Liste, letzter Wechsel (ms)
+    // LiLaunch (e19a33be): Kapsel „Suchen“ über dem Dock, ab Werk aus (Olaf 20.10.)
+    val lilaunchSearchPill = BoolPref("lilaunch_search_pill", false)
     val lilaunchShuffleMode = StringPref("lilaunch_shuffle_mode", "off")
     val lilaunchShuffleIndex = IntPref("lilaunch_shuffle_index", -1)
     val lilaunchShuffleLast = StringPref("lilaunch_shuffle_last", "0")

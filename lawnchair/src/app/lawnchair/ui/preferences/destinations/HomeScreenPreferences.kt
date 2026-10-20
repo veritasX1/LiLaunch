@@ -123,18 +123,19 @@ fun HomeScreenPreferences(
                 },
             )
         }
-        val feedAvailable = OverlayCallbackImpl.minusOneAvailable(LocalContext.current)
-        val enableFeedAdapter = prefs2.enableFeed.getAdapter()
+        // LiLaunch (6be8af18): Schalter für die eigene Ansicht „Heute“, keine Feed-Auswahl
         PreferenceGroup(heading = stringResource(id = R.string.minus_one)) {
             SwitchPreference(
-                adapter = enableFeedAdapter,
+                adapter = prefs2.enableFeed.getAdapter(),
                 label = stringResource(id = R.string.minus_one_enable),
-                description = if (feedAvailable) null else stringResource(id = R.string.minus_one_unavailable),
-                enabled = feedAvailable,
             )
-            ExpandAndShrink(visible = feedAvailable && enableFeedAdapter.state.value) {
-                FeedPreference()
-            }
+        }
+        // LiLaunch (e19a33be): wie iOS 18 Home-Bildschirm & App-Mediathek › Suchen
+        PreferenceGroup(heading = stringResource(id = R.string.lilaunch_today_search)) {
+            SwitchPreference(
+                prefs.lilaunchSearchPill.getAdapter(),
+                label = stringResource(id = R.string.lilaunch_search_pill_label),
+            )
         }
         PreferenceGroup(heading = stringResource(R.string.style)) {
             HomeScreenTextColorPreference()
@@ -344,9 +345,19 @@ private fun LiShufflePreference() {
                 ListPreferenceEntry(LiShuffle.ON_LOCK) { stringResource(R.string.lilaunch_shuffle_on_lock) },
                 ListPreferenceEntry(LiShuffle.HOURLY) { stringResource(R.string.lilaunch_shuffle_hourly) },
                 ListPreferenceEntry(LiShuffle.DAILY) { stringResource(R.string.lilaunch_shuffle_daily) },
-                ListPreferenceEntry(LiShuffle.OFF) { stringResource(R.string.lilaunch_shuffle_off) },
             ),
             label = stringResource(id = R.string.lilaunch_shuffle_frequency),
+        )
+        // iOS kennt kein „Aus“ – beenden heißt hier: Kopien entfernen (57e94363)
+        ClickablePreference(
+            label = stringResource(id = R.string.lilaunch_shuffle_remove),
+            confirmationText = stringResource(id = R.string.lilaunch_shuffle_remove_confirm),
+            onClick = {
+                scope.launch(Dispatchers.IO) {
+                    LiShuffle.removePhotos(context)
+                    count = 0
+                }
+            },
         )
     }
 }

@@ -43,7 +43,7 @@
     <string name="lilaunch_wallpaper_set_customize">Home-Bildschirm anpassen</string>
     <string name="lilaunch_wallpaper_home_pair">Paar</string>
     <string name="lilaunch_wallpaper_home_color">Farbe</string>
-    <string name="lilaunch_wallpaper_home_photo">Foto wählen</string>
+    <string name="lilaunch_wallpaper_home_photo">Foto auswählen</string>
     <string name="lilaunch_wallpaper_home_soften">Weichzeichnen</string>
     <string name="lilaunch_state_on">Ein</string>
     <string name="lilaunch_state_off">Aus</string>
@@ -109,9 +109,11 @@
     <string name="lilaunch_unhide_title">%1$s einblenden?</string>
     <string name="lilaunch_unhide_message">Diese App ist wieder auf deinem Home-Bildschirm sichtbar.</string>
     <string name="lilaunch_unhide_app">App einblenden</string>
-    <string name="lilaunch_shuffle_label">Foto-Shuffle</string>
-    <string name="lilaunch_shuffle_description">Fotos wählen, die sich von selbst abwechseln</string>
-    <string name="lilaunch_shuffle_frequency">Häufigkeit</string>
+    <string name="lilaunch_shuffle_label">Zufällige Fotos</string>
+    <string name="lilaunch_shuffle_description">Fotos auswählen, die sich von selbst abwechseln</string>
+    <string name="lilaunch_shuffle_frequency">Häufigkeit der zufälligen Wiedergabe</string>
+    <string name="lilaunch_shuffle_remove">Fotos entfernen</string>
+    <string name="lilaunch_shuffle_remove_confirm">Die Kopien der ausgewählten Fotos werden aus LiLaunch gelöscht. Das aktuelle Hintergrundbild bleibt.</string>
     <string name="lilaunch_shuffle_on_lock">Beim Sperren</string>
     <string name="lilaunch_shuffle_hourly">Stündlich</string>
     <string name="lilaunch_shuffle_daily">Täglich</string>
@@ -123,4 +125,5 @@
     <string name="lilaunch_widget_edit">Widget bearbeiten</string>
     <string name="lilaunch_widget_remove">Widget entfernen</string>
     <string name="lilaunch_back">Zurück</string>
+    <string name="lilaunch_search_pill_label">Auf Home-Bildschirm anzeigen</string>
 </resources>

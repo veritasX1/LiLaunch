@@ -44,7 +44,7 @@
     <string name="lilaunch_wallpaper_set_customize">Customize Home Screen</string>
     <string name="lilaunch_wallpaper_home_pair">Pair</string>
     <string name="lilaunch_wallpaper_home_color">Color</string>
-    <string name="lilaunch_wallpaper_home_photo">Choose Photo</string>
+    <string name="lilaunch_wallpaper_home_photo">Select Photo</string>
     <string name="lilaunch_wallpaper_home_soften">Blur</string>
     <string name="lilaunch_state_on">On</string>
     <string name="lilaunch_state_off">Off</string>
@@ -114,8 +114,10 @@
     <string name="lilaunch_unhide_message">This app will be visible on your Home Screen again.</string>
     <string name="lilaunch_unhide_app">Unhide App</string>
     <string name="lilaunch_shuffle_label">Photo Shuffle</string>
-    <string name="lilaunch_shuffle_description">Choose photos that change on their own</string>
-    <string name="lilaunch_shuffle_frequency">Frequency</string>
+    <string name="lilaunch_shuffle_description">Select photos that change on their own</string>
+    <string name="lilaunch_shuffle_frequency">Shuffle Frequency</string>
+    <string name="lilaunch_shuffle_remove">Remove Photos</string>
+    <string name="lilaunch_shuffle_remove_confirm">The copies of the selected photos will be deleted from LiLaunch. The current wallpaper stays.</string>
     <string name="lilaunch_shuffle_on_lock">On Lock</string>
     <string name="lilaunch_shuffle_hourly">Hourly</string>
     <string name="lilaunch_shuffle_daily">Daily</string>
@@ -127,4 +129,5 @@
     <string name="lilaunch_widget_edit">Edit Widget</string>
     <string name="lilaunch_widget_remove">Remove Widget</string>
     <string name="lilaunch_back">Back</string>
+    <string name="lilaunch_search_pill_label">Show on Home Screen</string>
 </resources>

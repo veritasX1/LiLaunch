@@ -166,29 +166,18 @@ class LawnchairLauncher : QuickstepLauncher() {
 
         prefs.launcherTheme.subscribeChanges(this, ::updateTheme)
         prefs.feedProvider.subscribeChanges(this, defaultOverlay::reconnect)
+        // LiLaunch (6be8af18): der Schalter zeigt oder verbirgt die Ansicht „Heute“, ein fremder Feed wird nie angebunden
         preferenceManager2.enableFeed.get().distinctUntilChanged().onEach { enable ->
-            defaultOverlay.setEnableFeed(enable)
+            applyTodayPage(enable)
         }.launchIn(scope = lifecycleScope)
         launcher.stateManager.addStateListener(clearSearchStateListener)
         debugBadges.register()
         debugFolder.register()
         // LiLaunch (Karte 582a1950): App-Mediathek rechts der letzten Seite wie iOS 18
         workspace.setRightOverlay(app.lawnchair.applibrary.AppLibrary(this))
-        // Kapsel „Suchen“ über dem Dock wie iOS 18 (3fc672d0), Tipp öffnet die lokale Suche
-        (workspace.pageIndicator as? com.android.launcher3.pageindicators.PageIndicatorDots)?.setSearchPill(
-            true,
-            getColor(R.color.lilaunch_folder_plate_tint),
-            com.android.launcher3.util.Themes.getAttrColor(this, R.attr.workspaceTextColor),
-            getString(R.string.lilaunch_today_search),
-            getDrawable(R.drawable.ic_allapps_search)?.mutate(),
-        ) {
-            val searchUiManager = appsView.searchUiManager
-            searchUiManager.setDirectFocus(true)
-            searchUiManager.editText?.showKeyboard()
-            stateManager.goToState(com.android.launcher3.LauncherState.ALL_APPS)
-        }
-        // Ansicht „Heute“ links der ersten Seite, solange kein Feed-Dienst angebunden ist
-        super.setLauncherOverlay(todayPage)
+        applySearchPill()
+        // Ansicht „Heute“ links der ersten Seite, wenn sie eingeschaltet ist
+        applyTodayPage(preferenceManager2.enableFeed.firstCached())
         todayPage.resumePending()
         // Foto-Shuffle (ec34e814): „Beim Sperren“ = Bildschirm aus
         registerReceiver(shuffleReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
@@ -380,12 +369,32 @@ class LawnchairLauncher : QuickstepLauncher() {
         }
     }
 
+    /** Kapsel „Suchen“ über dem Dock (3fc672d0), nur wenn eingeschaltet (e19a33be); Tipp öffnet die lokale Suche. */
+    private fun applySearchPill() {
+        (workspace.pageIndicator as? com.android.launcher3.pageindicators.PageIndicatorDots)?.setSearchPill(
+            prefs.lilaunchSearchPill.get(),
+            getColor(R.color.lilaunch_folder_plate_tint),
+            com.android.launcher3.util.Themes.getAttrColor(this, R.attr.workspaceTextColor),
+            getString(R.string.lilaunch_today_search),
+            getDrawable(R.drawable.ic_allapps_search)?.mutate(),
+        ) {
+            val searchUiManager = appsView.searchUiManager
+            searchUiManager.setDirectFocus(true)
+            searchUiManager.editText?.showKeyboard()
+            stateManager.goToState(com.android.launcher3.LauncherState.ALL_APPS)
+        }
+    }
+
     /** LiLaunch (582a1950): Ansicht „Heute“ links der ersten Seite wie iOS 18. */
     val todayPage by lazy { app.lawnchair.today.TodayPage(this) }
 
-    /** Ohne Feed-Dienst liegt links die Ansicht „Heute“ statt nichts. */
+    /** Links liegt die Ansicht „Heute“, solange sie in den Einstellungen an ist, sonst nichts. */
     override fun setLauncherOverlay(overlay: com.android.systemui.plugins.shared.LauncherOverlayManager.LauncherOverlayTouchProxy?) {
-        super.setLauncherOverlay(overlay ?: todayPage)
+        super.setLauncherOverlay(overlay ?: todayPage.takeIf { preferenceManager2.enableFeed.firstCached() })
+    }
+
+    private fun applyTodayPage(enable: Boolean) {
+        super.setLauncherOverlay(if (enable) todayPage else null)
     }
 
     /** LiLaunch (b4f918e3): gesperrte Apps erst nach Abfrage öffnen (nur Starts über LiLaunch). */
@@ -570,6 +579,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         restartIfPending()
+        applySearchPill()
         // Foto-Shuffle: stündlich/täglich beim Zurückkehren prüfen
         val shuffleContext = applicationContext
         Executors.UI_HELPER_EXECUTOR.execute {
