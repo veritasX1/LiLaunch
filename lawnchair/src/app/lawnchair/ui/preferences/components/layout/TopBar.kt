@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -72,9 +73,11 @@ fun TopBar(
     val buttonPadding = 4.dp
     // iOS: Die Zurück-Taste trägt den Titel der vorigen Seite (9af8e6e9, Kopfzeile)
     val entry = LocalLifecycleOwner.current as? NavBackStackEntry
-    DisposableEffect(entry, label) {
+    // Schon beim Aufbau eintragen: sonst kennt die Seite sich selbst noch nicht, findet keinen
+    // Vorgänger und zeigt „Zurück“ (Michelle 0.2.112)
+    remember(entry, label) { entry?.let { PageTitles.titles[it.id] = label } }
+    DisposableEffect(entry) {
         if (entry == null) return@DisposableEffect onDispose { }
-        PageTitles.titles[entry.id] = label
         // Seite verlässt den Stapel → Titel weg; im Stapel liegende Seiten sind nur gestoppt
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_DESTROY) PageTitles.titles.remove(entry.id)

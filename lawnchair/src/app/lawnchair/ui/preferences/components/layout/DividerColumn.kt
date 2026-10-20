@@ -15,15 +15,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 @Composable
 fun DividerColumn(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surface,
-    thickness: Dp = ListItemDefaults.SegmentedGap,
-    startIndent: Dp = 0.dp,
+    // LiLaunch (9af8e6e9): Trennlinie wie iOS – 0,5 dp, Trennfarbe, ab dem Texteinzug 16; links davon
+    // Zellfarbe (Michelle 0.2.113: Linien zwischen Reglerzeilen liefen über die volle Breite)
+    color: Color = LiCupertino.separator(),
+    thickness: Dp = LiCupertino.Separator,
+    startIndent: Dp = 16.dp,
+    indentColor: Color = LiCupertino.cell(),
     endIndent: Dp = 0.dp,
     dividersToSkip: Int = 0,
     content: @Composable () -> Unit,
@@ -35,7 +39,7 @@ fun DividerColumn(
     val endIndentPx = with(density) { (endIndent).toPx() }
     Layout(
         modifier = modifier
-            .drawDividers(state, color, thicknessPx, startIndentPx, endIndentPx),
+            .drawDividers(state, color, indentColor, thicknessPx, startIndentPx, endIndentPx),
         content = content,
     ) { measurables, constraints ->
         // Don't constrain child views further, measure them with given constraints
@@ -76,12 +80,16 @@ fun DividerColumn(
 private fun Modifier.drawDividers(
     state: DividersState,
     color: Color,
+    indentColor: Color,
     thickness: Float,
     startIndentPx: Float,
     endIndentPx: Float,
 ): Modifier {
     return drawBehind {
         state.dividerPositions.forEach { yPos ->
+            if (startIndentPx > 0f) {
+                drawRect(color = indentColor, topLeft = Offset(0f, yPos.toFloat()), size = Size(startIndentPx, thickness))
+            }
             drawRect(
                 color = color,
                 topLeft = Offset(startIndentPx, yPos.toFloat()),
