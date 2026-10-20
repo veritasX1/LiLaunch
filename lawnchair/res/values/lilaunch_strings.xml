@@ -130,4 +130,19 @@
     <string name="lilaunch_widget_remove">Remove Widget</string>
     <string name="lilaunch_back">Back</string>
     <string name="lilaunch_search_pill_label">Show on Home Screen</string>
+    <string name="lilaunch_models_label">AI Models</string>
+    <string name="lilaunch_models_description">Added by you, on this device only</string>
+    <string name="lilaunch_models_cutout">Subject Cutout</string>
+    <string name="lilaunch_models_cutout_footer">Download an ONNX file (e.g. U²-Net, IS-Net, BiRefNet) from a source of your choice to your files and add it here. The model runs only on this device; images never leave it.</string>
+    <string name="lilaunch_models_details">%1$s · %2$d × %3$d</string>
+    <string name="lilaunch_models_add">Add Model…</string>
+    <string name="lilaunch_models_checking">Checking Model…</string>
+    <string name="lilaunch_models_selected">Selected</string>
+    <string name="lilaunch_models_remove">Remove Model</string>
+    <string name="lilaunch_models_remove_confirm">“%1$s” will be deleted from this device.</string>
+    <string name="lilaunch_models_already">“%1$s” is already added.</string>
+    <string name="lilaunch_models_no_model">This file is not an ONNX model.</string>
+    <string name="lilaunch_models_wrong_task">This model can’t cut out subjects.</string>
+    <string name="lilaunch_models_unavailable">AI models aren’t supported on this device.</string>
+    <string name="lilaunch_models_failed">The model couldn’t be added.</string>
 </resources>

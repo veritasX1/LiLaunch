@@ -143,7 +143,7 @@ final def version = "16"
 final def releaseName = "Beta 1"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 // LiLaunch: eigene Version; versionCode = Lawnchair-Schema, die letzten zwei Stellen zählen LiLaunch-Fassungen
-final def liLaunchVersionName = "0.2.92"
+final def liLaunchVersionName = "0.2.93"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
 final def quickstepMinSdk = "35"
@@ -156,7 +156,7 @@ android {
          * Lawnchair Launcher 16.0 Beta 1.0
          * see https://docs.lawnchair.app/developers/standards/development-workflow#versioning-scheme
          */
-        versionCode 16_00_02_02_93
+        versionCode 16_00_02_02_94
         versionName liLaunchVersionName
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""
@@ -178,6 +178,15 @@ android {
         buildConfig true
         resValues true
     }
+
+    // LiModelle: ONNX Runtime (33 MB je Architektur) nur für arm64 – andere Geräte melden „nicht verfügbar“
+    packagingOptions.jniLibs.excludes += [
+        "lib/armeabi-v7a/libonnxruntime*.so",
+        "lib/x86/libonnxruntime*.so",
+        "lib/x86_64/libonnxruntime*.so",
+    ]
+    // gepackt statt unkomprimiert, wie LiRead: APK deutlich kleiner
+    packagingOptions.jniLibs.useLegacyPackaging = true
 
     packagingOptions.resources.excludes += [
         "**/*.proto",
@@ -305,8 +314,8 @@ android {
 
         lawn {
             // LiMaterial (54abdfce): gemeinsame Materialstufen, als Quellordner neben LiLaunch
-            java.srcDirs = ['src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src']
-            kotlin.directories.addAll('src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src')
+            java.srcDirs = ['src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src', '../LiModelle/kern/src']
+            kotlin.directories.addAll('src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src', '../LiModelle/kern/src')
             aidl.srcDirs = ['lawnchair/aidl']
             res.srcDirs = ['lawnchair/res', 'platform_frameworks_libs_systemui/animationlib/res']
             manifest.srcFile "lawnchair/AndroidManifest.xml"
@@ -428,6 +437,8 @@ dependencies {
     implementation libs.androidx.profileinstaller
     baselineProfile projects.baselineProfile
 
+    // LiModelle: vom Nutzer geladene KI-Modelle, laufen nur auf dem Gerät (wie LiRead 1.30.0)
+    implementation "com.microsoft.onnxruntime:onnxruntime-android:1.30.0"
     implementation libs.androidx.recyclerview
     implementation libs.androidx.preference.ktx
 
@@ -532,6 +543,8 @@ licensee {
     allow(SpdxId.GPL_20_or_later)
     allowDependency(libs.libsu.core)
     allowDependency(libs.libsu.service)
+    // LiModelle: ONNX Runtime (MIT, GPLv3-verträglich) – nur diese Abhängigkeit, nicht MIT allgemein
+    allowDependency("com.microsoft.onnxruntime", "onnxruntime-android", "1.30.0")
     allowUrl("https://github.com/patrykmichalik/opto/blob/master/LICENSE")
     allowUrl("https://github.com/RikkaApps/HiddenApiRefinePlugin/blob/main/LICENSE")
     allowUrl("https://opensource.org/licenses/mit-license.php")

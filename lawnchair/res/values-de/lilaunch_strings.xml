@@ -126,4 +126,19 @@
     <string name="lilaunch_widget_remove">Widget entfernen</string>
     <string name="lilaunch_back">Zurück</string>
     <string name="lilaunch_search_pill_label">Auf Home-Bildschirm anzeigen</string>
+    <string name="lilaunch_models_label">KI-Modelle</string>
+    <string name="lilaunch_models_description">Selbst geladen, nur auf diesem Gerät</string>
+    <string name="lilaunch_models_cutout">Motiv freistellen</string>
+    <string name="lilaunch_models_cutout_footer">Lade eine ONNX-Datei (z. B. U²-Net, IS-Net, BiRefNet) von einer Quelle deiner Wahl in deine Dateien und füge sie hier hinzu. Das Modell läuft nur auf diesem Gerät, Bilder verlassen es nicht.</string>
+    <string name="lilaunch_models_details">%1$s · %2$d × %3$d</string>
+    <string name="lilaunch_models_add">Modell hinzufügen …</string>
+    <string name="lilaunch_models_checking">Modell wird geprüft …</string>
+    <string name="lilaunch_models_selected">Ausgewählt</string>
+    <string name="lilaunch_models_remove">Modell entfernen</string>
+    <string name="lilaunch_models_remove_confirm">„%1$s“ wird von diesem Gerät gelöscht.</string>
+    <string name="lilaunch_models_already">„%1$s“ ist schon geladen.</string>
+    <string name="lilaunch_models_no_model">Die Datei ist kein ONNX-Modell.</string>
+    <string name="lilaunch_models_wrong_task">Dieses Modell kann keine Motive freistellen.</string>
+    <string name="lilaunch_models_unavailable">KI-Modelle werden auf diesem Gerät nicht unterstützt.</string>
+    <string name="lilaunch_models_failed">Das Modell konnte nicht geladen werden.</string>
 </resources>

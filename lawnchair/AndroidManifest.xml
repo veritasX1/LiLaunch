@@ -21,6 +21,8 @@
 
     <!-- LiLaunch: kein Internet, auch nicht über Bibliotheken (entfernt die Berechtigung aus dem fertigen Manifest) -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <!-- LiModelle: ONNX Runtime bringt Netzstatus und Telemetrie mit – beides nicht übernehmen -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <!-- LiLaunch: Launcher3 ruft nicht selbst an -->
     <uses-permission android:name="android.permission.CALL_PHONE" tools:node="remove" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
@@ -68,6 +70,11 @@
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/lilaunch_data_extraction">
+        <!-- LiModelle: Start-Provider der ORT-Telemetrie nicht aufnehmen (wie LiRead fb3dd2ca) -->
+        <provider
+            android:name="ai.onnxruntime.TelemetryInitializer"
+            android:authorities="${applicationId}.onnxruntime_telemetry_initializer"
+            tools:node="remove" />
         <!-- LiLaunch (Karte e1d1bae5): Die Startbildschirm-Belegung ist nur für LiLaunch selbst.
              Die Rechte READ_/WRITE_SETTINGS sind oben entfernt, ein exportierter Provider wäre
              sonst über ein selbst angelegtes gleichnamiges Recht von fremden Apps lesbar. -->

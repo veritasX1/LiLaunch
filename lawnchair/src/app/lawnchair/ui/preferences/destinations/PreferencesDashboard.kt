@@ -78,6 +78,7 @@ import app.lawnchair.ui.preferences.navigation.DebugMenu
 import app.lawnchair.ui.preferences.navigation.Dock
 import app.lawnchair.ui.preferences.navigation.ExperimentalFeatures
 import app.lawnchair.ui.preferences.navigation.Folders
+import app.lawnchair.ui.preferences.navigation.Models
 import app.lawnchair.ui.preferences.navigation.General
 import app.lawnchair.ui.preferences.navigation.Gestures
 import app.lawnchair.ui.preferences.navigation.HomeScreen
@@ -214,6 +215,14 @@ fun PreferencesDashboard(
                     isSelected = currentRoute is Quickstep,
                 )
             }
+
+            PreferenceCategory(
+                label = stringResource(R.string.lilaunch_models_label),
+                description = stringResource(R.string.lilaunch_models_description),
+                iconResource = R.drawable.lilaunch_ic_photo,
+                onNavigate = { onNavigate(Models) },
+                isSelected = currentRoute is Models,
+            )
 
             PreferenceCategory(
                 label = stringResource(R.string.backup_and_restore_label),

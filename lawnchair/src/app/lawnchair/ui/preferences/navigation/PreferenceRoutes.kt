@@ -72,6 +72,12 @@ data object Folders : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/folders"
 }
 
+// LiLaunch: selbst geladene KI-Modelle (LiModelle)
+@Serializable
+data object Models : PreferenceRootRoute, PreferenceDeepLink {
+    override val deepLink = "$URI/models"
+}
+
 @Serializable
 data object Quickstep : PreferenceRootRoute, PreferenceDeepLink {
     override val deepLink = "$URI/quickstep"
