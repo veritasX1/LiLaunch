@@ -27,6 +27,8 @@ class WallpaperService @Inject constructor(
     val dao = AppDatabase.Companion.INSTANCE.get(context).wallpaperDao()
 
     suspend fun saveWallpaper(wallpaperManager: WallpaperManager) {
+        // LiLaunch (7c8daee0): abgeschaltet – keine Kopien des Hintergrundbilds anlegen
+        if (DISABLED) return
         try {
             val wallpaperDrawable = wallpaperManager.drawable
             val currentBitmap = (wallpaperDrawable as BitmapDrawable).toBitmap()
@@ -140,3 +142,5 @@ class WallpaperService @Inject constructor(
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getWallpaperService)
     }
 }
+
+private const val DISABLED = true

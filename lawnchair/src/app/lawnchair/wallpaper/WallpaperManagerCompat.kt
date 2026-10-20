@@ -33,13 +33,8 @@ sealed class WallpaperManagerCompat(val context: Context) {
     }
 
     protected fun notifyChange() {
-        // Querying/saving wallpapers touches Room, so keep it off the main thread
-        // (notifyChange is invoked from the WallpaperManager color callback on the main looper).
-        scope.launch {
-            if (service.getTopWallpapers().isEmpty()) {
-                service.saveWallpaper(wallpaperManager)
-            }
-        }
+        // LiLaunch (7c8daee0): keine Kopie des Hintergrundbilds mehr in filesDir/wallpapers (Kompass:
+        // keine Kopien privater Bilder, Richard/Michelle 20.10.) – LiLaunchs Fassung liegt in no_backup
 
         listeners.toTypedArray().forEach {
             it.onColorsChanged()
