@@ -71,29 +71,9 @@ class DropTargetHandler(launcher: Launcher) {
             false,
             AbstractFloatingView.TYPE_WIDGET_RESIZE_FRAME,
         )
-        var pageItem: ItemInfo = item
-        if (item.container >= 0) {
-            mLauncher.workspace.getViewByItemId(item.container)?.let {
-                pageItem = it.tag as ItemInfo
-            }
-        }
-        val pageIds =
-            if (pageItem.container == LauncherSettings.Favorites.CONTAINER_DESKTOP)
-                IntSet.wrap(pageItem.screenId)
-            else mLauncher.workspace.currentPageScreenIds
-        val onUndoClicked = Runnable {
-            mLauncher.setPagesToBindSynchronously(pageIds)
-            mLauncher.modelWriter.abortDelete()
-            mLauncher.statsLogManager.logger().log(LauncherEvent.LAUNCHER_UNDO)
-        }
-
-        Snackbar.show(
-            mLauncher,
-            R.string.item_removed,
-            R.string.undo,
-            mLauncher.modelWriter::commitDelete,
-            onUndoClicked,
-        )
+        // LiLaunch (c9d8ee28 A1, Richard 18:54): iOS zeigt nach dem Entfernen keine Leiste mit
+        // „Rückgängig“ – bestätigt wird vorher im Hinweis; Löschen sofort festschreiben
+        mLauncher.modelWriter.commitDelete()
     }
 
     fun onAccessibilityDelete(view: View?, item: ItemInfo, announcement: CharSequence) {

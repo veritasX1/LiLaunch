@@ -133,13 +133,13 @@ public class AllAppsSearchBarController
 
     @Override
     public boolean onBackKey() {
-        // Only hide the search field if there is no query
-        String query = Utilities.trim(mInput.getEditableText().toString());
-        if (!query.isEmpty()) {
-            reset();
-            return true;
+        // LiLaunch (c9d8ee28 Punkt 8): Wie iOS schließt ein Zurück die Suche ganz – Tastatur, Eingabe
+        // und Alle Apps zusammen (Michelle: über die Kapsel „Suchen“ geöffnet brauchte es 3× Zurück)
+        reset();
+        if (mLauncher instanceof com.android.launcher3.Launcher launcher) {
+            launcher.getStateManager().goToState(com.android.launcher3.LauncherState.NORMAL);
         }
-        return false;
+        return true;
     }
 
     /**
