@@ -183,7 +183,17 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         val row = LinearLayout(launcher)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        val field = android.widget.EditText(launcher)
+        // Zurück bricht nur die Suche ab und bleibt in der Mediathek wie bei iOS (Michelle 0.2.117:
+        // ein Zurück schloss die Mediathek) – abfangen, bevor das System die Tastatur schließt
+        val field = object : android.widget.EditText(launcher) {
+            override fun onKeyPreIme(keyCode: Int, event: android.view.KeyEvent): Boolean {
+                if (keyCode == android.view.KeyEvent.KEYCODE_BACK && list?.visibility == VISIBLE) {
+                    if (event.action == android.view.KeyEvent.ACTION_UP) hideList()
+                    return true
+                }
+                return super.onKeyPreIme(keyCode, event)
+            }
+        }
         field.hint = launcher.getString(R.string.lilaunch_library_search)
         field.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(textColor, 0x99))
         field.setTextColor(textColor)

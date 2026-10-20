@@ -142,4 +142,6 @@
     <string name="lilaunch_models_unavailable">KI-Modelle werden auf diesem Gerät nicht unterstützt.</string>
     <string name="lilaunch_models_failed">Das Modell konnte nicht geladen werden.</string>
     <string name="lilaunch_no_app_for_action">Keine App kann diese Aktion ausführen.</string>
+    <!-- c9d8ee28 A5: auch für de-AT/de-CH (Bibliothek: „Tabelle schließen“) -->
+    <string name="close_sheet">Blatt schließen</string>
 </resources>
