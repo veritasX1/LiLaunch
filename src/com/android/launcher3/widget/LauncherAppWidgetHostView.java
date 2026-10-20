@@ -248,6 +248,12 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
+        // LiLaunch (82c8a286): Im Wackelmodus bedient man das Widget nicht, man zieht oder entfernt
+        // es („–“) – alle Berührungen gehen an die Ansicht selbst (JiggleMode wertet sie aus)
+        if (mActivityContext instanceof app.lawnchair.LawnchairLauncher lawnchair
+                && lawnchair.getJiggleMode().isActive()) {
+            return true;
+        }
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
             BaseDragLayer<?> dragLayer = mActivityContext.getDragLayer();
             if (mIsScrollable) {

@@ -57,6 +57,7 @@ import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.pageindicators.PageIndicatorDots
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.statemanager.StateManager
@@ -98,6 +99,13 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> touchDown[v] = PointF(event.x, event.y)
             MotionEvent.ACTION_MOVE -> maybeStartDrag(v, event)
+            // Widgets haben keinen Klick-Weg über ItemClickHandler – das „–“ hier auswerten
+            MotionEvent.ACTION_UP -> if (v is LauncherAppWidgetHostView && isActive && isOnBadge(v)) {
+                touchDown.remove(v)
+                v.cancelLongPress()
+                (v.tag as? ItemInfo)?.let { confirmRemoveWidget(v, it) }
+                return@OnTouchListener true
+            }
         }
         false
     }
@@ -311,7 +319,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
 
     private fun updateBadges() {
         forEachItemView { view ->
-            if (view !in badges && (view is BubbleTextView || view is FolderIcon)) addBadge(view)
+            if (view !in badges && (view is BubbleTextView || view is FolderIcon || view is LauncherAppWidgetHostView)) {
+                addBadge(view)
+            }
         }
     }
 
@@ -319,6 +329,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         when (view) {
             is BubbleTextView -> view.getIconBounds(tempRect)
             is FolderIcon -> view.getPreviewBounds(tempRect)
+            // iOS 18: „–“ an der linken oberen Ecke des Widgets (Phase 3, 82c8a286)
+            is LauncherAppWidgetHostView -> tempRect.set(0, 0, view.width, view.height)
             else -> return
         }
         val size = dp(BADGE_SIZE_DP).toInt()
