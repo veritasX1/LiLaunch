@@ -321,10 +321,10 @@
     <string name="adaptive_icon_background_description">Use 100% background lightness for white</string>
 
     <string name="reset_custom_icons">Reset custom icons</string>
-    <string name="reset_custom_icons_confirmation">All custom icons will be reset. Do you want to continue?</string>
+    <string name="reset_custom_icons_confirmation">All custom icons will be reset to the app icons.</string>
 
     <string name="remove_all_views_from_home_screen">Clear home screen</string>
-    <string name="remove_all_views_from_home_screen_desc">Home screen will be cleared. Do you want to continue?</string>
+    <string name="remove_all_views_from_home_screen_desc">All apps, folders and widgets will be removed from the Home Screen. The apps stay in the App Library.</string>
 
     <!-- Icon picker -->
     <string name="icon_picker_default_category">Icons</string>

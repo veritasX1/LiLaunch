@@ -246,9 +246,9 @@
     <string name="background_lightness_label">Hintergrundhelligkeit</string>
     <string name="adaptive_icon_background_description">100 % Hintergrundhelligkeit für Weiß verwenden</string>
     <string name="reset_custom_icons">Benutzerdefinierte Symbole zurücksetzen</string>
-    <string name="reset_custom_icons_confirmation">Alle benutzerdefinierten Symbole werden zurückgesetzt. Möchtest du fortfahren?</string>
+    <string name="reset_custom_icons_confirmation">Alle benutzerdefinierten Symbole werden auf die Symbole der Apps zurückgesetzt.</string>
     <string name="remove_all_views_from_home_screen">Home-Bildschirm leeren</string>
-    <string name="remove_all_views_from_home_screen_desc">Home-Bildschirm wird geleert. Möchtest Du fortfahren?</string>
+    <string name="remove_all_views_from_home_screen_desc">Alle Apps, Ordner und Widgets werden vom Home-Bildschirm entfernt. Die Apps bleiben in der App-Mediathek.</string>
     <!-- Icon picker -->
     <string name="icon_picker_default_category">Symbole</string>
     <string name="icon_picker_reset_to_default">Zurücksetzen auf Standard</string>

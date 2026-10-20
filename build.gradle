@@ -129,6 +129,27 @@ final def buildCommit = providers.exec {
     commandLine('git', 'rev-parse', '--short=7', 'HEAD')
 }.standardOutput.asText.get().trim()
 
+// LiLaunch: Quellordner aus den Nachbar-Repos (LiMaterial, LiModelle) nur eingecheckt bauen und ihre
+// Commits ins APK schreiben, damit sich jede APK einem Stand zuordnen lässt (Richard 20.10.2026).
+// Versuchsbauten mit offenen Änderungen nur mit LILAUNCH_ALLOW_DIRTY=1, dann mit „-dirty“ markiert.
+final def gitOut = { File dir, List<String> args ->
+    providers.exec {
+        workingDir dir
+        commandLine(['git'] + args)
+    }.standardOutput.asText.get().trim()
+}
+final def liSourceCommits = ['LiMaterial', 'LiModelle'].collectEntries { name ->
+    final def dir = file("../${name}")
+    final def dirty = gitOut(dir, ['status', '--porcelain'])
+    if (!dirty.isEmpty() && System.getenv("LILAUNCH_ALLOW_DIRTY") != "1") {
+        throw new GradleException("../${name} hat nicht eingecheckte Änderungen – erst committen " +
+                "(Versuchsbau: LILAUNCH_ALLOW_DIRTY=1):\n${dirty}")
+    }
+    final def commit = gitOut(dir, ['rev-parse', '--short=10', 'HEAD'])
+    [(name): dirty.isEmpty() ? commit : "${commit}-dirty"]
+}
+final def liLaunchDirty = !gitOut(file("."), ['status', '--porcelain', '--untracked-files=no']).isEmpty()
+
 final def ciBuild = System.getenv("CI") == "true"
 final def ciRef = System.getenv("GITHUB_REF") ?: ""
 final def ciRunNumber = System.getenv("GITHUB_RUN_NUMBER") ?: ""
@@ -143,7 +164,7 @@ final def version = "16"
 final def releaseName = "Beta 1"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 // LiLaunch: eigene Version; versionCode = Lawnchair-Schema, die letzten zwei Stellen zählen LiLaunch-Fassungen
-final def liLaunchVersionName = "0.2.96"
+final def liLaunchVersionName = "0.2.97"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
 final def quickstepMinSdk = "35"
@@ -156,11 +177,15 @@ android {
          * Lawnchair Launcher 16.0 Beta 1.0
          * see https://docs.lawnchair.app/developers/standards/development-workflow#versioning-scheme
          */
-        versionCode 16_00_02_02_97
+        versionCode 16_00_02_02_98
         versionName liLaunchVersionName
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""
         buildConfigField "String", "COMMIT_HASH", "\"${buildCommit}\""
+        // LiLaunch: Stände der eingebundenen Quellordner, statisch aus dem APK lesbar
+        buildConfigField "String", "LIMATERIAL_COMMIT", "\"${liSourceCommits.LiMaterial}\""
+        buildConfigField "String", "LIMODELLE_COMMIT", "\"${liSourceCommits.LiModelle}\""
+        buildConfigField "boolean", "LILAUNCH_TREE_DIRTY", "${liLaunchDirty}"
         buildConfigField "boolean", "ENABLE_AUTO_INSTALLS_LAYOUT", "false"
 
         manifestPlaceholders.quickstepMinSdk = quickstepMinSdk
