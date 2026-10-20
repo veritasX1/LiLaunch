@@ -388,6 +388,25 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         )
     }
 
+    /**
+     * Wie iOS 18 (Richard 20.10., Apples Texte): Widget entfernen fragt nach, eine Rückgängig-Leiste
+     * gibt es nicht (Michelle 15101fb6).
+     */
+    fun confirmRemoveWidget(view: View, info: ItemInfo) {
+        val name = (view as? android.appwidget.AppWidgetHostView)?.appWidgetInfo
+            ?.loadLabel(launcher.packageManager)
+            ?: info.title?.toString().orEmpty()
+        showRemoveDialog(
+            launcher.getString(R.string.lilaunch_widget_remove_title, name),
+            launcher.getString(R.string.lilaunch_widget_remove_message),
+            listOf(
+                DialogAction(R.string.lilaunch_page_remove_action, destructive = true) {
+                    launcher.removeItem(view, info, true, "LiLaunch: Widget nach Rückfrage entfernt")
+                },
+            ),
+        )
+    }
+
     private class DialogAction(val labelRes: Int, val destructive: Boolean = false, val onClick: () -> Unit)
 
     /** Wie iOS 18: Hinweisbox mittig, Aktionen mit Trennlinien (CupertinoAlert). */

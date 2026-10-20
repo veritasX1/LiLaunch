@@ -280,6 +280,12 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
         @Override
         public void onClick(View view) {
             AbstractFloatingView.closeAllOpenViewsExcept(mTarget, TYPE_FOLDER);
+            // LiLaunch (15101fb6): Widgets wie iOS 18 erst nach Rückfrage, ohne Rückgängig-Leiste
+            if (mItemInfo instanceof com.android.launcher3.model.data.LauncherAppWidgetInfo
+                    && mTarget instanceof app.lawnchair.LawnchairLauncher launcher) {
+                launcher.getJiggleMode().confirmRemoveWidget(mOriginalView, mItemInfo);
+                return;
+            }
             DropTargetHandler dropTargetHandler =
                     ActivityContext.lookupContext(view.getContext()).getDropTargetHandler();
             dropTargetHandler.prepareToUndoDelete();
