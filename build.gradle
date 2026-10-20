@@ -143,7 +143,7 @@ final def version = "16"
 final def releaseName = "Beta 1"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 // LiLaunch: eigene Version; versionCode = Lawnchair-Schema, die letzten zwei Stellen zählen LiLaunch-Fassungen
-final def liLaunchVersionName = "0.2.68"
+final def liLaunchVersionName = "0.2.69"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
 final def quickstepMinSdk = "35"
@@ -156,7 +156,7 @@ android {
          * Lawnchair Launcher 16.0 Beta 1.0
          * see https://docs.lawnchair.app/developers/standards/development-workflow#versioning-scheme
          */
-        versionCode 16_00_02_02_69
+        versionCode 16_00_02_02_70
         versionName liLaunchVersionName
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""
