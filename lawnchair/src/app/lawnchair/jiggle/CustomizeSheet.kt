@@ -50,8 +50,10 @@ import app.lawnchair.icons.LiIconStyle
 import app.lawnchair.icons.LiTintMemory
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.wallpaper.LiWallpaper
+import app.lawnchair.wallpaper.MaterialPlateDrawable
 import app.lawnchair.wallpaper.WallpaperDimView
 import com.android.launcher3.R
+import li.material.LiMaterial
 
 /**
  * LiLaunch: Bearbeiten › Anpassen wie iOS 18 (Karte 85e17801). Wortlaut nach dem iPhone-Handbuch
@@ -84,12 +86,9 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         val sheet = LinearLayout(launcher).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            // Am unteren Rand anliegend, nur oben gerundet
-            background = GradientDrawable().apply {
-                val c = dp(CORNER_DP)
-                cornerRadii = floatArrayOf(c, c, c, c, 0f, 0f, 0f, 0f)
-                setColor(launcher.getColor(R.color.lilaunch_alert_material))
-            }
+            // Am unteren Rand anliegend, nur oben gerundet; LiMaterial THICK wie iOS-Blätter, nimmt
+            // die Farbe des Hintergrunds an (4f88a970, Ars-Video)
+            background = MaterialPlateDrawable(this, LiMaterial.THICK, dp(CORNER_DP), onlyTop = true)
         }
 
         // Größe: Segmente „Klein | Groß“ – klein mit Namen, groß ohne

@@ -34,12 +34,13 @@ import li.material.LiMaterialRegel
  * LiLaunch: Hintergrund einer Fläche aus [stufe] (Menü, Blatt, Kachel) mit gerundeten Ecken –
  * Ausschnitt der vorab unscharfen Fassung ([BackdropPainter]) plus die Schichten des Rezepts, ohne
  * Systemunschärfe oder ohne Fassung die deckende Ersatzfläche (4f88a970). [host] ist die View,
- * deren Hintergrund dies ist.
+ * deren Hintergrund dies ist. [onlyTop]: Blätter, die unten am Rand anliegen.
  */
-class MaterialPlateDrawable(
+class MaterialPlateDrawable @JvmOverloads constructor(
     private val host: View,
     private val stufe: LiMaterial,
     private val cornerPx: Float,
+    private val onlyTop: Boolean = false,
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
@@ -51,7 +52,9 @@ class MaterialPlateDrawable(
     override fun onBoundsChange(bounds: Rect) {
         rect.set(bounds)
         path.reset()
-        path.addRoundRect(rect, cornerPx, cornerPx, Path.Direction.CW)
+        val c = cornerPx
+        val bottom = if (onlyTop) 0f else c
+        path.addRoundRect(rect, floatArrayOf(c, c, c, c, bottom, bottom, bottom, bottom), Path.Direction.CW)
     }
 
     override fun draw(canvas: Canvas) {
@@ -72,7 +75,7 @@ class MaterialPlateDrawable(
     }
 
     override fun getOutline(outline: Outline) {
-        outline.setRoundRect(bounds, cornerPx)
+        outline.setPath(path)
     }
 
     override fun setAlpha(alpha: Int) = Unit

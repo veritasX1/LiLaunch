@@ -38,6 +38,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.wallpaper.MaterialPlateDrawable
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.CellLayout
 import com.android.launcher3.InvariantDeviceProfile
@@ -47,6 +48,7 @@ import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
 import com.android.launcher3.widget.PendingAddWidgetInfo
 import java.text.Collator
+import li.material.LiMaterial
 
 /**
  * LiLaunch (Karte 82c8a286): Widget-Galerie wie iOS 18 (Bearbeiten › Widget hinzufügen). Blatt von
@@ -76,11 +78,8 @@ class WidgetGallery(
         setOnClickListener { close(true) }
         sheet.orientation = LinearLayout.VERTICAL
         sheet.isClickable = true
-        sheet.background = GradientDrawable().apply {
-            val r = dp(SHEET_RADIUS_DP)
-            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            setColor(launcher.getColor(R.color.lilaunch_menu_material))
-        }
+        // LiMaterial THICK wie iOS-Blätter (4f88a970)
+        sheet.background = MaterialPlateDrawable(sheet, LiMaterial.THICK, dp(SHEET_RADIUS_DP), onlyTop = true)
         // Griff oben
         sheet.addView(View(launcher).apply {
             background = GradientDrawable().apply {
