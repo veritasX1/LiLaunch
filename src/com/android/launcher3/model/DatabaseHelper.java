@@ -331,6 +331,11 @@ public class DatabaseHelper extends NoLocaleSQLiteHelper implements
             final IntSet validWidgets = IntSet.wrap(LauncherDbUtils.queryIntArray(false, db,
                     Favorites.TABLE_NAME, Favorites.APPWIDGET_ID,
                     "itemType=" + Favorites.ITEM_TYPE_APPWIDGET, null, null));
+            // LiLaunch (582a1950): Widgets der Ansicht „Heute“ stehen nicht in der Datenbank,
+            // sondern in lilaunch_today_widgets – nicht als Geister löschen (Michelle 0.2.85 D5)
+            for (int id : app.lawnchair.today.TodayWidgets.protectedIds(mContext)) {
+                validWidgets.add(id);
+            }
             boolean isAnyWidgetRemoved = false;
             for (int widgetId : allWidgets) {
                 if (!validWidgets.contains(widgetId)) {

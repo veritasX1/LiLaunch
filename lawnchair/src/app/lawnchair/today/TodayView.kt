@@ -226,7 +226,10 @@ class TodayView(private val launcher: LawnchairLauncher, private val page: Today
 
     private fun widgetView(entry: TodayWidgets.Entry, u: Float, wide: Int): View? {
         val manager = AppWidgetManager.getInstance(launcher)
-        val providerInfo = manager.getAppWidgetInfo(entry.id) ?: return null
+        val providerInfo = manager.getAppWidgetInfo(entry.id) ?: run {
+            TodayWidgets.remove(launcher, entry.id)
+            return null
+        }
         val info = LauncherAppWidgetProviderInfo.fromProviderInfo(launcher, providerInfo)
         val host = launcher.appWidgetHolder.createView(entry.id, info)
         val (w, h) = when (entry.size) {
@@ -288,8 +291,21 @@ class TodayView(private val launcher: LawnchairLauncher, private val page: Today
         )
     }
 
-    /** Einfache Widget-Galerie: alle Anbieter, nach App sortiert; Tipp fügt das Widget hinzu. */
+    /** iOS-Galerie wie auf dem Home-Bildschirm; das Widget landet hier in „Heute“. */
     private fun showPicker() {
+        app.lawnchair.jiggle.WidgetGallery(launcher) { info, span ->
+            val size = when (span) {
+                2 to 2 -> TodayWidgets.Size.SMALL
+                4 to 2 -> TodayWidgets.Size.MEDIUM
+                else -> TodayWidgets.Size.LARGE
+            }
+            page.addWidget(info, size)
+        }.show()
+    }
+
+    /** Frühere einfache Liste (nicht mehr benutzt, bleibt bis zur Abnahme der Galerie). */
+    @Suppress("unused")
+    private fun showSimplePicker() {
         hidePicker()
         val u = unit
         val layer = FrameLayout(launcher)

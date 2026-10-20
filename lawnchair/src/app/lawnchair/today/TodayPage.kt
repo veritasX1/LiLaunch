@@ -197,6 +197,14 @@ object TodayWidgets {
 
     fun remove(context: Context, id: Int) = save(context, load(context).filterNot { it.id == id })
 
+    /** Kennungen, die Launcher3 beim Aufräumen nicht löschen darf (gespeichert + offener Vorgang). */
+    @JvmStatic
+    fun protectedIds(context: Context): IntArray {
+        val prefs = PreferenceManager.getInstance(context)
+        val pending = prefs.lilaunchTodayPending.get().substringBefore(':').toIntOrNull()
+        return (load(context).map { it.id } + listOfNotNull(pending)).toIntArray()
+    }
+
     /** Apple-Größe aus der vorgesehenen Zellengröße: hoch ≥ 3 → groß, breit ≥ 3 → mittel, sonst klein. */
     fun sizeOf(context: Context, provider: AppWidgetProviderInfo): Size {
         val info = LauncherAppWidgetProviderInfo.fromProviderInfo(context, provider)

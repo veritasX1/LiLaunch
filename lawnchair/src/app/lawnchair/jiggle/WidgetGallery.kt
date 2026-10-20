@@ -55,7 +55,11 @@ import java.text.Collator
  * Das Widget landet auf dem ersten freien Platz der aktuellen Seite, sonst einer späteren, sonst
  * einer neuen Seite. „Vorschläge“ fehlt bewusst (bei Apple aus dem Nutzungsverhalten).
  */
-class WidgetGallery(private val launcher: LawnchairLauncher) : AbstractFloatingView(launcher, null) {
+class WidgetGallery(
+    private val launcher: LawnchairLauncher,
+    /** Statt auf den Home-Bildschirm: gewähltes Widget mit Apple-Größe (Spalten, Zeilen) hierhin. */
+    private val onPick: ((LauncherAppWidgetProviderInfo, Pair<Int, Int>) -> Unit)? = null,
+) : AbstractFloatingView(launcher, null) {
 
     private val sheet = LinearLayout(launcher)
     private val body = FrameLayout(launcher)
@@ -296,6 +300,11 @@ class WidgetGallery(private val launcher: LawnchairLauncher) : AbstractFloatingV
     /** Erster freier Platz: aktuelle Seite, dann folgende, dann neue Seite am Ende. */
     private fun addToHome(info: LauncherAppWidgetProviderInfo) {
         val (spanX, spanY) = targetSpan(info)
+        onPick?.let {
+            close(false)
+            it(info, spanX to spanY)
+            return
+        }
         val workspace = launcher.workspace
         val order = workspace.screenOrder
         val current = workspace.getScreenIdForPageIndex(workspace.currentPage)
