@@ -37,6 +37,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.android.launcher3.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -86,6 +93,14 @@ fun TopBar(
             ),
         )
     } else {
+        // iOS: großer Titel Bold 34 (Richard), eingeklappt 17 Semibold mittig wie die Navigationsleiste
+        val typography = MaterialTheme.typography
+        MaterialTheme(
+            typography = typography.copy(
+                headlineMedium = typography.headlineMedium.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold),
+                titleLarge = typography.titleLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+            ),
+        ) {
         LargeTopAppBar(
             modifier = modifier,
             title = {
@@ -102,18 +117,32 @@ fun TopBar(
             },
             navigationIcon = {
                 if (backArrowVisible) {
-                    Box(modifier = Modifier.padding(horizontal = buttonPadding)) {
-                        ClickableIcon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            onClick = { backDispatcher?.onBackPressed() },
-                        )
-                    }
+                    CupertinoBack { backDispatcher?.onBackPressed() }
                 }
             },
             scrollBehavior = scrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors().copy(
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                containerColor = LiCupertino.groupedBackground(),
+                scrolledContainerColor = LiCupertino.groupedBackground(),
+                navigationIconContentColor = LiCupertino.tint(),
+                actionIconContentColor = LiCupertino.tint(),
             ),
         )
+        }
+    }
+}
+
+/** iOS-Zurück-Taste: ‹ und „Zurück“ in Systemblau (Richard: Chevron + Text #007AFF). */
+@Composable
+private fun CupertinoBack(onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+        Text(text = "‹", fontSize = 28.sp, color = LiCupertino.tint(), modifier = Modifier.padding(end = 4.dp))
+        Text(text = stringResource(R.string.lilaunch_back), fontSize = 17.sp, color = LiCupertino.tint())
     }
 }
