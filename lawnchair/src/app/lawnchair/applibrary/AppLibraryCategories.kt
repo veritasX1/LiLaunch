@@ -52,6 +52,8 @@ enum class Category(@StringRes val title: Int) {
     LIFESTYLE(R.string.lilaunch_library_lifestyle),
     GAMES(R.string.lilaunch_library_games),
     OTHER(R.string.lilaunch_library_other),
+    // Phase 5: nur über AppLibraryView (gesperrt + ausgeblendet), nie aus categorize()
+    HIDDEN(R.string.lilaunch_library_hidden),
 }
 
 object AppLibraryCategories {
@@ -138,7 +140,7 @@ object AppLibraryCategories {
             }
         }
         val collator = Collator.getInstance()
-        val sorted = Category.entries.mapNotNull { category ->
+        val sorted = Category.entries.filter { it != Category.HIDDEN }.mapNotNull { category ->
             val list = if (category == Category.RECENT) {
                 recent.sortedByDescending { it.first }.take(RECENT_MAX).map { it.second }
             } else {

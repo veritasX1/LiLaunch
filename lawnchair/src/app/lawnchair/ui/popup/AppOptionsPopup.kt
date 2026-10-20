@@ -77,6 +77,16 @@ object AppOptionsPopup {
                 group = 1,
             ) { appInfo.onClick(icon) }
         }
+        // iOS 18: „Face ID anfordern“ bzw. „… nicht anfordern“ (Phase 5, b4f918e3)
+        val component = info.targetComponent
+        if (component != null && app.lawnchair.lock.AppLock.isLockable(component)) {
+            val locked = app.lawnchair.lock.AppLock.isLocked(launcher, component)
+            items += CupertinoMenuView.Item(
+                launcher.getText(if (locked) R.string.lilaunch_lock_off else R.string.lilaunch_lock_on),
+                ContextCompat.getDrawable(launcher, R.drawable.ic_lock),
+                group = 1,
+            ) { app.lawnchair.lock.AppLock.chooseLock(launcher, info) }
+        }
         // Gruppe 3 wie iOS: Bearbeiten und Entfernen (zerstörend am Ende, rot)
         items += CupertinoMenuView.Item(
             launcher.getText(R.string.lilaunch_edit_home_screen),

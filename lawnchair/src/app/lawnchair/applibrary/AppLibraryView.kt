@@ -42,6 +42,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.lock.AppLock
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.util.firstBlocking
 import app.lawnchair.wallpaper.LiWallpaper
@@ -123,7 +124,10 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             val hidden = runCatching { PreferenceManager2.getInstance(context).hiddenApps.get().firstBlocking() }
                 .getOrDefault(emptySet())
             val visible = apps.filter { it.toComponentKey().toString() !in hidden }
-            val categories = AppLibraryCategories.categorize(context, visible)
+            // Phase 5: ausgeblendete und gesperrte Apps nur im Ordner „Ausgeblendet“ ganz unten
+            val secret = apps.filter { AppLock.isHidden(context, it) }
+            val categories = AppLibraryCategories.categorize(context, visible) +
+                listOfNotNull(secret.takeIf { it.isNotEmpty() }?.let { Category.HIDDEN to it })
             Executors.MAIN_EXECUTOR.execute {
                 if (isAttachedToWindow) {
                     allApps = visible
@@ -277,6 +281,24 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         val icon = (ICON_PT * u).toInt()
         val pad = TILE_PAD_PT * u
         val step = (ICON_PT + ICON_GAP_PT) * u
+        if (category == Category.HIDDEN) {
+            // Wie iOS: leere halbtransparente Felder statt der Symbole (Richard 20.10.); Tipp fragt ab
+            for (i in 0 until 4) {
+                box.addView(View(launcher).apply {
+                    background = plate(ICON_PT * u * 0.225f)
+                    importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, FrameLayout.LayoutParams(icon, icon).apply {
+                    leftMargin = (pad + (i % 2) * step).toInt()
+                    topMargin = (pad + (i / 2) * step).toInt()
+                })
+            }
+            box.contentDescription = launcher.getString(category.title)
+            box.setOnClickListener {
+                AppLock.unlockHidden(launcher, apps.mapNotNull { it.targetPackage }) {
+                    expand(category, apps)
+                }
+            }
+        } else {
         // Bis 4 Apps: alle groß. Mehr: 3 groß, unten rechts 2×2 kleine – Tipp öffnet die Kategorie
         val big = if (apps.size <= 4) apps else apps.take(3)
         big.forEachIndexed { i, app ->
@@ -308,6 +330,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
                 topMargin = (pad + step).toInt()
             })
             cluster.setPadding(inset, inset, 0, 0)
+        }
         }
         column.addView(box, LinearLayout.LayoutParams(tileSize, tileSize))
         val label = TextView(launcher)
@@ -360,7 +383,15 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
                 val cell = LinearLayout(launcher)
                 cell.orientation = LinearLayout.VERTICAL
                 cell.gravity = Gravity.CENTER_HORIZONTAL
-                cell.addView(appIcon(app), LinearLayout.LayoutParams(icon, icon))
+                val iconView = appIcon(app)
+                if (category == Category.HIDDEN) {
+                    iconView.setOnLongClickListener {
+                        collapse()
+                        AppLock.unhide(launcher, app)
+                        true
+                    }
+                }
+                cell.addView(iconView, LinearLayout.LayoutParams(icon, icon))
                 val label = TextView(launcher)
                 label.text = app.title
                 label.setTextColor(textColor)
