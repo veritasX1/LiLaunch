@@ -4,7 +4,7 @@
     <string name="lilaunch_file_search_folders">Ordner</string>
     <string name="lilaunch_file_search_folders_description">LiLaunch durchsucht nur die Ordner, die du hier hinzufügst. Andere Dateien sieht LiLaunch nicht.</string>
     <string name="lilaunch_file_search_folder_add">Ordner hinzufügen …</string>
-    <string name="lilaunch_file_search_folder_remove_hint">Tippen zum Entfernen</string>
+    <string name="lilaunch_file_search_folder_remove_hint">Zum Entfernen tippen</string>
     <string name="lilaunch_file_search_folder_remove_confirm">„%1$s“ entfernen? LiLaunch gibt den Zugriff an Android zurück und durchsucht den Ordner nicht mehr.</string>
     <string name="lilaunch_debug_build_warning">Das ist eine Testfassung von LiLaunch. Sie kann Fehler und unfertige Funktionen enthalten.</string>
     <string name="lilaunch_jiggle_edit">Bearbeiten</string>
@@ -23,11 +23,11 @@
     <string name="lilaunch_customize_dim_wallpaper">Hintergrundbild abdunkeln</string>
     <string name="lilaunch_jiggle_edit_pages">Seiten bearbeiten</string>
     <string name="lilaunch_remove_title">„%1$s“ entfernen?</string>
-    <string name="lilaunch_remove_message">Beim Entfernen vom Home-Bildschirm bleibt die App in der App-Übersicht.</string>
-    <string name="lilaunch_remove_message_home_only">Die App bleibt in der App-Übersicht.</string>
+    <string name="lilaunch_remove_message">Beim Entfernen vom Home-Bildschirm bleibt die App in der App-Mediathek.</string>
+    <string name="lilaunch_remove_message_home_only">Die App bleibt in der App-Mediathek.</string>
     <string name="lilaunch_remove_delete_app">App löschen</string>
     <string name="lilaunch_remove_from_home">Vom Home-Bildschirm entfernen</string>
-    <string name="lilaunch_remove_folder_message">Die Apps in diesem Ordner bleiben in der App-Übersicht.</string>
+    <string name="lilaunch_remove_folder_message">Die Apps in diesem Ordner bleiben in der App-Mediathek.</string>
     <string name="lilaunch_folder_untitled">Ordner</string>
     <string name="lilaunch_wallpaper_scrolling_label">Hintergrund beim Blättern bewegen</string>
     <string name="lilaunch_wallpaper_scrolling_description">Aus: Der Hintergrund steht zwischen den Seiten still.</string>
@@ -55,7 +55,7 @@
     <string name="lilaunch_pick_preference">Wähle links eine Einstellung</string>
     <string name="lilaunch_manage_apps">Apps auswählen</string>
     <string name="lilaunch_remove_action">„%1$s“ entfernen</string>
-    <string name="lilaunch_a11y_remove">Entfernen …</string>
+    <string name="lilaunch_a11y_remove">Entfernen …</string>
     <string name="lilaunch_page_hide">Seite ausblenden</string>
     <string name="lilaunch_page_show">Seite einblenden</string>
     <string name="lilaunch_page_visible">Seite sichtbar</string>
@@ -64,6 +64,6 @@
     <string name="lilaunch_page_n">Seite %1$d</string>
     <string name="lilaunch_page_remove_n">Seite %1$d entfernen</string>
     <string name="lilaunch_page_remove_title">Seite entfernen?</string>
-    <string name="lilaunch_page_remove_message">Die Apps auf dieser Seite bleiben installiert und sind weiter in der App-Übersicht. Widgets auf dieser Seite werden entfernt.</string>
+    <string name="lilaunch_page_remove_message">Die Apps auf dieser Seite bleiben installiert und sind weiter in der App-Mediathek. Widgets auf dieser Seite werden entfernt.</string>
     <string name="lilaunch_page_remove_action">Entfernen</string>
 </resources>

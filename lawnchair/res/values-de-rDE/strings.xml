@@ -100,7 +100,7 @@
     <string name="wallpapers">Hintergrundbilder</string>
     <string name="caddy_beta">Nach Kategorien (Beta)</string>
     <string name="caddy">Nach Kategorien</string>
-    <string name="app_drawer_folder">Ordner in App-Übersicht</string>
+    <string name="app_drawer_folder">Ordner in der App-Mediathek</string>
     <string name="selected_apps">Ausgewählte Apps</string>
     <string name="add_apps">Apps hinzufügen</string>
     <string name="app_drawer_folder_settings">Ordner in App-Liste</string>
@@ -142,9 +142,9 @@
     <string name="home_screen_actions">Home-Bildschirm-Aktionen</string>
     <string name="dock_label">Dock</string>
     <string name="dock_description">Suchleiste, Symbolanzahl</string>
-    <string name="app_drawer_label">App-Übersicht</string>
+    <string name="app_drawer_label">App-Mediathek</string>
     <string name="app_drawer_description">Versteckte Apps, Spaltenanzahl, Symbole</string>
-    <string name="drawer_search_label">App-Übersicht-Suche</string>
+    <string name="drawer_search_label">Suche in der App-Mediathek</string>
     <string name="drawer_search_description">Apps, Kontakte und freigegebene Ordner</string>
     <string name="folders_label">Ordner</string>
     <string name="folders_description">Zeilen- und Spaltenanzahl</string>
@@ -173,7 +173,7 @@
     <string name="always_reload_icons_description">Die Verwendung zwischengespeicherter Symbole aus Symbol-Paketen vermeiden</string>
     <string name="always_reload_icons_warning">Die Symbole werden dann regelmäßig neu geladen, das kostet Leistung. Schalte es aus, wenn sich das Symbolpaket nicht regelmäßig ändert.</string>
     <string name="show_deck_layout">Deck-Layout</string>
-    <string name="show_deck_layout_description">Eine Layout-Option anzeigen, um die App-Übersicht auszublenden und neue Apps automatisch zum Home-Bildschirm hinzuzufügen</string>
+    <string name="show_deck_layout_description">Eine Layout-Option anzeigen, um die App-Mediathek auszublenden und neue Apps automatisch zum Home-Bildschirm hinzuzufügen</string>
     <string name="material_expressive_label">Material 3 Expressive</string>
     <string name="material_expressive_description">Änderungen von Material 3 Expressive auf dem Home-Bildschirm verwenden</string>
     <string name="folder_shape_label">Ordnerform</string>
@@ -314,7 +314,7 @@
     <string name="themed_icon_title">Symboldesigns</string>
     <string name="themed_icons_off_label">Aus</string>
     <string name="themed_icons_home_label">Home-Bildschirm</string>
-    <string name="themed_icons_home_and_drawer_label">Home-Bildschirm und App-Übersicht</string>
+    <string name="themed_icons_home_and_drawer_label">Home-Bildschirm und App-Mediathek</string>
     <string name="lawnicons_not_installed_description">Keine unterstützten Symbolpakete</string>
     <!-- Fonts -->
     <string name="pref_fonts_add_fonts">Schriftarten hinzufügen</string>
@@ -511,7 +511,7 @@
     <string name="gesture_handler_open_quick_settings">Schnelleinstellungen öffnen</string>
     <string name="gesture_handler_open_app_option">App öffnen</string>
     <string name="gesture_handler_open_app_config">%1$s öffnen</string>
-    <string name="gesture_handler_open_app_drawer">App-Übersicht öffnen</string>
+    <string name="gesture_handler_open_app_drawer">App-Mediathek öffnen</string>
     <string name="gesture_handler_open_app_search">App-Suche öffnen</string>
     <string name="gesture_handler_open_search">Suche öffnen</string>
     <string name="gesture_handler_open_assistant">Assistent-App öffnen</string>
@@ -562,7 +562,7 @@
     <string name="wallpaper_background_blur_factor">Faktor-Schwellenwert</string>
     <string name="home_lawn_deck_label">Alle Apps auf dem Home-Bildschirm</string>
     <string name="home_lawn_deck_label_beta">Alle Apps auf dem Home-Bildschirm (Beta)</string>
-    <string name="home_lawn_deck_description">Alle Apps direkt auf dem Home-Bildschirm, ohne App-Übersicht – einfach und übersichtlich</string>
+    <string name="home_lawn_deck_description">Alle Apps direkt auf dem Home-Bildschirm, ohne App-Mediathek – einfach und übersichtlich</string>
     <string name="auto_add_shortcuts_label">Neue Apps zum Home-Bildschirm hinzufügen</string>
     <string name="minus_one_enable">Ansicht „Heute“ anzeigen</string>
     <string name="minus_one_unavailable">Keine Feed-Apps installiert</string>
@@ -671,9 +671,9 @@
     <string name="pref_all_apps_bulk_icon_loading_title">Anwendungen auf einmal laden</string>
     <string name="pref_all_apps_bulk_icon_loading_description">Lade und zeige Symbole auf einmal statt einzeln</string>
     <string name="pref_all_apps_remember_position_title">Scrollposition merken</string>
-    <string name="pref_all_apps_remember_position_description">Letzte Position beim Schließen der App-Übersicht speichern</string>
+    <string name="pref_all_apps_remember_position_description">Letzte Position beim Schließen der App-Mediathek speichern</string>
     <string name="pref_all_apps_show_scrollbar_title">Scroll-Leiste anzeigen</string>
-    <string name="app_drawer_columns">Spalten der App-Übersicht</string>
+    <string name="app_drawer_columns">Spalten der App-Mediathek</string>
     <string name="row_height_label">Zeilenhöhe</string>
     <string name="app_drawer_haptic_feedback_label">Haptik</string>
     <string name="app_drawer_indent_label">Horizontaler Abstand</string>
@@ -682,7 +682,7 @@
     <string name="pref_all_apps_search_bar_background">Hintergrund hinter der Suchleiste</string>
     <string name="work_profile_tab_container_background_label">Hintergrund hinter den Tabs</string>
     <!-- HiddenAppsPreferences -->
-    <string name="hide_from_drawer">Aus der App-Übersicht ausblenden</string>
+    <string name="hide_from_drawer">Aus der App-Mediathek ausblenden</string>
     <string name="hidden_apps_label_with_count">Versteckte Apps (%1$d)</string>
     <plurals name="apps_count">
         <item quantity="one">%1$d App</item>
@@ -735,7 +735,7 @@
     <string name="pref_search_auto_show_keyboard">Tastatur automatisch anzeigen</string>
     <string name="fuzzy_search_title">Unscharfe Suche</string>
     <string name="fuzzy_search_desc">Ungefähre Übereinstimmung für Anwendungs-Suche</string>
-    <string name="show_suggested_apps_at_drawer_top">App-Vorschläge oben in der App-Übersicht anzeigen</string>
+    <string name="show_suggested_apps_at_drawer_top">App-Vorschläge oben in der App-Mediathek anzeigen</string>
     <string name="perform_wide_search_title">Gerätesuche</string>
     <string name="perform_wide_search_description">Kontakte, Dateien und Einstellungen Deines Gerätes durchsuchen</string>
     <string name="show_hidden_apps_in_search_results">Versteckte Apps in Suchergebnissen anzeigen</string>
@@ -743,7 +743,7 @@
     <string name="allapps_web_suggestion_provider_label">Web-Vorschlag-Anbieter</string>
     <string name="allapps_use_web_suggestion_icon_label">Symbol des Anbieters für Websuche in der Suchleiste zeigen</string>
     <string name="allapps_match_qsb_style_label">An Suchleisten-Aktionen im Dock angleichen</string>
-    <string name="allapps_match_qsb_style_description">Ein Tipp auf die Suchleiste im Dock öffnet die Suche der App-Übersicht</string>
+    <string name="allapps_match_qsb_style_description">Ein Tipp auf die Suchleiste im Dock öffnet die Suche der App-Mediathek</string>
     <string name="app_search_algorithm">Such-Algorithmus</string>
     <string name="search_algorithm_app_search">App-Suche</string>
     <string name="search_algorithm_global_search_on_device">Globale Suche (auf dem Gerät)</string>
