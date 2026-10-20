@@ -114,6 +114,12 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     @Nullable private OnClickListener mSearchPillClick;
     private CharSequence mSearchPillLabel = "";
     private final Paint mSearchPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // LiLaunch: Kapsel als Material ULTRA_THIN wie die Seitenpunkte-Platte bei iOS 18 (Ausschnitt
+    // der unscharfen Fassung plus Schichten); ohne Systemunschärfe die bisherige Fläche
+    private final app.lawnchair.wallpaper.BackdropPainter mSearchPillBackdrop =
+            new app.lawnchair.wallpaper.BackdropPainter();
+    private final android.graphics.Path mSearchPillPath = new android.graphics.Path();
+    private boolean mSearchPillBackdropWatched;
     private final android.text.TextPaint mSearchPillText =
             new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
     @Nullable private android.graphics.drawable.Drawable mSearchPillIcon;
@@ -226,6 +232,10 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     public void setSearchPill(boolean enabled, int capsuleColor, int textColor, CharSequence label,
             @Nullable android.graphics.drawable.Drawable icon, @Nullable OnClickListener onClick) {
         mSearchPill = enabled;
+        if (enabled && !mSearchPillBackdropWatched) {
+            mSearchPillBackdropWatched = true;
+            mSearchPillBackdrop.watch(this);
+        }
         mAlwaysVisible = true;
         setShouldAutoHide(false);
         mPaginationPaint.setAlpha(VISIBLE_ALPHA);
@@ -903,7 +913,19 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         float cy = getHeight() / 2f;
         int alpha = (int) (255 * progress);
         sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
-        canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mSearchPillPaint);
+        li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.ULTRA_THIN.rezept(getContext());
+        Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
+                ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
+                        rezept.getSaettigung(), rezept.getHelligkeit())
+                : null;
+        if (backdrop != null) {
+            mSearchPillPath.reset();
+            mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
+            canvas.drawPath(mSearchPillPath, backdrop);
+            rezept.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
+        } else {
+            canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mSearchPillPaint);
+        }
         if (progress < 1f) {
             // Runde Punkte wie iOS: aktiver Punkt heller, nicht gedehnt
             int color = mSearchPillText.getColor();
