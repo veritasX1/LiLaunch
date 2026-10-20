@@ -30,6 +30,8 @@ import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.theme.preferenceGroupColor
 import app.lawnchair.ui.util.addIf
+import app.lawnchair.ui.preferences.components.LiCupertino
+import li.ui.LiSegmente
 
 @Composable
 fun SwitchPreferenceWithPreview(
@@ -67,33 +69,19 @@ fun SwitchPreferenceWithPreview(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    // LiLaunch (9af8e6e9): Wahl aus zwei als Segmentauswahl wie iOS statt zweier Material-Bildkarten
+    // (Michelle 0.2.96 ✘ 3); die Skizzen-Vorschauen entfallen, iOS-Einstellungen kennen sie nicht
     Column(modifier) {
         PreferenceGroupHeading(label)
-        Row(
+        LiSegmente(
+            optionen = listOf(disabledLabel, enabledLabel),
+            gewaehlt = if (checked) 1 else 0,
+            onWahl = { if (enabled) onCheckedChange(it == 1) },
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            SwitchPreferencePreviewCard(
-                label = disabledLabel,
-                isSelected = !checked,
-                onClick = { onCheckedChange(false) },
-                enabled = enabled,
-
-            ) {
-                disabledContent()
-            }
-            Spacer(Modifier.width(16.dp))
-            SwitchPreferencePreviewCard(
-                label = enabledLabel,
-                isSelected = checked,
-                onClick = { onCheckedChange(true) },
-                enabled = enabled,
-            ) {
-                enabledContent()
-            }
-        }
+                .padding(horizontal = 16.dp)
+                .addIf(!enabled) { alpha(0.38f) },
+            dunkel = LiCupertino.isDark(),
+        )
     }
 }
 

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import app.lawnchair.ui.preferences.components.LiCupertino
+import li.ui.LiSegmente
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,32 +62,17 @@ fun TwoTabPreferenceLayout(
         val scrollToPage =
             { page: Int -> scope.launch { pagerState.animateScrollToPage(page) } }
 
-        Row(
-            horizontalArrangement = Arrangement.SpaceAround,
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .clip(CircleShape)
-                .background(preferenceGroupColor()),
-        ) {
-            Tab(
-                label = firstPageLabel,
-                onClick = {
-                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    scrollToPage(0)
-                },
-                currentOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                page = 0,
-            )
-            Tab(
-                label = secondPageLabel,
-                onClick = {
-                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    scrollToPage(1)
-                },
-                currentOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                page = 1,
-            )
-        }
+        // LiLaunch (9af8e6e9): Segmentauswahl wie iOS (LiSegmente, 32 hoch) statt Material-Kapsel mit Tabs
+        LiSegmente(
+            optionen = listOf(firstPageLabel, secondPageLabel),
+            gewaehlt = pagerState.targetPage,
+            onWahl = { page ->
+                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                scrollToPage(page)
+            },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            dunkel = LiCupertino.isDark(),
+        )
 
         HorizontalPager(
             state = pagerState,
@@ -106,40 +93,5 @@ fun TwoTabPreferenceLayout(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RowScope.Tab(
-    label: String,
-    onClick: () -> Unit,
-    currentOffset: Float,
-    page: Int,
-    modifier: Modifier = Modifier,
-) {
-    val selectedProgress = 1f - abs(currentOffset - page).coerceIn(0f, 1f)
-    val shape = CircleShape
-    val textColor = lerp(
-        MaterialTheme.colorScheme.onSurface,
-        MaterialTheme.colorScheme.onPrimaryContainer,
-        selectedProgress,
-    )
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .height(64.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = selectedProgress))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp)
-            .weight(1f),
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = textColor,
-            textAlign = TextAlign.Center,
-        )
     }
 }
