@@ -1,0 +1,95 @@
+/*
+ * Copyright 2026, LiSoftware
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+package app.lawnchair.ui.preferences.components
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * LiLaunch (Karte 9af8e6e9): Einstellungen wie die iOS-18-Einstellungen – gruppierte Listen
+ * („inset grouped“) mit Apples Systemfarben aus den HIG (systemGroupedBackground,
+ * secondarySystemGroupedBackground, separator, secondaryLabel, systemGreen, systemBlue).
+ * Hell/Dunkel folgt dem Material-Schema, das Lawnchair schon setzt.
+ */
+object LiCupertino {
+
+    val GroupRadius = 10.dp
+    val GroupInset = 16.dp
+    val Separator = 0.5.dp
+    val RowMinHeight = 44.dp
+    val TitleSize = 17.sp
+    val FootnoteSize = 13.sp
+
+    @Composable
+    @ReadOnlyComposable
+    fun isDark() = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    @Composable
+    @ReadOnlyComposable
+    fun groupedBackground() = if (isDark()) Color(0xFF000000) else Color(0xFFF2F2F7)
+
+    @Composable
+    @ReadOnlyComposable
+    fun cell() = if (isDark()) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+
+    @Composable
+    @ReadOnlyComposable
+    fun separator() = if (isDark()) Color(0xFF38383A) else Color(0xFFC6C6C8)
+
+    @Composable
+    @ReadOnlyComposable
+    fun label() = if (isDark()) Color(0xFFFFFFFF) else Color(0xFF000000)
+
+    @Composable
+    @ReadOnlyComposable
+    fun secondaryLabel() = if (isDark()) Color(0x99EBEBF5) else Color(0x993C3C43)
+
+    @Composable
+    @ReadOnlyComposable
+    fun tertiaryLabel() = if (isDark()) Color(0x4DEBEBF5) else Color(0x4D3C3C43)
+
+    @Composable
+    @ReadOnlyComposable
+    fun header() = if (isDark()) Color(0xFF8D8D93) else Color(0xFF6D6D72)
+
+    @Composable
+    @ReadOnlyComposable
+    fun tint() = if (isDark()) Color(0xFF0A84FF) else Color(0xFF007AFF)
+
+    /** iOS-Schalter: grün an, hellgrau aus, weißer Knopf, ohne Rand und Symbol. */
+    @Composable
+    fun switchColors(): SwitchColors {
+        val green = if (isDark()) Color(0xFF30D158) else Color(0xFF34C759)
+        val off = if (isDark()) Color(0xFF39393D) else Color(0xFFE9E9EA)
+        return SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = green,
+            checkedBorderColor = Color.Transparent,
+            uncheckedThumbColor = Color.White,
+            uncheckedTrackColor = off,
+            uncheckedBorderColor = Color.Transparent,
+        )
+    }
+}

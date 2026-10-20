@@ -16,6 +16,7 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
+import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -109,21 +110,8 @@ fun SwitchPreference(
                     onCheckedChange = wrappedOnCheckedChange,
                     enabled = enabled,
                     interactionSource = interactionSource,
-                    thumbContent = {
-                        if (checked) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                            )
-                        }
-                    },
+                    // LiLaunch (9af8e6e9): iOS-Schalter ohne Haken/Kreuz im Knopf
+                    colors = LiCupertino.switchColors(),
                 )
             }
         },

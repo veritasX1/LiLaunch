@@ -16,6 +16,9 @@
 
 package app.lawnchair.ui.preferences.components.layout
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,7 +45,8 @@ fun PreferenceGroup(
     heading: String? = null,
     description: String? = null,
     showDescription: Boolean = true,
-    itemSpacing: Dp = ListItemDefaults.SegmentedGap,
+    // LiLaunch (9af8e6e9): wie iOS ohne Abstand, die 0,5-dp-Fuge zeigt die Trennlinie
+    itemSpacing: Dp = LiCupertino.Separator,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -52,8 +56,9 @@ fun PreferenceGroup(
 
         Column(
             modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .clip(MaterialTheme.shapes.large),
+                .padding(horizontal = LiCupertino.GroupInset)
+                .clip(RoundedCornerShape(LiCupertino.GroupRadius))
+                .background(LiCupertino.separator()),
             verticalArrangement = Arrangement.spacedBy(itemSpacing),
         ) {
             content()
@@ -69,17 +74,18 @@ fun PreferenceGroupHeading(
 ) {
     if (heading != null) {
         Column(
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Bottom,
             modifier = modifier
-                .height(48.dp)
-                .padding(horizontal = 32.dp)
+                .height(44.dp)
+                .padding(start = 32.dp, end = 32.dp, bottom = 7.dp)
                 .fillMaxWidth(),
         ) {
             Text(
+                // Richard: Kopf und Fuß 13 pt, gemischte Schreibung, #3C3C43 60 %
                 text = heading,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary,
+                fontSize = LiCupertino.FootnoteSize,
+                fontWeight = FontWeight.Normal,
+                color = LiCupertino.secondaryLabel(),
                 modifier = Modifier.semantics { this.heading() },
             )
         }
@@ -99,11 +105,11 @@ fun PreferenceGroupDescription(
             modifier = modifier,
             visible = showDescription,
         ) {
-            Row(modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 16.dp)) {
+            Row(modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp)) {
                 Text(
                     text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = LiCupertino.FootnoteSize,
+                    color = LiCupertino.secondaryLabel(),
                 )
             }
         }

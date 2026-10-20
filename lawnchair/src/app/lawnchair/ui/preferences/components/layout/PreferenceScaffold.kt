@@ -17,6 +17,7 @@
 
 package app.lawnchair.ui.preferences.components.layout
 
+import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +51,7 @@ fun PreferenceScaffold(
             )
         },
         bottomBar = bottomBar,
+        containerColor = LiCupertino.groupedBackground(),
     ) {
         content(it)
     }

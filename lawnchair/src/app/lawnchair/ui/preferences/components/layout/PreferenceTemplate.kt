@@ -16,6 +16,12 @@
 
 package app.lawnchair.ui.preferences.components.layout
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.RectangleShape
+import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ListItemColors
@@ -45,11 +51,18 @@ fun PreferenceTemplate(
     description: (@Composable () -> Unit)? = null,
     startWidget: (@Composable () -> Unit)? = null,
     endWidget: (@Composable () -> Unit)? = null,
-    shapes: ListItemShapes = ListItemDefaults.shapes(),
+    // LiLaunch (9af8e6e9): Ecken rundet die Gruppe, nicht die Zeile (auch nicht beim Drücken)
+    shapes: ListItemShapes = ListItemDefaults.shapes().copy(
+        shape = RectangleShape,
+        selectedShape = RectangleShape,
+        pressedShape = RectangleShape,
+        focusedShape = RectangleShape,
+        hoveredShape = RectangleShape,
+    ),
     onClick: (() -> Unit)? = null,
     colors: ListItemColors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+        containerColor = LiCupertino.cell(),
+        disabledContainerColor = LiCupertino.cell(),
     ),
     interactionSource: MutableInteractionSource? = null,
 ) {
@@ -67,7 +80,14 @@ fun PreferenceTemplate(
         }
     }
 
-    Column(modifier) {
+    val cell = LiCupertino.cell()
+    // iOS: Trennlinie beginnt beim Texteinzug (Richard: Einzug 16 pt) – Fuge links übermalen
+    Column(
+        modifier.drawBehind {
+            val fuge = LiCupertino.Separator.toPx()
+            drawRect(cell, topLeft = Offset(0f, -fuge), size = Size(16.dp.toPx(), fuge))
+        },
+    ) {
         if (onClick == null) {
             SegmentedListItem(
                 content = titleContent,
@@ -101,7 +121,7 @@ fun PreferenceTemplate(
 @Composable
 fun ProvideTitleTextStyle(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalTextStyle provides MaterialTheme.typography.titleMedium,
+        LocalTextStyle provides MaterialTheme.typography.bodyLarge.copy(fontSize = LiCupertino.TitleSize),
         content = content,
     )
 }
@@ -109,8 +129,8 @@ fun ProvideTitleTextStyle(content: @Composable () -> Unit) {
 @Composable
 fun ProvideDescriptionTextStyle(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
-        LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+        LocalContentColor provides LiCupertino.secondaryLabel(),
+        LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(fontSize = LiCupertino.FootnoteSize),
         content = content,
     )
 }

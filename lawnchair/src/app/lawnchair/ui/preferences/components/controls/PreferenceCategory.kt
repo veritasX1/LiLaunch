@@ -16,6 +16,8 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
+import androidx.compose.ui.text.font.FontWeight
+import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -72,6 +74,14 @@ fun PreferenceCategory(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        },
+        endWidget = {
+            Text(
+                text = "›",
+                fontSize = LiCupertino.TitleSize,
+                fontWeight = FontWeight.SemiBold,
+                color = LiCupertino.tertiaryLabel(),
+            )
         },
         onClick = {
             mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)

@@ -16,6 +16,7 @@
 
 package app.lawnchair.ui.preferences.components.layout
 
+import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -78,7 +79,10 @@ fun TopBar(
             },
             scrollBehavior = scrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors().copy(
-                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = LiCupertino.groupedBackground(),
+                scrolledContainerColor = LiCupertino.groupedBackground(),
+                navigationIconContentColor = LiCupertino.tint(),
+                actionIconContentColor = LiCupertino.tint(),
             ),
         )
     } else {
@@ -87,7 +91,8 @@ fun TopBar(
             title = {
                 Text(
                     text = label,
-                    fontWeight = FontWeight.Medium,
+                    // LiLaunch (9af8e6e9): großer Titel wie iOS fett
+                    fontWeight = FontWeight.Bold,
                 )
             },
             actions = {
