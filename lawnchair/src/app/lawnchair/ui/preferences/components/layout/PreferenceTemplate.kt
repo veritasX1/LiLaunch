@@ -156,10 +156,8 @@ fun PreferenceTemplate(
             // iOS (valueCell): Passt der Wert bei großer Schrift nicht mehr neben den Titel, rückt
             // er darunter, statt den Titel mitten im Wort zu brechen (Michelle 200 %, HIG
             // „stacked layout where text appears above secondary items“). Schalter bleiben rechts.
-            val stack = stackEndWidget && end != null && (
-                textM.minIntrinsicWidth(Constraints.Infinity) > beside ||
-                    (fontScale >= LargeFontScale && textM.maxIntrinsicWidth(Constraints.Infinity) > beside)
-                )
+            val stack = stackEndWidget && end != null &&
+                shouldStack(textM.minIntrinsicWidth(Constraints.Infinity), textM.maxIntrinsicWidth(Constraints.Infinity), beside, fontScale)
             val text = textM.measure(
                 loose.copy(maxWidth = if (stack) constraints.maxWidth - startW else beside),
             )
@@ -192,6 +190,50 @@ private const val SlotEnd = "end"
 
 // Ab hier stapelt iOS Zellen auch ohne Engpass im Wort: größte Standardgröße xxxL = 23/17 ≈ 1,35
 private const val LargeFontScale = 1.35f
+
+/**
+ * Wert unter den Titel, wenn das längste Wort nicht danebenpasst, der Titel mehr als zwei Zeilen
+ * bräuchte oder die Schrift zu den Bedienungshilfen-Größen gehört (Michelle 0.2.107: dann alle).
+ */
+private fun shouldStack(textMin: Int, textMax: Int, beside: Int, fontScale: Float) =
+    textMin > beside || textMax > 2 * beside || fontScale >= LargeFontScale
+
+/**
+ * Titel mit Wert rechts (z. B. Regler „100 %“), der bei großer Schrift unter den Titel rückt wie
+ * [PreferenceTemplate] mit stackEndWidget – sonst bricht der Titel mitten im Wort (Michelle 0.2.107).
+ */
+@Composable
+fun PreferenceTitleWithValue(title: @Composable () -> Unit, value: @Composable () -> Unit) {
+    val fontScale = LocalDensity.current.fontScale
+    Layout(
+        content = {
+            Box(Modifier.layoutId(SlotText)) { title() }
+            Box(Modifier.layoutId(SlotEnd)) {
+                CompositionLocalProvider(LocalContentColor provides LiCupertino.secondaryLabel()) { value() }
+            }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val textM = measurables.first { it.layoutId == SlotText }
+        val end = measurables.first { it.layoutId == SlotEnd }.measure(loose)
+        val gap = 8.dp.roundToPx()
+        val beside = (constraints.maxWidth - end.width - gap).coerceAtLeast(0)
+        val stack = shouldStack(textM.minIntrinsicWidth(Constraints.Infinity), textM.maxIntrinsicWidth(Constraints.Infinity), beside, fontScale)
+        val text = textM.measure(loose.copy(maxWidth = if (stack) constraints.maxWidth else beside))
+        if (stack) {
+            layout(constraints.maxWidth, text.height + end.height) {
+                text.placeRelative(0, 0)
+                end.placeRelative(0, text.height)
+            }
+        } else {
+            val h = maxOf(text.height, end.height)
+            layout(constraints.maxWidth, h) {
+                text.placeRelative(0, (h - text.height) / 2)
+                end.placeRelative(constraints.maxWidth - end.width, (h - end.height) / 2)
+            }
+        }
+    }
+}
 
 @Composable
 fun ProvideTitleTextStyle(content: @Composable () -> Unit) {

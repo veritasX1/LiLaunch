@@ -25,6 +25,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /**
@@ -41,9 +42,9 @@ object LiCupertino {
     val RowMinHeight = 44.dp
     val TitleSize = 17.sp
     // SF Pro 17 (Body) hat 22 Zeilenhöhe, 13 (Footnote) 18 – sonst gilt Materials 24 bzw. 20
-    val TitleLineHeight = 22.sp
+    val TitleLineHeight = (22f / 17f).em
     val FootnoteSize = 13.sp
-    val FootnoteLineHeight = 18.sp
+    val FootnoteLineHeight = (18f / 13f).em
 
     @Composable
     @ReadOnlyComposable

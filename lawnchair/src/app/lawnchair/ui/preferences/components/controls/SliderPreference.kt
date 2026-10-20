@@ -16,24 +16,16 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -44,6 +36,7 @@ import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.rememberTransformAdapter
 import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.preferences.components.layout.PreferenceTitleWithValue
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
@@ -144,21 +137,10 @@ private fun SliderPreference(
 
     PreferenceTemplate(
         title = {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = label,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(end = 8.dp),
-                )
-                CompositionLocalProvider(
-                    LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-                    LocalTextStyle provides MaterialTheme.typography.bodyLarge,
-                ) {
+            // LiLaunch (9af8e6e9): Wert rückt bei großer Schrift unter den Titel (Michelle 0.2.107)
+            PreferenceTitleWithValue(
+                title = { Text(text = label) },
+                value = {
                     val value = snapSliderValue(valueRange.start, sliderValue, step)
                     Text(
                         text = if (showAsPercentage) {
@@ -169,10 +151,9 @@ private fun SliderPreference(
                         } else {
                             value.roundToInt().toString() + " $showUnit"
                         },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-            }
+                },
+            )
         },
         modifier = modifier,
         description = {
