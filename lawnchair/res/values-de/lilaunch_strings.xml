@@ -66,4 +66,23 @@
     <string name="lilaunch_page_remove_title">Seite entfernen?</string>
     <string name="lilaunch_page_remove_message">Die Apps auf dieser Seite bleiben installiert und sind weiter in der App-Mediathek. Widgets auf dieser Seite werden entfernt.</string>
     <string name="lilaunch_page_remove_action">Entfernen</string>
+    <string name="lilaunch_library">App-Mediathek</string>
+    <string name="lilaunch_library_search">App-Mediathek</string>
+    <string name="lilaunch_library_show">App-Mediathek anzeigen</string>
+    <string name="lilaunch_library_close">App-Mediathek schließen</string>
+    <string name="lilaunch_library_recent">Zuletzt hinzugefügt</string>
+    <string name="lilaunch_library_utilities">Dienstprogramme</string>
+    <string name="lilaunch_library_social">Soziale Netze</string>
+    <string name="lilaunch_library_productivity">Produktivität &amp; Finanzen</string>
+    <string name="lilaunch_library_creativity">Kreativität</string>
+    <string name="lilaunch_library_entertainment">Unterhaltung</string>
+    <string name="lilaunch_library_information">Informationen &amp; Lesen</string>
+    <string name="lilaunch_library_travel">Reisen</string>
+    <string name="lilaunch_library_shopping">Shopping &amp; Lebensmittel</string>
+    <string name="lilaunch_library_health">Gesundheit &amp; Fitness</string>
+    <string name="lilaunch_library_education">Bildung</string>
+    <string name="lilaunch_library_lifestyle">Lifestyle</string>
+    <string name="lilaunch_library_games">Spiele</string>
+    <!-- „Andere“: in Apples Texten nicht belegt (Richard 20.10.), eigener Sammelordner -->
+    <string name="lilaunch_library_other">Andere</string>
 </resources>

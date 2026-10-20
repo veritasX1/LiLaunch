@@ -322,6 +322,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     // State related to Launcher Overlay
     private OverlayEdgeEffect mOverlayEdgeEffect;
+    // LiLaunch: App-Mediathek am rechten Rand (setRightOverlay)
+    private OverlayEdgeEffect mRightOverlayEdgeEffect;
     private boolean mOverlayShown = false;
     private float mOverlayProgress; // 1 -> overlay completely visible, 0 -> home visible
     private final List<LauncherOverlayCallbacks> mOverlayCallbacks = new ArrayList<>();
@@ -1517,9 +1519,23 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return mOverlayEdgeEffect != null;
     }
 
+    /**
+     * LiLaunch (Karte 582a1950): Gegenstück am rechten Rand für die App-Mediathek wie iOS 18 –
+     * Weiterwischen auf der letzten Seite gibt die Zugweite an {@code overlay}. Nur links-nach-rechts;
+     * bei RTL liegt dort schon die linke Overlay-Seite.
+     */
+    public void setRightOverlay(LauncherOverlayTouchProxy overlay) {
+        if (mIsRtl) return;
+        mRightOverlayEdgeEffect = overlay == null ? null : new OverlayEdgeEffect(getContext(), overlay);
+        mEdgeGlowRight = mRightOverlayEdgeEffect != null
+                ? mRightOverlayEdgeEffect : new EdgeEffectCompat(getContext());
+    }
+
     @Override
     protected void snapToDestination() {
-        if (mOverlayEdgeEffect != null && !mOverlayEdgeEffect.isFinished()) {
+        if (mRightOverlayEdgeEffect != null && !mRightOverlayEdgeEffect.isFinished()) {
+            snapToPageImmediately(getNextPage());
+        } else if (mOverlayEdgeEffect != null && !mOverlayEdgeEffect.isFinished()) {
             snapToPageImmediately(0);
         } else {
             super.snapToDestination();
@@ -1558,6 +1574,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     protected boolean shouldFlingForVelocity(int velocityX) {
         // When the overlay is moving, the fling or settle transition is controlled by the overlay.
         return Float.compare(Math.abs(mOverlayProgress), 0) == 0
+                && (mRightOverlayEdgeEffect == null || mRightOverlayEdgeEffect.isFinished())
                 && super.shouldFlingForVelocity(velocityX);
     }
 

@@ -71,4 +71,22 @@
     <string name="lilaunch_page_remove_title">Remove Page?</string>
     <string name="lilaunch_page_remove_message">The apps on this page stay installed and remain available in the app overview. Widgets on this page are removed.</string>
     <string name="lilaunch_page_remove_action">Remove</string>
+    <string name="lilaunch_library">App Library</string>
+    <string name="lilaunch_library_search">App Library</string>
+    <string name="lilaunch_library_show">Show App Library</string>
+    <string name="lilaunch_library_close">Close App Library</string>
+    <string name="lilaunch_library_recent">Recently Added</string>
+    <string name="lilaunch_library_utilities">Utilities</string>
+    <string name="lilaunch_library_social">Social</string>
+    <string name="lilaunch_library_productivity">Productivity &amp; Finance</string>
+    <string name="lilaunch_library_creativity">Creativity</string>
+    <string name="lilaunch_library_entertainment">Entertainment</string>
+    <string name="lilaunch_library_information">Information &amp; Reading</string>
+    <string name="lilaunch_library_travel">Travel</string>
+    <string name="lilaunch_library_shopping">Shopping &amp; Food</string>
+    <string name="lilaunch_library_health">Health &amp; Fitness</string>
+    <string name="lilaunch_library_education">Education</string>
+    <string name="lilaunch_library_lifestyle">Lifestyle</string>
+    <string name="lilaunch_library_games">Games</string>
+    <string name="lilaunch_library_other">Other</string>
 </resources>

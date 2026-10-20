@@ -172,6 +172,8 @@ class LawnchairLauncher : QuickstepLauncher() {
         launcher.stateManager.addStateListener(clearSearchStateListener)
         debugBadges.register()
         debugFolder.register()
+        // LiLaunch (Karte 582a1950): App-Mediathek rechts der letzten Seite wie iOS 18
+        workspace.setRightOverlay(app.lawnchair.applibrary.AppLibrary(this))
         // Unscharfe Fassung des in LiLaunch gewählten Hintergrundbilds für Ordner und Dock laden
         refreshWallpaperSurfaces()
         WallpaperManager.getInstance(this)
