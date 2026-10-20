@@ -175,11 +175,42 @@ class WidgetGallery(
         search.setTextColor(textColor)
         search.setHintTextColor(ColorUtils.setAlphaComponent(textColor, 0x99))
         search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        search.setPadding(dp(12f).toInt(), 0, dp(12f).toInt(), 0)
+        search.setPadding(dp(8f).toInt(), 0, dp(12f).toInt(), 0)
         search.background = GradientDrawable().apply {
             cornerRadius = dp(10f)
             setColor(ColorUtils.setAlphaComponent(textColor, 0x1F))
         }
+        // iOS-Suchfeld (UISearchBar): Lupe vorn in Grau, beim Tippen „Abbrechen“ rechts daneben (968d1f55)
+        val grau = ColorUtils.setAlphaComponent(textColor, 0x99)
+        search.setCompoundDrawablesRelative(
+            launcher.getDrawable(R.drawable.ic_allapps_search)?.mutate()?.apply {
+                setTint(grau)
+                setBounds(0, 0, dp(17f).toInt(), dp(17f).toInt())
+            },
+            null, null, null,
+        )
+        search.compoundDrawablePadding = dp(6f).toInt()
+        search.minHeight = dp(36f).toInt()
+        val cancel = TextView(launcher)
+        cancel.text = launcher.getString(android.R.string.cancel)
+        cancel.setTextColor(accent)
+        cancel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+        cancel.gravity = Gravity.CENTER_VERTICAL
+        cancel.minHeight = dp(44f).toInt()
+        cancel.setPadding(dp(12f).toInt(), 0, 0, 0)
+        cancel.visibility = GONE
+        cancel.setOnClickListener {
+            search.setText("")
+            search.clearFocus()
+            launcher.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(search.windowToken, 0)
+        }
+        search.setOnFocusChangeListener { _, focus -> cancel.visibility = if (focus) VISIBLE else GONE }
+        val searchRow = LinearLayout(launcher)
+        searchRow.orientation = LinearLayout.HORIZONTAL
+        searchRow.gravity = Gravity.CENTER_VERTICAL
+        searchRow.addView(search, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        searchRow.addView(cancel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val list = LinearLayout(launcher)
         list.orientation = LinearLayout.VERTICAL
         fun fill(q: String) {
@@ -194,7 +225,7 @@ class WidgetGallery(
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) = fill(s?.toString().orEmpty())
         })
-        column.addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36f).toInt()).apply {
+        column.addView(searchRow, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(12f).toInt()
         })
         column.addView(list)
@@ -267,9 +298,24 @@ class WidgetGallery(
         val strip = LinearLayout(launcher)
         strip.orientation = LinearLayout.HORIZONTAL
         strip.gravity = Gravity.CENTER_VERTICAL
-        val side = dp(SIDE_DP).toInt()
-        strip.setPadding(side, 0, side, 0)
-        infos.forEach { info ->
+        val pager = HorizontalScrollView(launcher)
+        // iOS: je Größe eine Seite, mittig eingerastet, darunter Punkte (968d1f55, Maße nicht belegt)
+        val dots = LinearLayout(launcher)
+        dots.orientation = LinearLayout.HORIZONTAL
+        dots.gravity = Gravity.CENTER
+        dots.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        fun center(i: Int): Int {
+            val c = strip.getChildAt(i)
+            return c.left + c.width / 2 - pager.width / 2
+        }
+        fun nearest(): Int = (0 until strip.childCount).minByOrNull { kotlin.math.abs(center(it) - pager.scrollX) } ?: 0
+        fun mark(index: Int) {
+            for (i in 0 until dots.childCount) {
+                dots.getChildAt(i).alpha = if (i == index) 1f else 0.3f
+            }
+            infos.getOrNull(index)?.let { if (it !== selected) describe(it) }
+        }
+        infos.forEachIndexed { index, info ->
             val (sx, sy) = targetSpan(info)
             val w = dp(if (sx == 2) SMALL_DP else WIDE_DP).toInt()
             val h = dp(if (sy == 2) SMALL_DP else LARGE_H_DP).toInt()
@@ -279,14 +325,49 @@ class WidgetGallery(
             preview.background = WallpaperTileDrawable(LiWallpaper.currentBlurred(), dp(21f))
             preview.clipToOutline = true
             preview.contentDescription = info.loadLabel(launcher.packageManager)
-            preview.setOnClickListener { describe(info) }
-            strip.addView(preview, LinearLayout.LayoutParams(w, h).apply { rightMargin = dp(16f).toInt() })
+            preview.setOnClickListener { pager.smoothScrollTo(center(index), 0) }
+            strip.addView(preview, LinearLayout.LayoutParams(w, h).apply {
+                if (index > 0) leftMargin = dp(16f).toInt()
+            })
+            if (infos.size > 1) {
+                dots.addView(View(launcher).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(textColor)
+                    }
+                }, LinearLayout.LayoutParams(dp(7f).toInt(), dp(7f).toInt()).apply {
+                    leftMargin = dp(4.5f).toInt()
+                    rightMargin = dp(4.5f).toInt()
+                })
+            }
         }
         describe(selected)
-        val pager = HorizontalScrollView(launcher)
         pager.isHorizontalScrollBarEnabled = false
         pager.addView(strip)
+        // Rand so, dass auch das erste und letzte Widget in die Mitte rücken können
+        pager.addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
+            val first = strip.getChildAt(0)?.layoutParams?.width ?: 0
+            val last = strip.getChildAt(strip.childCount - 1)?.layoutParams?.width ?: 0
+            val left = ((r - l) - first) / 2
+            val right = ((r - l) - last) / 2
+            if (strip.paddingLeft != left || strip.paddingRight != right) {
+                strip.post { strip.setPadding(left, 0, right, 0) }
+            }
+        }
+        pager.setOnScrollChangeListener { _, _, _, _, _ -> mark(nearest()) }
+        pager.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                pager.post { pager.smoothScrollTo(center(nearest()), 0) }
+            }
+            false
+        }
+        mark(0)
         column.addView(pager, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LARGE_H_DP).toInt()))
+        if (infos.size > 1) {
+            column.addView(dots, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(12f).toInt()
+            })
+        }
         column.addView(caption, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(16f).toInt()
             bottomMargin = dp(20f).toInt()
@@ -312,7 +393,9 @@ class WidgetGallery(
             setColor(accent)
         }
         add.setOnClickListener { addToHome(selected) }
-        column.addView(add, LinearLayout.LayoutParams(dp(260f).toInt(), dp(50f).toInt()).apply {
+        add.minHeight = dp(50f).toInt()
+        add.setPadding(dp(20f).toInt(), dp(8f).toInt(), dp(20f).toInt(), dp(8f).toInt())
+        column.addView(add, LinearLayout.LayoutParams(dp(260f).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             bottomMargin = dp(16f).toInt()
         })
         val scroll = ScrollView(launcher)
@@ -397,7 +480,8 @@ class WidgetGallery(
     override fun onControllerInterceptTouchEvent(ev: MotionEvent) = false
 
     private companion object {
-        const val SHEET_RADIUS_DP = 38f
+        // Apples Vorlage: Blattkante r 10 (Richard 20.10.; am Gerät nicht per Foto belegt)
+        const val SHEET_RADIUS_DP = 10f
         const val SHEET_TOP_DP = 10f
         const val SIDE_DP = 20f
         const val SMALL_DP = 158f
