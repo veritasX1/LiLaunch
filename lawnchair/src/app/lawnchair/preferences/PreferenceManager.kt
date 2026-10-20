@@ -175,6 +175,10 @@ class PreferenceManager @Inject constructor(
     val lilaunchLargeIcons = BoolPref("lilaunch_large_icons", false)
     // Sonnen-Knopf im Anpassen-Blatt: Hintergrund bei dunklen Symbolen abdunkeln (33103924)
     val lilaunchDimWallpaper = BoolPref("lilaunch_dim_wallpaper", true)
+    // Darstellung je Hintergrundbild (8bfd5d7b), siehe LiTintMemory
+    val lilaunchIconLooks = StringPref("lilaunch_icon_looks", "")
+    // Einmal gewählt (oder vorgeschlagen): danach kein neuer Vorschlag aus dem Hintergrund
+    val lilaunchIconTintChosen = BoolPref("lilaunch_icon_tint_chosen", false)
     val drawerThemedIcons = BoolPref("drawer_themed_icons", false, reloadIcons)
     val tintIconPackBackgrounds = BoolPref("tint_icon_pack_backgrounds", false, reloadIcons)
 

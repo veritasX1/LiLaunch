@@ -578,7 +578,15 @@ class LawnchairLauncher : QuickstepLauncher() {
             val changed = LiWallpaper.refresh(appContext)
             val bars = LiWallpaper.barsAreLight(statusBar, navBar)
             Executors.MAIN_EXECUTOR.execute {
-                if (changed) invalidateWallpaperSurfaces()
+                if (changed) {
+                    invalidateWallpaperSurfaces()
+                    // iOS 18: Darstellung der Symbole gehört zum Hintergrundbild (8bfd5d7b) – gemerkte
+                    // wiederherstellen, sonst die aktuelle für das neue Bild merken
+                    if (!app.lawnchair.icons.LiTintMemory.restore(this)) {
+                        app.lawnchair.icons.LiTintMemory.remember(this)
+                    }
+                    findViewById<app.lawnchair.wallpaper.WallpaperDimView>(R.id.wallpaper_dim)?.update()
+                }
                 applyBarsForWallpaper(bars)
             }
         }

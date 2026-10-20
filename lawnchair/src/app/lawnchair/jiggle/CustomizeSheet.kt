@@ -47,6 +47,7 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.icons.LiIconStyle
+import app.lawnchair.icons.LiTintMemory
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.wallpaper.LiWallpaper
 import app.lawnchair.wallpaper.WallpaperDimView
@@ -271,6 +272,8 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             override fun onStopTrackingTouch(bar: SeekBar) {
                 prefs.lilaunchIconTintHue.set(hue.progress.toFloat() * 360f / HUE_STEPS)
                 prefs.lilaunchIconTintSaturation.set(saturation.progress.toFloat() / SATURATION_STEPS)
+                prefs.lilaunchIconTintChosen.set(true)
+                LiTintMemory.remember(launcher)
             }
         })
     }
@@ -284,7 +287,16 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
     }
 
     private fun setStyle(style: String) {
+        // iOS 18: Beim ersten Wechsel auf „Eingefärbt“ schlägt es eine Farbe aus dem Hintergrund vor
+        if (style == LiIconStyle.TINTED && !prefs.lilaunchIconTintChosen.get()) {
+            LiWallpaper.currentBlurred()?.let(LiTintMemory::suggestTint)?.let { (hue, saturation) ->
+                prefs.lilaunchIconTintHue.set(hue)
+                prefs.lilaunchIconTintSaturation.set(saturation)
+            }
+            prefs.lilaunchIconTintChosen.set(true)
+        }
         prefs.lilaunchIconStyle.set(style)
+        LiTintMemory.remember(launcher)
         refresh()
     }
 
@@ -296,20 +308,30 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
     private fun pickFromWallpaper() {
         val blurred = LiWallpaper.currentBlurred() ?: return
         dialog.hide()
-        val catcher = View(launcher)
+        // iOS 18: Beim Halten und Ziehen zeigt eine Lupe die Farbe unter dem Finger (8bfd5d7b)
+        val catcher = EyedropperLoupe(launcher)
         val dragLayer = launcher.dragLayer
+        fun colorAt(event: MotionEvent): Int {
+            val x = (event.rawX / dragLayer.width * blurred.width).toInt().coerceIn(0, blurred.width - 1)
+            val y = (event.rawY / dragLayer.height * blurred.height).toInt().coerceIn(0, blurred.height - 1)
+            return blurred.getPixel(x, y)
+        }
         catcher.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_UP) {
-                val x = (event.rawX / dragLayer.width * blurred.width).toInt().coerceIn(0, blurred.width - 1)
-                val y = (event.rawY / dragLayer.height * blurred.height).toInt().coerceIn(0, blurred.height - 1)
-                val hsv = FloatArray(3)
-                Color.colorToHSV(blurred.getPixel(x, y), hsv)
-                prefs.lilaunchIconTintHue.set(hsv[0])
-                prefs.lilaunchIconTintSaturation.set(hsv[1].coerceAtLeast(MIN_PICKED_SATURATION))
-                prefs.lilaunchIconStyle.set(LiIconStyle.TINTED)
-                dragLayer.removeView(catcher)
-                refresh()
-                dialog.show()
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                    catcher.show(event.x, event.y, colorAt(event))
+                MotionEvent.ACTION_UP -> {
+                    val hsv = FloatArray(3)
+                    Color.colorToHSV(colorAt(event), hsv)
+                    prefs.lilaunchIconTintHue.set(hsv[0])
+                    prefs.lilaunchIconTintSaturation.set(hsv[1].coerceAtLeast(MIN_PICKED_SATURATION))
+                    prefs.lilaunchIconTintChosen.set(true)
+                    prefs.lilaunchIconStyle.set(LiIconStyle.TINTED)
+                    LiTintMemory.remember(launcher)
+                    dragLayer.removeView(catcher)
+                    refresh()
+                    dialog.show()
+                }
             }
             true
         }
