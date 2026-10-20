@@ -61,6 +61,12 @@ import com.android.quickstep.util.BaseDepthController
  *
  * Löst im Wackelmodus die Bedienungshilfe-Aktion „Entfernen“ am Symbol mit diesem Namen aus, wie
  * ein Bildschirmleser es täte (Karte 926fb979); das Ergebnis steht im Logcat.
+ *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --es shuffle <lock|hourly|daily|off|next>
+ *
+ * Foto-Shuffle ohne Fotoauswähler prüfen (ec34e814, Michelle 0.2.86): Testbilder vorher mit
+ * adb push nach /data/local/tmp und per run-as nach no_backup/shuffle kopieren; „next“ setzt das
+ * nächste Foto sofort, die anderen Werte stellen die Häufigkeit ein.
  */
 class DebugFolder(private val launcher: Launcher) {
 
@@ -72,6 +78,17 @@ class DebugFolder(private val launcher: Launcher) {
                 Log.d(TAG, "Dock/Ordnerplatten mit Ausschnitt: ${!LiWallpaper.debugSurfacesOff}")
             }
             if (intent.getBooleanExtra(EXTRA_BOTTOM, false)) moveFolderToBottomRow()
+            intent.getStringExtra(EXTRA_SHUFFLE)?.let { value ->
+                val appContext = context.applicationContext
+                com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
+                    if (value == "next") {
+                        app.lawnchair.wallpaper.LiShuffle.advance(appContext)
+                    } else {
+                        app.lawnchair.preferences.PreferenceManager.getInstance(appContext).lilaunchShuffleMode.set(value)
+                    }
+                    Log.d(TAG, "Foto-Shuffle: $value, Fotos ${app.lawnchair.wallpaper.LiShuffle.photos(appContext).size}")
+                }
+            }
             intent.getStringExtra(EXTRA_A11Y_REMOVE)?.let { name ->
                 val result = (launcher as? LawnchairLauncher)?.jiggleMode?.debugPerformRemoveAction(name)
                 Log.d(TAG, "Bedienungshilfe-Aktion: $result")
@@ -144,5 +161,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_BOTTOM = "bottom"
         const val EXTRA_FOCUS_LOSS = "focusloss"
         const val EXTRA_A11Y_REMOVE = "a11yremove"
+        const val EXTRA_SHUFFLE = "shuffle"
     }
 }
