@@ -185,9 +185,11 @@ public class DeviceProfile {
      * 0.2.66 (+26/+73): Teilung 108,0, erste Symbol-Oberkante 46,4 ✔, Beschriftung → Kapsel 64,8 ✘ →
      * unten 10 dp weniger (Teilung ≈ 109,6, Dock oben 2 dp höher) für ≈ 54 dp. 0.2.67 ✔ (56,0 dp).
      * Dock 11 dp tiefer (Hotseat FLOATING_DOCK_ICON_SHIFT_DP) → Kapsel mit, daher unten 9 dp weniger.
+     * 0.2.68: Kapsel 52,4 ✔, Dock oben zu hoch; mit Dock-Rand oben 17 rückt die Kapsel ≈ 8 dp tiefer,
+     * daher unten 3 dp weniger (gerechnet ≈ 57 dp, Teilung ≈ 111,7).
      */
     private static final float LILAUNCH_EXTRA_WORKSPACE_TOP_DP = 26f;
-    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 54f;
+    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 51f;
     private final int mWorkspacePageIndicatorOverlapWorkspace;
 
     // Workspace icons

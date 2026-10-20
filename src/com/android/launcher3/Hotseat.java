@@ -126,9 +126,9 @@ public class Hotseat extends FrameLayout implements Insettable {
 
     // LiLaunch: schwebendes Dock wie iOS 18 – Ränder nach Apples Sketch-Vorlage (Richard, 7a3e3c20):
     // Innenabstand oben/unten 19 pt, seitlich 16 pt zum Bildschirm (× 432/402 ≈ 1,075 → dp)
-    // Die Symbolplatte sitzt ≈ 1,6 dp über bzw. 3,2 dp unter den Symbolgrenzen (Schattenrand im Bild);
-    // oben 22/unten 17 ergibt je ≈ 20 dp um die Platte (Michelle 0.2.66: 18,4/23,2 bei 20/20)
-    private static final int FLOATING_DOCK_ICON_MARGIN_TOP_DP = 22;
+    // Die Symbolgrenzen reichen oben und unten ≈ 3 dp über die sichtbare Platte hinaus; 17/17 ergibt je
+    // ≈ 20 dp um die Platte (Michelle 0.2.68: 24,8/20,0 bei 22/17, gemessen am Telefon-Symbol, Klein)
+    private static final int FLOATING_DOCK_ICON_MARGIN_TOP_DP = 17;
     private static final int FLOATING_DOCK_ICON_MARGIN_BOTTOM_DP = 17;
     private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 17;
     // Symbole tiefer: iOS-Dock endet 17 pt (≈ 18 dp) über dem Bildschirmrand (Michelle 0.2.67: 29,2 dp bei 12)
