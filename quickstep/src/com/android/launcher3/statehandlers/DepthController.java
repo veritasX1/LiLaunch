@@ -25,8 +25,8 @@ import static com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VAL
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
-import android.view.CrossWindowBlurListeners;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.ViewRootImpl;
 import android.view.ViewTreeObserver;
 
@@ -110,9 +110,10 @@ public class DepthController extends BaseDepthController implements StateHandler
             public void onViewAttachedToWindow(View view) {
                 if (Utilities.ATLEAST_S) {
                     try {
-                            UI_HELPER_EXECUTOR.execute(() ->
-                                    CrossWindowBlurListeners.getInstance().addListener(
-                                            mLauncher.getMainExecutor(), mCrossWindowBlurListener));
+                            // LiLaunch: öffentliche Schnittstelle (API 31), geht auch ohne RestrictionBypass
+                            mLauncher.getSystemService(WindowManager.class)
+                                    .addCrossWindowBlurEnabledListener(
+                                            mLauncher.getMainExecutor(), mCrossWindowBlurListener);
                     } catch (Throwable t) {
                         // LC-Ignored
                     }
@@ -149,9 +150,8 @@ public class DepthController extends BaseDepthController implements StateHandler
     private void removeSecondaryListeners() {
         if (Utilities.ATLEAST_S) {
             try {
-                UI_HELPER_EXECUTOR.execute(() ->
-                    CrossWindowBlurListeners.getInstance()
-                        .removeListener(mCrossWindowBlurListener));
+                mLauncher.getSystemService(WindowManager.class)
+                        .removeCrossWindowBlurEnabledListener(mCrossWindowBlurListener);
             } catch (Throwable t) {
                 // LC-Ignored
             }

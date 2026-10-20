@@ -219,6 +219,18 @@ class WidgetGallery(
         val column = LinearLayout(launcher)
         column.orientation = LinearLayout.VERTICAL
         column.gravity = Gravity.CENTER_HORIZONTAL
+        // HIG „Sheets“: „Abbrechen“ oben links in der 44er-Knopfzeile, Text Regular 17 in Akzent (968d1f55 Punkt 2)
+        val back = TextView(launcher)
+        back.text = launcher.getString(android.R.string.cancel)
+        back.setTextColor(accent)
+        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+        back.gravity = Gravity.CENTER_VERTICAL
+        back.minHeight = dp(44f).toInt()
+        back.setPadding(dp(16f).toInt(), 0, dp(16f).toInt(), 0)
+        back.setOnClickListener { showList("") }
+        column.addView(back, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            gravity = Gravity.START
+        })
         val title = TextView(launcher)
         title.text = label
         title.setTextColor(textColor)
@@ -235,7 +247,10 @@ class WidgetGallery(
         fun describe(info: LauncherAppWidgetProviderInfo) {
             selected = info
             val size = sizeLabel(info)?.let { launcher.getString(it) }.orEmpty()
-            caption.text = "${info.loadLabel(launcher.packageManager)}\n$size"
+            // iOS zeigt je Widget eine Beschreibung (968d1f55 Punkt 1); Android 12+ liefert sie mit
+            val description = info.loadDescription(launcher)?.toString()?.takeIf { it.isNotBlank() }
+            caption.text = listOfNotNull(info.loadLabel(launcher.packageManager), description, size)
+                .joinToString("\n")
         }
         val strip = LinearLayout(launcher)
         strip.orientation = LinearLayout.HORIZONTAL
@@ -246,12 +261,7 @@ class WidgetGallery(
             val (sx, sy) = targetSpan(info)
             val w = dp(if (sx == 2) SMALL_DP else WIDE_DP).toInt()
             val h = dp(if (sy == 2) SMALL_DP else LARGE_H_DP).toInt()
-            val preview = ImageView(launcher)
-            preview.scaleType = ImageView.ScaleType.FIT_CENTER
-            preview.setImageDrawable(
-                runCatching { info.loadPreviewImage(launcher, resources.displayMetrics.densityDpi) }.getOrNull()
-                    ?: appIcons[info.provider.packageName],
-            )
+            val preview = previewView(info)
             preview.background = GradientDrawable().apply {
                 cornerRadius = dp(21f)
                 setColor(ColorUtils.setAlphaComponent(textColor, 0x14))
@@ -272,6 +282,16 @@ class WidgetGallery(
         })
         val add = TextView(launcher)
         add.text = launcher.getString(R.string.lilaunch_jiggle_add_widget)
+        // iOS: Plus-Symbol vor dem Text (Lokalisierung mit führendem Leerzeichen, 968d1f55 Punkt 3)
+        add.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            launcher.getDrawable(R.drawable.ic_plus)?.mutate()?.apply {
+                setTint(0xFFFFFFFF.toInt())
+                setBounds(0, 0, dp(17f).toInt(), dp(17f).toInt())
+            },
+            null, null, null,
+        )
+        add.compoundDrawablePadding = dp(6f).toInt()
+        add.setPadding(dp(20f).toInt(), 0, dp(20f).toInt(), 0)
         add.setTextColor(0xFFFFFFFF.toInt())
         add.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
         add.typeface = Typeface.create(Typeface.DEFAULT, 600, false)
@@ -281,19 +301,39 @@ class WidgetGallery(
             setColor(accent)
         }
         add.setOnClickListener { addToHome(selected) }
-        column.addView(add, LinearLayout.LayoutParams(dp(260f).toInt(), dp(50f).toInt()))
-        val back = TextView(launcher)
-        back.text = launcher.getString(android.R.string.cancel)
-        back.setTextColor(accent)
-        back.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-        back.gravity = Gravity.CENTER
-        back.setOnClickListener { showList("") }
-        column.addView(back, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44f).toInt()).apply {
-            topMargin = dp(8f).toInt()
+        column.addView(add, LinearLayout.LayoutParams(dp(260f).toInt(), dp(50f).toInt()).apply {
+            bottomMargin = dp(16f).toInt()
         })
         val scroll = ScrollView(launcher)
         scroll.addView(column)
         body.addView(scroll)
+    }
+
+    /**
+     * Vorschau eines Widgets: Bild, sonst die Vorschau-Ansicht (previewLayout, Android 12+, z. B. die
+     * Digitaluhr – Michelle 0.2.103), erst zuletzt das App-Symbol.
+     */
+    private fun previewView(info: LauncherAppWidgetProviderInfo): View {
+        val image = runCatching { info.loadPreviewImage(launcher, resources.displayMetrics.densityDpi) }.getOrNull()
+        if (image == null && info.previewLayout != 0) {
+            // Ein Bedienelement in der Vorschau darf nichts auslösen: der Rahmen nimmt jede Berührung
+            val frame = object : FrameLayout(launcher) {
+                override fun onInterceptTouchEvent(ev: MotionEvent) = true
+            }
+            val applied = runCatching {
+                android.widget.RemoteViews(info.provider.packageName, info.previewLayout).apply(launcher, frame)
+            }.getOrNull()
+            if (applied != null) {
+                frame.addView(applied, FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER,
+                ))
+                return frame
+            }
+        }
+        return ImageView(launcher).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setImageDrawable(image ?: appIcons[info.provider.packageName])
+        }
     }
 
     /** Erster freier Platz: aktuelle Seite, dann folgende, dann neue Seite am Ende. */

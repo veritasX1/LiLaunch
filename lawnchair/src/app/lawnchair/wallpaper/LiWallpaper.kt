@@ -168,6 +168,20 @@ object LiWallpaper {
      */
     fun currentBlurred(): Bitmap? = surface
 
+    /**
+     * Vorschau für die Einstellungen (Dock, Raster, Symbole): die verkleinerte, scharfe Quelle des
+     * in LiLaunch gesetzten Bilds, null bei fremdem Bild. LiLaunch liest das Hintergrundbild selbst
+     * nie (keine Dateirechte, Kompass), deshalb gibt es sonst keine Vorschau.
+     */
+    @WorkerThread
+    fun previewBitmap(context: Context): Bitmap? {
+        val id = runCatching {
+            WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        }.getOrNull() ?: return null
+        val file = File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX")
+        return if (file.exists()) BitmapFactory.decodeFile(file.path) else null
+    }
+
     /** Fassung für die Schnellaktionen, null = keine Quelle (Bild vor 0.2.96 gesetzt) oder Rückfall. */
     fun menuBlurred(): Bitmap? = menuSurface
 

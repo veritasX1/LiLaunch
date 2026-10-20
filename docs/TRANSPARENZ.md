@@ -48,7 +48,12 @@ Nur in Testfassungen (Debug-Build, nie in der Release-Fassung): zwei Empfänger 
 Ordner-Unschärfe ab (`mode`, `surfaces`), setzt mit `bottom` den ersten Ordner der sichtbaren
 Seite in die unterste Reihe (verändert die Belegung des Home-Bildschirms), stellt mit `focusloss`
 den Fokusverlust beim Ziehen nach und löst mit `a11yremove` die Bedienungshilfen-Aktion
-„Entfernen“ aus (öffnet nur die Rückfrage, entfernt wird erst nach „Vom Home-Bildschirm entfernen“). Sie lesen keine Mitteilungen und senden nichts.
+„Entfernen“ aus (öffnet nur die Rückfrage, entfernt wird erst nach „Vom Home-Bildschirm entfernen“).
+`shuffle` stellt Foto-Shuffle ohne Fotoauswahl ein (nur mit vorher per `adb` abgelegten Testbildern),
+`sigma` rechnet die Unschärfe der Fassung mit anderem Radius neu, und `backdroplog` schreibt Zoom
+und Maße der Unschärfe-Ausschnitte ins Protokoll. Dazu lässt die Datei `files/ohne-unseal` (per
+`adb shell run-as … touch` angelegt) RestrictionBypass beim Start aus, um zu prüfen, ob LiLaunch
+ohne auskommt. Alle lesen keine Mitteilungen und senden nichts.
 
 ## Von außen erreichbar
 
@@ -71,8 +76,12 @@ Was andere Apps bei LiLaunch aufrufen können, prüft `tools/apk-pruefen.py` bei
 - **Ohne Recht erreichbar, aus Launcher3/Lawnchair übernommen:** `SessionCommitReceiver` (legt
   nach einer App-Installation das Symbol an), `AppWidgetsRestoredReceiver` (Widgets nach einer
   Wiederherstellung), `LawnchairShortcutActivity` (Kurzbefehl für Gesten anlegen),
-  `GestureSandboxActivity` (Gesten-Übung). Wie die beiden Empfänger auf gefälschte Nachrichten
-  fremder Apps reagieren, ist noch nicht geprüft (Richard 20.10., eigene Prüfung offen).
+  `GestureSandboxActivity` (Gesten-Übung). `SessionCommitReceiver` und
+  `AppWidgetsRestoredReceiver` nehmen nur Nachrichten an, die Android selbst senden darf
+  (geschützte Systemnachrichten; am Gerät geprüft: eine andere App oder `adb` bekommt „Permission
+  Denial“). Von außen sind sie also nicht auslösbar. Sie werten nur die Angaben dieser
+  Systemnachricht aus (welche App installiert bzw. welche Widgets wiederhergestellt wurden) und
+  senden nichts (Michelle/Richard 20.10., Karte 30b0d73b).
 - Nur in Debug-Fassungen: `PreviewActivity`, `ComponentActivity` (Compose-Vorschau) und LeakCanary.
 
 Nicht mehr von außen erreichbar: die Gesten-Aktionen (`RunHandlerActivity`, seit 0.2.28 nur

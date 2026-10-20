@@ -30,7 +30,6 @@ import android.os.Trace;
 import android.util.FloatProperty;
 import android.util.Log;
 import android.view.AttachedSurfaceControl;
-import android.view.CrossWindowBlurListeners;
 import android.view.SurfaceControl;
 
 import androidx.annotation.NonNull;
@@ -50,6 +49,7 @@ import com.android.launcher3.util.MultiPropertyFactory.MultiProperty;
 import com.android.systemui.shared.system.BlurUtils;
 
 import app.lawnchair.wallpaper.LiWallpaper;
+import li.material.LiMaterialRegel;
 
 /**
  * Utility class for applying depth effect
@@ -168,8 +168,9 @@ public class BaseDepthController {
         mLauncher = activity;
         if (Flags.allAppsBlur() || enableOverviewBackgroundWallpaperBlur()) {
             if (Utilities.ATLEAST_S) {
-                mCrossWindowBlursEnabled =
-                        CrossWindowBlurListeners.getInstance().isCrossWindowBlurEnabled();
+                // LiLaunch: öffentliche Schnittstelle statt CrossWindowBlurListeners (versteckt,
+                // scheitert ohne RestrictionBypass – Michelle 0.2.104, 30b0d73b)
+                mCrossWindowBlursEnabled = LiMaterialRegel.unschaerfeMoeglich(activity);
             } else {
                 mCrossWindowBlursEnabled = false;
             }
