@@ -5,13 +5,14 @@ public class ClippedFolderIconLayoutRule {
     // LiLaunch: Vorschau wie iOS 18 – festes 3×3-Raster, zeilenweise ab oben links
     public static final int MAX_NUM_ITEMS_IN_PREVIEW = 9;
     private static final int PREVIEW_COLUMNS = 3;
-    // Anteile an der Ordnerbreite, gemessen an Olafs iOS-18-Bild (3 × 22 + 2 × 4,5 + 2 × 13 ≈ 100)
-    private static final float PREVIEW_MARGIN = 0.13f;
-    private static final float PREVIEW_ITEM_SIZE = 0.22f;
-    private static final float PREVIEW_GAP = 0.045f;
-    // Anteil der sichtbaren Cupertino-Form am Bildrechteck eines Symbols, am Gerät gemessen
-    // (31 px statt der 33 px, die ICON_VISIBLE_AREA_FACTOR 0,92 ergäbe)
-    private static final float PREVIEW_VISIBLE_FACTOR = 0.87f;
+    // Anteile an der Ordnerbreite nach Richards Messung an iOS-18-Fotos (da57d6a4): Mini 0,21,
+    // Mittenabstand 0,25, Rand ≈ 0,15 × Symbol (3 × 21 + 2 × 4 + 2 × 14,5 = 100)
+    private static final float PREVIEW_MARGIN = 0.145f;
+    private static final float PREVIEW_ITEM_SIZE = 0.21f;
+    private static final float PREVIEW_GAP = 0.04f;
+    // Anteil der sichtbaren Cupertino-Form am Bildrechteck eines Symbols. 0,87 (am Gerät, 18.10.)
+    // ergab in 0.2.68 Minis von 14,0 statt 13,2 dp (Michelle) – also ≈ 6 % zu groß
+    private static final float PREVIEW_VISIBLE_FACTOR = 0.92f;
 
     public static final float MIN_SCALE = 0.44f;
     public static final float MAX_SCALE = 0.51f;
