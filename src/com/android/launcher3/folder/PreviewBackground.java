@@ -109,6 +109,9 @@ public class PreviewBackground extends DelegatedCellDrawing {
     // LiLaunch: Platte mit Ausschnitt der unscharfen Fassung (nur Standardfarbe, nicht in Alle Apps)
     private boolean mUseBackdrop;
     private int mBackdropTint;
+    // LiLaunch: Im hellen Dock hob sich die Platte kaum ab (30 % Weiß auf 35 % Weiß, Michelle d1380214) –
+    // dort leicht abgedunkelt wie bei iOS 18; null bei Dunkel/Eingefärbt (dort ist sie schon dunkel)
+    private Integer mDockBackdropTint;
     private int mFallbackPlateColor;
     private static final int FALLBACK_PLATE_ALPHA = 0x8C;
     private static final int DARK_PLATE_TINT_ALPHA = 0xB3;
@@ -217,6 +220,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
                 && !(invalidateDelegate instanceof FolderIcon
                         && ((FolderIcon) invalidateDelegate).isInAppDrawer());
         mBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint);
+        mDockBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint_dock);
         // Ohne vorab unscharfe Fassung: helles Material wie das Dock statt nur 24 % Abdunklung –
         // auf einem dunklen, unruhigen Foto war die Platte sonst unsichtbar (Michelle 0.2.42)
         mFallbackPlateColor = ColorUtils.setAlphaComponent(
@@ -226,6 +230,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
         if (liColors != null) {
             mBackdropTint = ColorUtils.setAlphaComponent(liColors[0], DARK_PLATE_TINT_ALPHA);
             mFallbackPlateColor = ColorUtils.setAlphaComponent(liColors[0], FALLBACK_PLATE_ALPHA);
+            mDockBackdropTint = null;
         }
         ta.recycle();
 
@@ -345,7 +350,9 @@ public class PreviewBackground extends DelegatedCellDrawing {
         if (paint == null) {
             if (mUseBackdrop) {
                 mPaint.setStyle(Paint.Style.FILL);
-                mPaint.setColor(mFallbackPlateColor);
+                mPaint.setColor(isInDock() && mDockBackdropTint != null
+                        ? ColorUtils.compositeColors(mDockBackdropTint, mFallbackPlateColor)
+                        : mFallbackPlateColor);
                 getShape().drawShape(canvas, getOffsetX(), getOffsetY(), getScaledRadius(), mPaint);
                 drawShadow(canvas);
             } else {
@@ -357,9 +364,16 @@ public class PreviewBackground extends DelegatedCellDrawing {
         int offsetY = getOffsetY();
         int radius = getScaledRadius();
         getShape().drawShape(canvas, offsetX, offsetY, radius, paint);
-        backdrop.tint.setColor(mBackdropTint);
+        backdrop.tint.setColor(isInDock() && mDockBackdropTint != null ? mDockBackdropTint : mBackdropTint);
         getShape().drawShape(canvas, offsetX, offsetY, radius, backdrop.tint);
         drawShadow(canvas);
+    }
+
+    /** LiLaunch: Ordner liegt im Dock (dort eigene Tönung der Platte). */
+    private boolean isInDock() {
+        return mInvalidateDelegate instanceof FolderIcon icon
+                && icon.getTag() instanceof com.android.launcher3.model.data.ItemInfo info
+                && info.container == com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
     }
 
     private ShapeDelegate getShape() {
