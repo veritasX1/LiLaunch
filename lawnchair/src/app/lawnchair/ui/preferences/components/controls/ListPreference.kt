@@ -16,30 +16,28 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
-import android.R as AndroidR
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
-import app.lawnchair.ui.ModalBottomSheetContent
-import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
-import app.lawnchair.ui.util.bottomSheetHandler
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
+import li.ui.LiAuswahlWert
+import li.ui.LiMenue
+import li.ui.LiMenueEintrag
 
 @Composable
 fun <T> ListPreference(
@@ -75,65 +73,46 @@ fun <T> ListPreference(
     description: String? = null,
     endWidget: (@Composable () -> Unit)? = null,
 ) {
-    val bottomSheetHandler = bottomSheetHandler
-    val currentDescription = description ?: entries
-        .firstOrNull { it.value == value }
-        ?.label?.invoke()
+    // LiLaunch (9af8e6e9): Pop-up-Knopf nach HIG – Wert rechts grau mit „⌃⌄“, Tipp öffnet ein
+    // Menü mit Häkchen (statt Material-Blatt mit Radioknöpfen und Wert als zweite Zeile)
+    val current = entries.firstOrNull { it.value == value }?.label?.invoke()
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    var open by remember { mutableStateOf(false) }
+    val dark = LiCupertino.isDark()
 
     PreferenceTemplate(
         title = { Text(text = label) },
         modifier = modifier,
         enabled = enabled,
-        description = currentDescription?.let { { Text(text = it) } },
-        endWidget = endWidget,
+        description = description?.let { { Text(text = it) } },
+        endWidget = {
+            Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    endWidget?.invoke()
+                    if (current != null) LiAuswahlWert(text = current, dunkel = dark)
+                }
+                if (open) {
+                    LiMenue(
+                        eintraege = entries.map { entry ->
+                            LiMenueEintrag(
+                                text = entry.label(),
+                                gewaehlt = entry.value == value,
+                                aktiv = entry.enabled,
+                            ) {
+                                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                onValueChange(entry.value)
+                            }
+                        },
+                        onSchliessen = { open = false },
+                        dunkel = dark,
+                    )
+                }
+            }
+        },
         onClick = if (enabled) {
             {
                 mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                bottomSheetHandler.show {
-                    ModalBottomSheetContent(
-                        title = { Text(label) },
-                        buttons = {
-                            OutlinedButton(
-                                onClick = { bottomSheetHandler.hide() },
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(text = stringResource(id = AndroidR.string.cancel))
-                            }
-                        },
-                    ) {
-                        LazyColumn {
-                            itemsIndexed(entries) { index, item ->
-                                if (index > 0) {
-                                    PreferenceDivider(startIndent = 40.dp)
-                                }
-                                PreferenceTemplate(
-                                    enabled = item.enabled,
-                                    title = { Text(item.label()) },
-                                    onClick = {
-                                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                                        if (item.enabled) {
-                                            onValueChange(item.value)
-                                            bottomSheetHandler.hide()
-                                        }
-                                    },
-                                    startWidget = {
-                                        RadioButton(
-                                            selected = item.value == value,
-                                            onClick = null,
-                                            enabled = item.enabled,
-                                        )
-                                    },
-                                    endWidget = item.endWidget,
-                                    colors = ListItemDefaults.colors(
-                                        containerColor = Color.Transparent,
-                                        disabledContainerColor = Color.Transparent,
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
+                open = true
             }
         } else {
             null

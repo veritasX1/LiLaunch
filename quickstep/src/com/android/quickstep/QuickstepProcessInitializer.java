@@ -64,7 +64,8 @@ public class QuickstepProcessInitializer extends MainProcessInitializer {
                 if (!Utilities.ATLEAST_Q) return;
                 ThreadedRenderer.setContextPriority(
                                 ThreadedRenderer.EGL_CONTEXT_PRIORITY_HIGH_IMG);
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
+                // LiLaunch: ohne Freigabe der versteckten Schnittstellen fehlt das Feld (NoSuchFieldError)
                 Log.e(TAG, "init: " + e);
         }
     }
