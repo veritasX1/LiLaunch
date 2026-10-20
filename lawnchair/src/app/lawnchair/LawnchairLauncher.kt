@@ -580,13 +580,11 @@ class LawnchairLauncher : QuickstepLauncher() {
             Executors.MAIN_EXECUTOR.execute {
                 if (changed) {
                     invalidateWallpaperSurfaces()
-                    // iOS 18: Darstellung der Symbole gehört zum Hintergrundbild (8bfd5d7b) – gemerkte
-                    // wiederherstellen, sonst die aktuelle für das neue Bild merken
-                    if (!app.lawnchair.icons.LiTintMemory.restore(this)) {
-                        app.lawnchair.icons.LiTintMemory.remember(this)
-                    }
                     findViewById<app.lawnchair.wallpaper.WallpaperDimView>(R.id.wallpaper_dim)?.update()
                 }
+                // iOS 18: Darstellung der Symbole gehört zum Hintergrundbild (8bfd5d7b) – bei jedem
+                // Abgleich, auch ohne neue Fassung (SetWallpaperActivity legt sie selbst ab)
+                app.lawnchair.icons.LiTintMemory.sync(this)
                 applyBarsForWallpaper(bars)
             }
         }

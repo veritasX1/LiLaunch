@@ -38,9 +38,26 @@ object LiTintMemory {
 
     private const val MAX_ENTRIES = 12
 
+    /** Schlüssel des Bilds, zu dem die aktuelle Darstellung gehört (zuletzt gemerkt/hergestellt). */
+    @Volatile
+    private var appliedKey: String? = null
+
+    /**
+     * Abgleich nach jedem Hintergrund-Abgleich: Hat das Bild gewechselt, die gemerkte Darstellung
+     * herstellen, sonst die aktuelle für das neue Bild merken. Hängt bewusst nicht davon ab, ob
+     * LiWallpaper eine neue Fassung meldet – SetWallpaperActivity legt sie schon selbst ab
+     * (Michelle 0.2.77: zurück zu A zeigte die Darstellung von B).
+     */
+    fun sync(context: Context) {
+        val id = wallpaperId(context) ?: return
+        if (id == appliedKey) return
+        if (!restore(context)) remember(context)
+    }
+
     /** Merkt die aktuelle Darstellung für das aktuelle Hintergrundbild. */
     fun remember(context: Context) {
         val id = wallpaperId(context) ?: return
+        appliedKey = id
         val prefs = PreferenceManager.getInstance(context)
         val entry = listOf(
             prefs.lilaunchIconStyle.get(),
@@ -60,6 +77,7 @@ object LiTintMemory {
         if (parts.size != 3) return false
         val hue = parts[1].toFloatOrNull() ?: return false
         val saturation = parts[2].toFloatOrNull() ?: return false
+        appliedKey = id
         if (prefs.lilaunchIconStyle.get() == parts[0] &&
             prefs.lilaunchIconTintHue.get() == hue &&
             prefs.lilaunchIconTintSaturation.get() == saturation
