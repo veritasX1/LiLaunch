@@ -33,6 +33,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -116,17 +124,23 @@ fun TopBar(
         MaterialTheme(
             typography = typography.copy(
                 headlineMedium = typography.headlineMedium.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold),
-                titleLarge = typography.titleLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                titleLarge = typography.titleLarge.copy(fontSize = COLLAPSED_TITLE_SP, fontWeight = FontWeight.SemiBold),
             ),
         ) {
+        Box(modifier) {
         LargeTopAppBar(
-            modifier = modifier,
             title = {
-                Text(
-                    text = label,
-                    // LiLaunch (9af8e6e9): großer Titel wie iOS fett
-                    fontWeight = FontWeight.Bold,
-                )
+                // Material zeigt denselben Titel groß (34) und eingeklappt in der Kopfzeile links;
+                // eingeklappt steht er bei iOS mittig – den zeichnet die Ebene darüber
+                if (LocalTextStyle.current.fontSize == COLLAPSED_TITLE_SP) {
+                    Spacer(Modifier)
+                } else {
+                    Text(
+                        text = label,
+                        // LiLaunch (9af8e6e9): großer Titel wie iOS fett
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             },
             actions = {
                 Row(modifier = Modifier.padding(horizontal = buttonPadding)) {
@@ -146,9 +160,35 @@ fun TopBar(
                 actionIconContentColor = LiCupertino.tint(),
             ),
         )
+        // Eingeklappter Titel 17 Semibold mittig über der Kopfzeile (64 hoch, unter der Statusleiste)
+        val collapsed = scrollBehavior?.state?.collapsedFraction ?: 1f
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .fillMaxWidth()
+                .height(64.dp)
+                .padding(horizontal = COLLAPSED_TITLE_SIDE)
+                .graphicsLayer { alpha = collapsed },
+        ) {
+            Text(
+                text = label,
+                fontSize = COLLAPSED_TITLE_SP,
+                fontWeight = FontWeight.SemiBold,
+                color = LiCupertino.label(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        }
         }
     }
 }
+
+private val COLLAPSED_TITLE_SP = 17.sp
+
+// Platz für „‹ Titel“ links und Aktionen rechts (nicht belegt)
+private val COLLAPSED_TITLE_SIDE = 96.dp
 
 /** Titel der Seiten im Stapel (Eintrags-Id → Titel), damit die nächste Seite „‹ Titel“ zeigen kann. */
 private object PageTitles {
