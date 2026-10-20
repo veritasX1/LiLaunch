@@ -384,6 +384,10 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         content.addView(layer, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         layer.alpha = 0f
         layer.animate().alpha(1f).setDuration(EXPAND_MS).start()
+        // Wie beim offenen Ordner: Kacheln und Suchfeld treten zurück, sonst überlagern ihre
+        // Beschriftungen die App-Namen (Michelle 0.2.80, A4)
+        scroll.animate().alpha(0f).setDuration(EXPAND_MS).start()
+        search?.animate()?.alpha(0f)?.setDuration(EXPAND_MS)?.start()
         expanded = layer
     }
 
@@ -391,6 +395,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         val layer = expanded ?: return false
         expanded = null
         layer.animate().alpha(0f).setDuration(EXPAND_MS).withEndAction { content.removeView(layer) }.start()
+        scroll.animate().alpha(1f).setDuration(EXPAND_MS).start()
+        search?.animate()?.alpha(1f)?.setDuration(EXPAND_MS)?.start()
         return true
     }
 
@@ -538,7 +544,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         const val SEARCH_RADIUS_PT = 12f
         const val SEARCH_TEXT_PT = 17f
         const val SEARCH_ICON_PT = 22f
-        const val SEARCH_TOP_PT = 8f
+        const val SEARCH_TOP_PT = 23f // Richard ≈ 23 (unsicher), Michelle 0.2.80: 8 zu knapp
         const val SEARCH_GAP_PT = 23f
         const val LABEL_PT = 12f
         const val LABEL_GAP_PT = 6f
