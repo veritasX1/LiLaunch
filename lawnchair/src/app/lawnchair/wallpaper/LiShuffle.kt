@@ -78,6 +78,15 @@ object LiShuffle {
         return count
     }
 
+    /** 57e94363: Kopien löschen und den Wechsel beenden, das aktuelle Hintergrundbild bleibt. */
+    @WorkerThread
+    fun removePhotos(context: Context) {
+        dir(context).deleteRecursively()
+        val prefs = PreferenceManager.getInstance(context)
+        prefs.lilaunchShuffleMode.set(OFF)
+        prefs.lilaunchShuffleIndex.set(-1)
+    }
+
     /** Nächstes Foto setzen, wenn [reason] zur gewählten Häufigkeit passt (bzw. die Zeit um ist). */
     @WorkerThread
     fun maybeAdvance(context: Context, reason: String) {
