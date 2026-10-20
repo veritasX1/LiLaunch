@@ -160,7 +160,10 @@ Beim Start hebt LiLaunch damit Androids Sperre für nicht öffentliche Systemsch
 braucht einige davon, z. B. für die Animationen beim Öffnen und Schließen von Apps. Die Bibliothek
 baut keine Verbindungen auf und liest keine Daten. Sie erlaubt nur Aufrufe nicht öffentlicher
 Methoden. Die Berechtigungsprüfungen der Systemdienste bleiben, Rechte, die Android nur dem System
-oder signierten System-Apps gibt, bekommt LiLaunch dadurch nicht.
+oder signierten System-Apps gibt, bekommt LiLaunch dadurch nicht. Technisch ruft die Bibliothek
+`VMRuntime.setHiddenApiExemptions` für alle Klassen auf. Das wirkt nur in LiLaunchs eigenem
+Prozess, die Rechteprüfungen der Systemdienste laufen in einem anderen Prozess und bleiben
+unverändert (Richard 20.10., Beleg auf Karte 30b0d73b).
 
 **Native Bibliotheken im APK:** `libonnxruntime.so` und `libonnxruntime4j_jni.so` (ONNX Runtime,
 nur arm64), `libnrb.so` (RestrictionBypass), `libhoko_blur.so` (HokoBlur, Unschärfe), `libdatastore_shared_counter.so` (AndroidX
