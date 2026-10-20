@@ -134,7 +134,8 @@
     <bool name="config_default_dynamic_hide_status_bar_clock">false</bool>
     <bool name="config_default_search_bar_background">true</bool>
     <bool name="config_default_show_scrollbar">true</bool>
-    <bool name="config_default_show_top_shadow">true</bool>
+    <!-- LiLaunch (c9d8ee28): iOS dunkelt den Hintergrund oben nicht ab (Michelle 0.2.95: 147 → 142) -->
+    <bool name="config_default_show_top_shadow">false</bool>
     <bool name="config_default_lock_home_screen">false</bool>
     <bool name="config_default_lock_home_screen_on_popup">false</bool>
     <bool name="config_default_edit_home_screen_on_popup">false</bool>

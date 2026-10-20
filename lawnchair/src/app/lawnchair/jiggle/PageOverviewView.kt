@@ -397,7 +397,8 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
         const val MINUS_TOUCH_DP = 44f
         const val MINUS_THICKNESS_DP = 2.2f
         const val DONE_TOP_DP = 8f
-        const val DONE_SIDE_DP = 16f
+        // Wie „Fertig“ im Wackelmodus (JiggleMode.BAR_SIDE_MARGIN_DP), Michelle c9d8ee28 Punkt 11
+        const val DONE_SIDE_DP = 50f
         const val START_SCALE = 1.08f
         const val DRAG_SCALE = 1.06f
         const val OPEN_MS = 250L
