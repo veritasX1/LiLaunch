@@ -242,6 +242,7 @@ import java.util.stream.Stream;
 import app.lawnchair.LawnchairApp;
 import app.lawnchair.compat.LawnchairQuickstepCompat;
 import app.lawnchair.wallpaper.FolderBackdropView;
+import li.material.LiMaterialRegel;
 
 public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         SystemShortcut.BubbleActivityStarter {
@@ -1065,7 +1066,10 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public boolean prepareFolderBackdrop() {
         FolderBackdropView backdrop = getFolderBackdrop();
-        boolean ready = backdrop != null && backdrop.prepare(usesFolderBackdrop());
+        // Systemunschärfe aus (Energiesparen, Bedienungshilfen): keine Unschärfe, auch nicht die
+        // vorab gerechnete – Ersatzfläche plus Abdunkeln (Michelle 0.2.92)
+        boolean ready = backdrop != null && backdrop.prepare(
+                usesFolderBackdrop() && LiMaterialRegel.unschaerfeMoeglich(this));
         getDepthController().setFolderBackdropActive(ready);
         return ready;
     }

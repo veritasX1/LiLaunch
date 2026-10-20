@@ -37,6 +37,7 @@ import com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY
 import com.android.launcher3.LauncherState
 import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.isDarkTheme
+import li.material.LiMaterial
 import com.android.launcher3.anim.SpringAnimationBuilder
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW
@@ -348,9 +349,10 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 Utilities.ATLEAST_S &&
                     context.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
             }
+            val dark = isDarkTheme(context)
             val finalScrimAlpha = when {
-                blurOn -> if (isDarkTheme(context)) 0.4f else 0.25f
-                else -> if (isDarkTheme(context)) 0.6f else 0.45f
+                blurOn -> if (dark) LiMaterial.Hintergrund.ABDUNKELN_DUNKEL else LiMaterial.Hintergrund.ABDUNKELN_HELL
+                else -> if (dark) LiMaterial.Hintergrund.ERSATZ_ABDUNKELN_DUNKEL else LiMaterial.Hintergrund.ERSATZ_ABDUNKELN_HELL
             }
             scrimView.setBackgroundColor(Color.BLACK)
             playSpringAnimation(

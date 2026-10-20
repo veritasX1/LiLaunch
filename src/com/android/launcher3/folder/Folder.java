@@ -898,6 +898,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
         mContent.bindItems(items);
         mContent.setCanAnnouncePageDescriptionForFolder(true);
+        // LiLaunch: Platte bei jedem Öffnen neu, die Systemunschärfe kann inzwischen aus sein
+        mBackground.setColor(LawnchairUtilsKt.resolveFolderBackgroundColor(getContext()));
         centerAboutIcon();
         mItemsInvalidated = true;
         updateTextViewFocus();
