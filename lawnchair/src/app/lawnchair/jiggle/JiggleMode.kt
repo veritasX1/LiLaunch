@@ -551,12 +551,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     fun pillButton(labelRes: Int, onClick: (View) -> Unit): TextView {
         return TextView(launcher).apply {
             setText(labelRes)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             setTextColor(launcher.getColor(R.color.lilaunch_jiggle_text))
-            val h = dp(14f).toInt()
-            val v = dp(7f).toInt()
-            setPadding(h, v, h, v)
             minHeight = dp(MIN_TOUCH_DP).toInt()
             gravity = Gravity.CENTER
             // Tippfläche 34 dp, sichtbar nur eine flachere Kapsel – sie reicht nicht mehr über die Symbole
@@ -571,6 +568,10 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                 0,
                 visualInset,
             )
+            // 1c1dbf2f: erst nach dem Hintergrund, sonst übernimmt die View dessen Padding (links/rechts 0)
+            // und der Text füllt die Kapsel ganz aus; iOS 18: ≈ 20 pt Innenabstand je Seite
+            val h = dp(PILL_PADDING_DP).toInt()
+            setPadding(h, visualInset, h, visualInset)
             setOnClickListener { onClick(it) }
             // Karte 926fb979: für TalkBack ausdrücklich ein Knopf
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -625,11 +626,12 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     companion object {
         private const val WIGGLE_DEGREES = 1.6f
         private const val WIGGLE_PERIOD_MS = 260L
-        private const val BAR_SIDE_MARGIN_DP = 16f
+        private const val BAR_SIDE_MARGIN_DP = 50f
         private const val MIN_TOUCH_DP = 34f
-        private const val PILL_HEIGHT_DP = 26f
+        private const val PILL_HEIGHT_DP = 27f
+        private const val PILL_PADDING_DP = 20f
 
-        private const val BAR_TOP_DP = 4f
+        private const val BAR_TOP_DP = 16f
         private const val BAR_GAP_DP = 2f
         private const val BAND_FALLBACK_DP = 24f
         private const val PILL_ALPHA = 220
