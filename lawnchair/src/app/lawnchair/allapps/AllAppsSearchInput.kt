@@ -129,6 +129,9 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         hint = ViewCompat.requireViewById(this, R.id.hint)
 
         input = ViewCompat.requireViewById(this, R.id.input)
+        // LiLaunch (c9d8ee28): Platzhalter im Ruhezustand wie iOS „App-Mediathek“ statt leer
+        // (Michelle 0.2.119: Feld leer, für die Bedienungshilfe ohne Namen)
+        input.setHint(R.string.lilaunch_library_search)
 
         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
 
@@ -269,6 +272,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             if (event.action == MotionEvent.ACTION_DOWN && !input.hasFocus()) {
                 setDirectFocus(true)
             }
+            // Tastatur ausdrücklich öffnen: Fokus allein öffnete sie nur 1 von 3 Mal (Michelle 0.2.119)
+            if (event.action == MotionEvent.ACTION_UP) input.post { input.showKeyboard() }
             false
         }
 
@@ -300,7 +305,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     animatePadding(currentPaddingLeft, currentPaddingRight)
                 }
                 focusedResultTitle = ""
-                input.setHint("")
+                input.setHint(R.string.lilaunch_library_search)
                 hint.text = ""
             }
 
