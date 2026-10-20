@@ -85,6 +85,9 @@ class WidgetGallery(
 
     private fun dp(v: Float) = v * density
 
+    // Symbole neben Text wachsen mit der Schriftgröße (Michelle 0.2.109: Lupe und „+“ bei 200 %)
+    private val fontScale get() = resources.configuration.fontScale
+
     init {
         setBackgroundColor(0x66000000)
         setOnClickListener { close(true) }
@@ -185,7 +188,7 @@ class WidgetGallery(
         search.setCompoundDrawablesRelative(
             launcher.getDrawable(R.drawable.ic_allapps_search)?.mutate()?.apply {
                 setTint(grau)
-                setBounds(0, 0, dp(17f).toInt(), dp(17f).toInt())
+                setBounds(0, 0, dp(17f * fontScale).toInt(), dp(17f * fontScale).toInt())
             },
             null, null, null,
         )
@@ -209,6 +212,8 @@ class WidgetGallery(
         val searchRow = LinearLayout(launcher)
         searchRow.orientation = LinearLayout.HORIZONTAL
         searchRow.gravity = Gravity.CENTER_VERTICAL
+        // Zeile von Anfang an so hoch wie „Abbrechen“, sonst springt das Feld beim Antippen (Michelle 0.2.109)
+        searchRow.minimumHeight = dp(44f).toInt()
         searchRow.addView(search, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         searchRow.addView(cancel, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val list = LinearLayout(launcher)
@@ -378,10 +383,11 @@ class WidgetGallery(
         add.setCompoundDrawablesRelativeWithIntrinsicBounds(
             launcher.getDrawable(R.drawable.ic_plus)?.mutate()?.apply {
                 setTint(0xFFFFFFFF.toInt())
-                setBounds(0, 0, dp(17f).toInt(), dp(17f).toInt())
             },
             null, null, null,
         )
+        add.compoundDrawablesRelative[0]?.setBounds(0, 0, dp(17f * fontScale).toInt(), dp(17f * fontScale).toInt())
+        add.setCompoundDrawablesRelative(add.compoundDrawablesRelative[0], null, null, null)
         add.compoundDrawablePadding = dp(6f).toInt()
         add.setPadding(dp(20f).toInt(), 0, dp(20f).toInt(), 0)
         add.setTextColor(0xFFFFFFFF.toInt())
