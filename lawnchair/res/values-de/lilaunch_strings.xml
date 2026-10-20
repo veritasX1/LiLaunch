@@ -91,4 +91,9 @@
     <string name="lilaunch_today">Heute</string>
     <string name="lilaunch_today_search">Suchen</string>
     <string name="lilaunch_today_add_widget">Widget hinzufügen</string>
+    <string name="lilaunch_library_no_results">Keine Ergebnisse</string>
+    <string name="lilaunch_widget_search">In Widgets suchen</string>
+    <string name="lilaunch_widget_small">Klein</string>
+    <string name="lilaunch_widget_medium">Mittel</string>
+    <string name="lilaunch_widget_large">Groß</string>
 </resources>

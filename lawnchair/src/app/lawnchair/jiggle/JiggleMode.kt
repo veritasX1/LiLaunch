@@ -100,7 +100,13 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             MotionEvent.ACTION_DOWN -> touchDown[v] = PointF(event.x, event.y)
             MotionEvent.ACTION_MOVE -> maybeStartDrag(v, event)
             // Widgets haben keinen Klick-Weg über ItemClickHandler – das „–“ hier auswerten
-            MotionEvent.ACTION_UP -> if (v is LauncherAppWidgetHostView && isActive && isOnBadge(v)) {
+            MotionEvent.ACTION_UP -> if (v is LauncherAppWidgetHostView && isActive && v in resizing) {
+                resizing.remove(v)
+                v.cancelLongPress()
+                finishResize(v, event)
+                touchDown.remove(v)
+                return@OnTouchListener true
+            } else if (v is LauncherAppWidgetHostView && isActive && isOnBadge(v)) {
                 touchDown.remove(v)
                 v.cancelLongPress()
                 (v.tag as? ItemInfo)?.let { confirmRemoveWidget(v, it) }
@@ -115,6 +121,10 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         if (!isActive || !launcher.isInState(LauncherState.NORMAL)) return
         if (hypot(event.x - down.x, event.y - down.y) < touchSlop / 2f) return
         if (isOnBadge(view)) return
+        if (view is LauncherAppWidgetHostView && (view in resizing || isOnArc(view))) {
+            if (resizing.add(view)) view.cancelLongPress()
+            return
+        }
         val info = view.tag as? ItemInfo ?: return
         if (!ItemLongClickListener.canStartDrag(launcher)) return
         touchDown.remove(view)
@@ -255,6 +265,49 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     }
 
     /** Lag der letzte Fingeraufsatz auf dem „–“ (mit Mindest-Tippfläche)? */
+    /** Widgets: weißer Bogen rechts unten zum Ändern der Größe (82c8a286). */
+    private val arcs = HashMap<View, WidgetResize.ArcDrawable>()
+    private val resizing = HashSet<View>()
+
+    private fun addResizeArc(view: LauncherAppWidgetHostView) {
+        val layout = view.parent?.parent as? CellLayout ?: return
+        if (WidgetResize.candidates(view, layout).size < 2) return
+        val size = dp(ARC_SIZE_DP).toInt()
+        val arc = WidgetResize.ArcDrawable(android.graphics.Color.WHITE, dp(ARC_STROKE_DP))
+        arc.setBounds(view.width - size, view.height - size, view.width, view.height)
+        view.overlay.add(arc)
+        arcs[view] = arc
+    }
+
+    private fun isOnArc(view: View): Boolean {
+        val arc = arcs[view] ?: return false
+        val down = touchDown[view] ?: return false
+        val slop = dp(MIN_TOUCH_DP) / 2
+        return down.x >= arc.bounds.left - slop && down.y >= arc.bounds.top - slop
+    }
+
+    /** Ziehen am Bogen: Größe folgt beim Loslassen der nächstliegenden Apple-Größe. */
+    private fun finishResize(view: LauncherAppWidgetHostView, event: MotionEvent) {
+        val down = touchDown[view] ?: return
+        val layout = view.parent?.parent as? CellLayout ?: return
+        val target = WidgetResize.nearest(
+            layout,
+            WidgetResize.candidates(view, layout),
+            view.width + (event.x - down.x),
+            view.height + (event.y - down.y),
+        ) ?: return
+        if (WidgetResize.apply(launcher, view, layout, target.first, target.second)) {
+            // Bogen sitzt nach dem neuen Layout an der neuen Ecke
+            view.post {
+                arcs[view]?.let { arc ->
+                    val size = dp(ARC_SIZE_DP).toInt()
+                    arc.setBounds(view.width - size, view.height - size, view.width, view.height)
+                    view.invalidate()
+                }
+            }
+        }
+    }
+
     private fun isOnBadge(view: View): Boolean {
         val badge = badges[view] ?: return false
         val down = touchDown[view] ?: return false
@@ -274,6 +327,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             view.setOnTouchListener(null)
         }
         badges.clear()
+        for ((view, arc) in arcs) view.overlay.remove(arc)
+        arcs.clear()
+        resizing.clear()
         touchDown.clear()
         bar?.let { launcher.dragLayer.removeView(it) }
         bar = null
@@ -330,7 +386,10 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             is BubbleTextView -> view.getIconBounds(tempRect)
             is FolderIcon -> view.getPreviewBounds(tempRect)
             // iOS 18: „–“ an der linken oberen Ecke des Widgets (Phase 3, 82c8a286)
-            is LauncherAppWidgetHostView -> tempRect.set(0, 0, view.width, view.height)
+            is LauncherAppWidgetHostView -> {
+                tempRect.set(0, 0, view.width, view.height)
+                addResizeArc(view)
+            }
             else -> return
         }
         val size = dp(BADGE_SIZE_DP).toInt()
@@ -527,7 +586,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_jiggle_add_widget),
                 ContextCompat.getDrawable(launcher, R.drawable.ic_widget),
-            ) { launcher.openWidgetPicker() },
+            ) { WidgetGallery(launcher).show() }, // iOS-18-Galerie (82c8a286)
             // Wie iOS 18: Blatt mit Größe und Erscheinungsbild, der Wackelmodus bleibt
             CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_jiggle_customize),
@@ -563,6 +622,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val PILL_ALPHA = 220
         private const val BADGE_SIZE_DP = 22f
         private const val BADGE_INSET_DP = 4f
+        private const val ARC_SIZE_DP = 28f
+        private const val ARC_STROKE_DP = 4f
         private const val BADGE_MINUS_DP = 2.2f
     }
 }

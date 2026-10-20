@@ -1580,7 +1580,8 @@ public class CellLayout extends ViewGroup {
         }
     }
 
-    boolean createAreaForResize(int cellX, int cellY, int spanX, int spanY,
+    // LiLaunch: öffentlich für die Widget-Größe im Wackelmodus (app.lawnchair.jiggle.WidgetResize)
+    public boolean createAreaForResize(int cellX, int cellY, int spanX, int spanY,
                                 View dragView, int[] direction, boolean commit) {
         int[] pixelXY = new int[2];
         regionToCenterPoint(cellX, cellY, spanX, spanY, pixelXY);
