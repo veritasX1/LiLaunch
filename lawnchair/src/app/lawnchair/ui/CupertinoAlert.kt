@@ -32,6 +32,9 @@ import android.view.Window
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.android.launcher3.R
+import li.material.LiMaterial
+import li.material.LiMaterialEffekt
+import li.material.LiMaterialRegel
 
 /**
  * LiLaunch: Hinweisbox wie iOS 18 (UIAlertController, Stil „alert“): 270 pt breit und mittig,
@@ -50,16 +53,16 @@ class CupertinoAlert(private val context: Context) {
         cancelLabel: CharSequence = context.getText(android.R.string.cancel),
         onCancel: () -> Unit = {},
     ) {
-        val dialog = Dialog(context)
+        // Durchscheinendes Theme: nur dann zeigt das System die Fensterunschärfe (Michelle 0.2.110, LiMenue)
+        val dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar)
         dialog.setOnCancelListener { onCancel() }
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = dp(CORNER_DP)
-                setColor(context.getColor(R.color.lilaunch_alert_material))
-            }
+            // Material wie iOS 18: hell REGULAR, dunkel THICK (LiMaterial, Apples Vorlage), Unschärfe
+            // vom System hinter dem Fenster; ohne Systemunschärfe die Ersatzfläche
+            background = WindowMaterialDrawable(context, stufe(), dp(CORNER_DP))
             clipToOutline = true
         }
         val side = dp(TEXT_SIDE_DP).toInt()
@@ -97,15 +100,24 @@ class CupertinoAlert(private val context: Context) {
 
         dialog.setContentView(box)
         dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            // Umriss mit Ecken gibt der Unschärfe die Form der Box
+            setBackgroundDrawable(
+                GradientDrawable().apply {
+                    cornerRadius = dp(CORNER_DP)
+                    setColor(Color.TRANSPARENT)
+                },
+            )
             setLayout(dp(WIDTH_DP).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
             setGravity(Gravity.CENTER)
             // Wie iOS abdunkeln – ohne FLAG_DIM_BEHIND wirkte die Stärke nicht (Michelle 0.2.57, D1)
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(DIM)
+            LiMaterialEffekt.fensterUnschaerfe(this, stufe().aufloesen(context))
         }
         dialog.show()
     }
+
+    private fun stufe() = if (LiMaterial.istDunkel(context)) LiMaterial.THICK else LiMaterial.REGULAR
 
     private fun fitsHalf(label: CharSequence, bold: Boolean): Boolean {
         val paint = TextPaint().apply {
@@ -168,4 +180,47 @@ class CupertinoAlert(private val context: Context) {
         const val BUTTON_SP = 17f
         const val DIM = 0.3f
     }
+}
+
+/**
+ * Fläche eines eigenen Fensters mit Fensterunschärfe: Helligkeit des Rezepts als schwarze Schicht,
+ * darüber die Schichten; ohne Systemunschärfe die Ersatzfläche der Stufe.
+ */
+class WindowMaterialDrawable(
+    private val context: Context,
+    private val stufe: LiMaterial,
+    private val cornerPx: Float,
+) : android.graphics.drawable.Drawable() {
+    private val path = android.graphics.Path()
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+
+    override fun onBoundsChange(bounds: android.graphics.Rect) {
+        path.reset()
+        path.addRoundRect(android.graphics.RectF(bounds), cornerPx, cornerPx, android.graphics.Path.Direction.CW)
+    }
+
+    override fun draw(canvas: android.graphics.Canvas) {
+        if (!LiMaterialRegel.unschaerfeMoeglich(context)) {
+            paint.color = stufe.ersatz(context)
+            canvas.drawPath(path, paint)
+            return
+        }
+        val rezept = stufe.rezept(context)
+        if (rezept.helligkeit < 1f) {
+            paint.color = Color.argb(((1f - rezept.helligkeit) * 255).toInt(), 0, 0, 0)
+            canvas.drawPath(path, paint)
+        }
+        rezept.zeichnen(canvas, path, paint)
+    }
+
+    override fun getOutline(outline: android.graphics.Outline) {
+        outline.setRoundRect(bounds, cornerPx)
+    }
+
+    override fun setAlpha(alpha: Int) = Unit
+
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
+
+    @Deprecated("Deprecated in Java")
+    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }
