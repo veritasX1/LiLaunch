@@ -38,6 +38,7 @@ import static com.android.launcher3.icons.cache.CacheLookupFlag.DEFAULT_LOOKUP_F
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INCREMENTAL_DOWNLOAD_ACTIVE;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_INSTALL_SESSION_ACTIVE;
 import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_SHOW_DOWNLOAD_PROGRESS_MASK;
+import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_REORDER_BOUNCE_OFFSET;
 import static com.android.launcher3.util.MultiTranslateDelegate.INDEX_TASKBAR_APP_RUNNING_STATE_ANIM;
 
 import android.animation.Animator;
@@ -1636,8 +1637,13 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
         }
         // LC-Note: Cancel physics animator for icon swipe gesture
         PhysicsAnimator.getInstance(this).cancel();
-        setTranslationX(0);
-        setTranslationY(0);
+        // LiLaunch: nicht roh auf 0 – sonst gehen Dock-Zentrierung und andere Delegate-Anteile
+        // verloren (Michelle 49464302: nach Start/Blättern stand ein Dock-Symbol wieder in Zelle 1).
+        // Erneutes Setzen eines Anteils wendet die Summe aller Anteile an.
+        mTranslateDelegate.getTranslationX(INDEX_REORDER_BOUNCE_OFFSET).setValue(
+                mTranslateDelegate.getTranslationX(INDEX_REORDER_BOUNCE_OFFSET).getValue());
+        mTranslateDelegate.getTranslationY(INDEX_REORDER_BOUNCE_OFFSET).setValue(
+                mTranslateDelegate.getTranslationY(INDEX_REORDER_BOUNCE_OFFSET).getValue());
     }
 
     private void updateIcon(Drawable newIcon) {

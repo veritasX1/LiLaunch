@@ -377,7 +377,9 @@ public class Hotseat extends FrameLayout implements Insettable {
                     page.getShortcutsAndWidgets().setTranslationProvider(
                             cellX -> dp.getHotseatAdjustedTranslation(getContext(), cellX));
                 } else {
-                    page.getShortcutsAndWidgets().setTranslationProvider(null);
+                    // LiLaunch: ohne Bubble-Anpassung bleibt die iOS-Zentrierung (49464302)
+                    page.getShortcutsAndWidgets().setTranslationProvider(
+                            liLaunchTranslationProvider(page));
                 }
             }
             if (mQsb instanceof HorizontalInsettableView) {
@@ -393,9 +395,17 @@ public class Hotseat extends FrameLayout implements Insettable {
             // LiLaunch: wie iOS 18 stehen weniger als 4 Dock-Symbole mittig (Michelle 49464302)
             for (CellLayout page : getPageLayouts()) {
                 page.getShortcutsAndWidgets().setTranslationProvider(
-                        cellX -> getLiLaunchCenteringTranslation(page, cellX));
+                        liLaunchTranslationProvider(page));
             }
         }
+    }
+
+    /** LiLaunch: iOS-Zentrierung im waagrechten Dock, im senkrechten keine Verschiebung. */
+    @Nullable
+    private ShortcutAndWidgetContainer.TranslationProvider liLaunchTranslationProvider(
+            CellLayout page) {
+        if (mHasVerticalHotseat) return null;
+        return cellX -> getLiLaunchCenteringTranslation(page, cellX);
     }
 
     /**
@@ -480,13 +490,14 @@ public class Hotseat extends FrameLayout implements Insettable {
                 icons.setTranslationProvider(
                         cellX -> dp.getHotseatAdjustedTranslation(getContext(), cellX));
             } else {
-                icons.setTranslationProvider(null);
+                // LiLaunch: statt null die iOS-Zentrierung (49464302)
+                icons.setTranslationProvider(liLaunchTranslationProvider(page));
             }
+            ShortcutAndWidgetContainer.TranslationProvider provider = icons.getTranslationProvider();
             for (int i = 0; i < icons.getChildCount(); i++) {
                 View child = icons.getChildAt(i);
                 if (child.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
-                    float tx = shouldAdjustHotseat
-                            ? dp.getHotseatAdjustedTranslation(getContext(), lp.getCellX()) : 0;
+                    float tx = provider != null ? provider.getTranslationX(lp.getCellX()) : 0;
                     if (child instanceof Reorderable) {
                         MultiTranslateDelegate mtd = ((Reorderable) child).getTranslateDelegate();
                         animatorSet.play(
