@@ -141,4 +141,5 @@
     <string name="lilaunch_models_wrong_task">Dieses Modell kann keine Motive freistellen.</string>
     <string name="lilaunch_models_unavailable">KI-Modelle werden auf diesem Gerät nicht unterstützt.</string>
     <string name="lilaunch_models_failed">Das Modell konnte nicht geladen werden.</string>
+    <string name="lilaunch_no_app_for_action">Keine App kann diese Aktion ausführen.</string>
 </resources>

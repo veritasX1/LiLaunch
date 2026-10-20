@@ -145,4 +145,5 @@
     <string name="lilaunch_models_wrong_task">This model can’t cut out subjects.</string>
     <string name="lilaunch_models_unavailable">AI models aren’t supported on this device.</string>
     <string name="lilaunch_models_failed">The model couldn’t be added.</string>
+    <string name="lilaunch_no_app_for_action">No app can perform this action.</string>
 </resources>

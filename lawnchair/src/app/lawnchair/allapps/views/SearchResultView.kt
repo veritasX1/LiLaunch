@@ -3,7 +3,6 @@ package app.lawnchair.allapps.views
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import app.lawnchair.search.adapter.CONTACT
 import app.lawnchair.search.adapter.FILES
 import app.lawnchair.search.adapter.MARKET_STORE
@@ -50,7 +49,13 @@ sealed interface SearchResultView {
         searchTargetIntent.resolveActivity(context.packageManager)?.let {
             context.startActivity(searchTargetIntent)
         } ?: run {
-            Toast.makeText(context, "No app found to handle this action", Toast.LENGTH_SHORT).show()
+            // LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt englischem Toast (Richard 18:54)
+            app.lawnchair.ui.CupertinoAlert(context).show(
+                title = context.getString(com.android.launcher3.R.string.lilaunch_no_app_for_action),
+                message = null,
+                actions = emptyList(),
+                cancelLabel = context.getText(android.R.string.ok),
+            )
         }
     }
 

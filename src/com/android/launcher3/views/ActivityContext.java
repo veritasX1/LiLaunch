@@ -434,9 +434,9 @@ public interface ActivityContext extends SavedStateRegistryOwner {
             }
             return options.onEndCallback;
         } catch (PendingIntent.CanceledException e) {
-            Toast.makeText(v.getContext(),
-                    v.getContext().getResources().getText(R.string.shortcut_not_available),
-                    Toast.LENGTH_SHORT).show();
+            // LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt Toast
+            app.lawnchair.ui.LiNotice.show(v.getContext(),
+                    v.getContext().getResources().getText(R.string.shortcut_not_available));
         }
         return null;
     }
@@ -496,7 +496,7 @@ public interface ActivityContext extends SavedStateRegistryOwner {
             }
             return options.onEndCallback;
         } catch (NullPointerException | ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(context, R.string.activity_not_found, Toast.LENGTH_SHORT).show();
+            app.lawnchair.ui.LiNotice.show(context, context.getText(R.string.activity_not_found));
             Log.e(TAG, "Unable to launch. tag=" + item + " intent=" + intent, e);
         }
         return null;
