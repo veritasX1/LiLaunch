@@ -16,18 +16,10 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
-import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -39,12 +31,14 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
+import li.ui.LiSchalter
 
 @Composable
 fun SwitchPreference(
@@ -102,16 +96,13 @@ fun SwitchPreference(
                         modifier = Modifier.height(32.dp),
                     )
                 }
-                Switch(
-                    modifier = Modifier
-                        .padding(start = if (onClick != null) 12.dp else 0.dp)
-                        .height(24.dp),
-                    checked = checked,
-                    onCheckedChange = wrappedOnCheckedChange,
-                    enabled = enabled,
-                    interactionSource = interactionSource,
-                    // LiLaunch (9af8e6e9): iOS-Schalter ohne Haken/Kreuz im Knopf
-                    colors = LiCupertino.switchColors(),
+                // LiLaunch (9af8e6e9): LiUI-Schalter wie iOS; die Zeile schaltet, außer bei zwei Zielen
+                LiSchalter(
+                    an = checked,
+                    onAendern = if (onClick != null) wrappedOnCheckedChange else null,
+                    modifier = Modifier.padding(start = if (onClick != null) 12.dp else 0.dp),
+                    aktiv = enabled,
+                    dunkel = LiCupertino.isDark(),
                 )
             }
         },

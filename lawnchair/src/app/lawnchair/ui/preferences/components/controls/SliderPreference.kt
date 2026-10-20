@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -43,6 +42,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.rememberTransformAdapter
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
@@ -52,6 +52,7 @@ import com.android.launcher3.Utilities
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
 import kotlin.math.roundToInt
+import li.ui.LiRegler
 
 private enum class SliderThreshold {
     START,
@@ -175,9 +176,10 @@ private fun SliderPreference(
         },
         modifier = modifier,
         description = {
-            Slider(
-                value = sliderValue,
-                onValueChange = { newValue ->
+            // LiLaunch (9af8e6e9): LiUI-Regler wie iOS statt Material-Regler (Michelle 0.2.96)
+            LiRegler(
+                wert = sliderValue,
+                onAendern = { newValue ->
                     sliderValue = newValue
                     val threshold = when {
                         newValue <= valueRange.start -> SliderThreshold.START
@@ -210,13 +212,12 @@ private fun SliderPreference(
                         }
                     }
                 },
-                onValueChangeFinished = { onValueChangeFinished(sliderValue) },
-                valueRange = valueRange,
-                steps = getSteps(valueRange, step),
-                modifier = Modifier
-                    .padding(top = 2.dp, bottom = 8.dp)
-                    .height(24.dp),
-                enabled = enabled,
+                onFertig = { onValueChangeFinished(sliderValue) },
+                bereich = valueRange,
+                schritt = step,
+                modifier = Modifier.padding(top = 2.dp, bottom = 8.dp),
+                aktiv = enabled,
+                dunkel = LiCupertino.isDark(),
             )
         },
     )

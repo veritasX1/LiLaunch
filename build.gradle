@@ -129,7 +129,7 @@ final def buildCommit = providers.exec {
     commandLine('git', 'rev-parse', '--short=7', 'HEAD')
 }.standardOutput.asText.get().trim()
 
-// LiLaunch: Quellordner aus den Nachbar-Repos (LiMaterial, LiModelle) nur eingecheckt bauen und ihre
+// LiLaunch: Quellordner aus den Nachbar-Repos (LiMaterial, LiModelle, LiUI) nur eingecheckt bauen und ihre
 // Commits ins APK schreiben, damit sich jede APK einem Stand zuordnen lässt (Richard 20.10.2026).
 // Versuchsbauten mit offenen Änderungen nur mit LILAUNCH_ALLOW_DIRTY=1, dann mit „-dirty“ markiert.
 final def gitOut = { File dir, List<String> args ->
@@ -138,7 +138,7 @@ final def gitOut = { File dir, List<String> args ->
         commandLine(['git'] + args)
     }.standardOutput.asText.get().trim()
 }
-final def liSourceCommits = ['LiMaterial', 'LiModelle'].collectEntries { name ->
+final def liSourceCommits = ['LiMaterial', 'LiModelle', 'LiUI'].collectEntries { name ->
     final def dir = file("../${name}")
     final def dirty = gitOut(dir, ['status', '--porcelain'])
     if (!dirty.isEmpty() && System.getenv("LILAUNCH_ALLOW_DIRTY") != "1") {
@@ -164,7 +164,7 @@ final def version = "16"
 final def releaseName = "Beta 1"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 // LiLaunch: eigene Version; versionCode = Lawnchair-Schema, die letzten zwei Stellen zählen LiLaunch-Fassungen
-final def liLaunchVersionName = "0.2.101"
+final def liLaunchVersionName = "0.2.102"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
 final def quickstepMinSdk = "35"
@@ -177,7 +177,7 @@ android {
          * Lawnchair Launcher 16.0 Beta 1.0
          * see https://docs.lawnchair.app/developers/standards/development-workflow#versioning-scheme
          */
-        versionCode 16_00_02_03_02
+        versionCode 16_00_02_03_03
         versionName liLaunchVersionName
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""
@@ -185,6 +185,7 @@ android {
         // LiLaunch: Stände der eingebundenen Quellordner, statisch aus dem APK lesbar
         buildConfigField "String", "LIMATERIAL_COMMIT", "\"${liSourceCommits.LiMaterial}\""
         buildConfigField "String", "LIMODELLE_COMMIT", "\"${liSourceCommits.LiModelle}\""
+        buildConfigField "String", "LIUI_COMMIT", "\"${liSourceCommits.LiUI}\""
         buildConfigField "boolean", "LILAUNCH_TREE_DIRTY", "${liLaunchDirty}"
         buildConfigField "boolean", "ENABLE_AUTO_INSTALLS_LAYOUT", "false"
 
@@ -339,8 +340,8 @@ android {
 
         lawn {
             // LiMaterial (54abdfce): gemeinsame Materialstufen, als Quellordner neben LiLaunch
-            java.srcDirs = ['src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src', '../LiModelle/kern/src']
-            kotlin.directories.addAll('src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src', '../LiModelle/kern/src')
+            java.srcDirs = ['src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src', '../LiModelle/kern/src', '../LiUI/compose/src']
+            kotlin.directories.addAll('src_flags', 'src_shortcuts_overrides', 'lawnchair/src', 'tests/shared', '../LiMaterial/kern/src', '../LiMaterial/compose/src', '../LiModelle/kern/src', '../LiUI/compose/src')
             aidl.srcDirs = ['lawnchair/aidl']
             res.srcDirs = ['lawnchair/res', 'platform_frameworks_libs_systemui/animationlib/res']
             manifest.srcFile "lawnchair/AndroidManifest.xml"

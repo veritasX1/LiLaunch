@@ -1,35 +1,17 @@
 package app.lawnchair.ui.preferences.components.controls
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
-import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
+import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
-import com.android.launcher3.util.MSDLPlayerWrapper
-import com.google.android.msdl.data.model.MSDLToken
 
 /**
  * A toggle to enable a list of preferences.
@@ -64,27 +46,15 @@ fun MainSwitchPreference(
     enabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    // LiLaunch: Beschreibung als Fußtext der Gruppe wie iOS
     MainSwitchPreference(
         checked = checked,
-        onCheckedChange = onCheckedChange,
         label = label,
         modifier = modifier,
         enabled = enabled,
+        description = description,
+        onCheckedChange = onCheckedChange,
     )
-
-    ExpandAndShrink(description != null) {
-        if (description != null) {
-            Row(
-                modifier = Modifier.padding(start = 32.dp, end = 32.dp, bottom = 16.dp),
-            ) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
     Crossfade(targetState = checked, label = "") { targetState ->
         if (targetState) {
             Column {
@@ -100,65 +70,18 @@ fun MainSwitchPreference(
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    description: String? = null,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val contentPadding = 16.dp // This must match [PreferenceGroup]'s padding
-    val interactionSource = remember { MutableInteractionSource() }
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
-
-    val wrappedOnCheckedChange: (Boolean) -> Unit = { newValue ->
-        mMSDLPlayerWrapper.playToken(if (newValue) MSDLToken.SWITCH_ON else MSDLToken.SWITCH_OFF)
-        onCheckedChange(newValue)
-    }
-
-    Column(
-        modifier.padding(horizontal = contentPadding),
-    ) {
-        SegmentedListItem(
-            onClick = { wrappedOnCheckedChange(!checked) },
-            selected = checked,
-            shapes = ListItemDefaults.shapes().copy(
-                shape = MaterialTheme.shapes.medium,
-                selectedShape = MaterialTheme.shapes.extraLarge,
-                pressedShape = CircleShape,
-                focusedShape = CircleShape,
-                hoveredShape = CircleShape,
-            ),
+    // LiLaunch (9af8e6e9): bei iOS eine normale Zelle mit grünem Schalter in eigener Gruppe,
+    // keine graue Kapsel mit Haken/Kreuz (Michelle 0.2.95/0.2.96)
+    PreferenceGroup(modifier = modifier, description = description) {
+        SwitchPreference(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            label = label,
             enabled = enabled,
-            trailingContent = {
-                Switch(
-                    modifier = Modifier
-                        .padding(top = contentPadding, bottom = contentPadding, start = contentPadding)
-                        .height(24.dp),
-                    checked = checked,
-                    onCheckedChange = wrappedOnCheckedChange,
-                    enabled = enabled,
-                    interactionSource = interactionSource,
-                    thumbContent = {
-                        if (checked) {
-                            Icon(
-                                imageVector = Icons.Filled.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = null,
-                                modifier = Modifier.size(SwitchDefaults.IconSize),
-                            )
-                        }
-                    },
-                )
-            },
-            colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ),
-        ) {
-            Text(text = label, style = MaterialTheme.typography.titleMedium)
-        }
+        )
     }
 }
 
