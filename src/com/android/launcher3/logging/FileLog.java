@@ -32,7 +32,8 @@ import java.util.concurrent.TimeUnit;
  */
 public final class FileLog {
 
-    protected static final boolean ENABLED = true;
+    // LiLaunch (Karte 6df00cb0): schreibt Paketnamen in files/log-* – nur im Debug-Build
+    protected static final boolean ENABLED = com.android.launcher3.BuildConfig.DEBUG;
     private static final String FILE_NAME_PREFIX = "log-";
     private static final DateFormat DATE_FORMAT =
             DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
