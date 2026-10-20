@@ -25,8 +25,9 @@ import android.util.TypedValue
 import android.view.View
 
 /**
- * LiLaunch: Lupe der Pipette wie iOS 18 (Video Andrew Clare, Karte 8bfd5d7b) – ein Kreis über dem
- * Finger zeigt die Farbe darunter, solange man hält oder zieht. Übernommen wird beim Loslassen.
+ * LiLaunch: Lupe der Pipette wie iOS 18 (Video Andrew Clare, Karte 8bfd5d7b) – ein Kreis an der
+ * Fingerkuppe, leicht rechts oben, mit hellem Rand und Pixelraster (Richard am Standbild: ≈ 105 pt),
+ * zeigt die Farbe darunter, solange man hält oder zieht. Übernommen wird beim Loslassen.
  */
 class EyedropperLoupe(context: Context) : View(context) {
 
@@ -41,6 +42,11 @@ class EyedropperLoupe(context: Context) : View(context) {
         color = Color.argb(0x40, 0, 0, 0)
         strokeWidth = dp(RING_DP) + 2 * dp(SHADOW_DP)
     }
+    private val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1f
+    }
+    private val clip = android.graphics.Path()
     private var x = 0f
     private var y = 0f
     private var shown = false
@@ -51,11 +57,11 @@ class EyedropperLoupe(context: Context) : View(context) {
 
     /** Zeigt die Lupe über dem Finger bei ([fingerX], [fingerY]) mit [color]. */
     fun show(fingerX: Float, fingerY: Float, color: Int) {
-        x = fingerX
-        // Über dem Finger, am oberen Rand darunter
-        val above = fingerY - dp(OFFSET_DP)
-        y = if (above - dp(RADIUS_DP) < 0) fingerY + dp(OFFSET_DP) else above
+        x = fingerX + dp(OFFSET_X_DP)
+        y = (fingerY - dp(OFFSET_Y_DP)).coerceAtLeast(dp(RADIUS_DP))
         fill.color = color
+        // Raster in leicht abgesetzter Farbe, wie die vergrößerten Pixel bei iOS
+        grid.color = if (Color.luminance(color) > 0.5f) Color.argb(0x26, 0, 0, 0) else Color.argb(0x26, 255, 255, 255)
         shown = true
         invalidate()
     }
@@ -65,6 +71,22 @@ class EyedropperLoupe(context: Context) : View(context) {
         val r = dp(RADIUS_DP)
         canvas.drawCircle(x, y, r, shadow)
         canvas.drawCircle(x, y, r, fill)
+        clip.reset()
+        clip.addCircle(x, y, r, android.graphics.Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(clip)
+        val cell = dp(GRID_DP)
+        var gx = x - r + (r % cell)
+        while (gx < x + r) {
+            canvas.drawLine(gx, y - r, gx, y + r, grid)
+            gx += cell
+        }
+        var gy = y - r + (r % cell)
+        while (gy < y + r) {
+            canvas.drawLine(x - r, gy, x + r, gy, grid)
+            gy += cell
+        }
+        canvas.restore()
         canvas.drawCircle(x, y, r, ring)
     }
 
@@ -72,8 +94,10 @@ class EyedropperLoupe(context: Context) : View(context) {
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics)
 
     private companion object {
-        const val RADIUS_DP = 36f
-        const val OFFSET_DP = 72f
+        const val RADIUS_DP = 52f
+        const val OFFSET_X_DP = 14f
+        const val OFFSET_Y_DP = 20f
+        const val GRID_DP = 8f
         const val RING_DP = 4f
         const val SHADOW_DP = 1.5f
     }
