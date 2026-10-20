@@ -235,6 +235,16 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         setColorFilter(launcher.getColor(R.color.lilaunch_jiggle_text))
         scaleType = ImageView.ScaleType.CENTER
         contentDescription = launcher.getString(R.string.lilaunch_customize_dim_wallpaper)
+        // Für die Bedienungshilfe ein Schalter („Ein/Aus“), nicht „ausgewählt“ (Michelle 0.2.73)
+        accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                info.className = android.widget.Switch::class.java.name
+                info.isCheckable = true
+                info.isChecked = prefs.lilaunchDimWallpaper.get()
+                info.isSelected = false
+            }
+        }
         setOnClickListener {
             prefs.lilaunchDimWallpaper.set(!prefs.lilaunchDimWallpaper.get())
             refresh()
@@ -311,6 +321,8 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         // iOS 18: Beim Halten und Ziehen zeigt eine Lupe die Farbe unter dem Finger (8bfd5d7b)
         val catcher = EyedropperLoupe(launcher)
         val dragLayer = launcher.dragLayer
+        // Wie iOS 18 (Standbild): während der Pipette nur der Hintergrund, ohne Symbole und Widgets
+        launcher.jiggleMode.fadeHomeForOverview(true, PIPETTE_FADE_MS)
         fun colorAt(event: MotionEvent): Int {
             val x = (event.rawX / dragLayer.width * blurred.width).toInt().coerceIn(0, blurred.width - 1)
             val y = (event.rawY / dragLayer.height * blurred.height).toInt().coerceIn(0, blurred.height - 1)
@@ -329,6 +341,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                     prefs.lilaunchIconStyle.set(LiIconStyle.TINTED)
                     LiTintMemory.remember(launcher)
                     dragLayer.removeView(catcher)
+                    launcher.jiggleMode.fadeHomeForOverview(false, PIPETTE_FADE_MS)
                     refresh()
                     dialog.show()
                 }
@@ -517,6 +530,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         const val HUE_STEPS = 360
         const val SATURATION_STEPS = 100
         const val DISABLED_ALPHA = 0.4f
+        const val PIPETTE_FADE_MS = 150L
         const val LARGE_FONT_SCALE = 1.3f
         const val MIN_PICKED_SATURATION = 0.25f
     }
