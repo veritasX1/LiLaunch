@@ -72,6 +72,8 @@ import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.wallpaper.BackdropPainter;
+import li.material.LiMaterial;
+import li.material.LiMaterialRegel;
 
 /**
  * View class that represents the bottom dock of the home screen.
@@ -150,6 +152,8 @@ public class Hotseat extends FrameLayout implements Insettable {
     private final Rect mTempIconBounds = new Rect();
     // LiLaunch: Ausschnitt der unscharfen Fassung des Hintergrundbilds, nur bei Standardfarbe
     private final BackdropPainter mDockBackdrop = new BackdropPainter();
+    /** Energiesparen o. Ä. schaltet die Unschärfe ab bzw. wieder an: Dock neu zeichnen. */
+    private kotlin.jvm.functions.Function0<kotlin.Unit> mStopBlurWatch = () -> kotlin.Unit.INSTANCE;
     private boolean mFloatingDockMaterial;
 
     PreferenceManager2 preferenceManager2;
@@ -244,7 +248,7 @@ public class Hotseat extends FrameLayout implements Insettable {
         var alphaValue = (transparency * 255) / 100;
         // LiLaunch: ohne eigene Farbwahl mattes „Material“ wie iOS 18, hell und dunkel (keine echte Unschärfe)
         var baseColor = bgColor instanceof ColorOption.Default
-                ? getContext().getColor(R.color.lilaunch_dock_material)
+                ? LiMaterial.THIN.ersatz(getContext())
                 : bgColor.getColorPreferenceEntry().getLightColor().invoke(getContext());
         mFloatingDockMaterial = bgColor instanceof ColorOption.Default;
         var finalColor = Color.argb(alphaValue, Color.red(baseColor), Color.green(baseColor), Color.blue(baseColor));
@@ -472,12 +476,17 @@ public class Hotseat extends FrameLayout implements Insettable {
         super.onAttachedToWindow();
         DragController dragController = mActivity.getDragController();
         if (dragController != null) dragController.addDragListener(mLiLaunchDragListener);
+        mStopBlurWatch = LiMaterialRegel.beobachten(getContext(), enabled -> {
+            invalidate();
+            return kotlin.Unit.INSTANCE;
+        });
     }
 
     @Override
     protected void onDetachedFromWindow() {
         DragController dragController = mActivity.getDragController();
         if (dragController != null) dragController.removeDragListener(mLiLaunchDragListener);
+        mStopBlurWatch.invoke();
         super.onDetachedFromWindow();
     }
 
@@ -844,11 +853,12 @@ public class Hotseat extends FrameLayout implements Insettable {
         p.cubicTo(l, t + c, l + c, t, l + corner, t);
         p.close();
         float alpha = mIconsContainer.getAlpha();
-        Paint backdrop = mFloatingDockMaterial
+        // LiMaterial THIN (54abdfce); ohne Systemunschärfe die Ersatzfläche wie iOS
+        Paint backdrop = mFloatingDockMaterial && LiMaterialRegel.unschaerfeMoeglich(getContext())
                 ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha) : null;
         if (backdrop != null) {
             canvas.drawPath(mFloatingDockPath, backdrop);
-            int tint = getContext().getColor(R.color.lilaunch_dock_tint);
+            int tint = LiMaterial.THIN.toenung(getContext());
             mDockBackdrop.tint.setColor(tint);
             mDockBackdrop.tint.setAlpha(Math.round(Color.alpha(tint) * alpha));
             canvas.drawPath(mFloatingDockPath, mDockBackdrop.tint);

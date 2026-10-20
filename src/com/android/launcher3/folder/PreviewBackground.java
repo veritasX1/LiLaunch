@@ -62,6 +62,8 @@ import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.util.LawnchairUtilsKt;
 import app.lawnchair.wallpaper.BackdropPainter;
+import li.material.LiMaterial;
+import li.material.LiMaterialRegel;
 
 /**
  * This object represents a FolderIcon preview background. It stores drawing /
@@ -219,12 +221,12 @@ public class PreviewBackground extends DelegatedCellDrawing {
         mUseBackdrop = LawnchairUtilsKt.getCustomFolderColor(context) == 0
                 && !(invalidateDelegate instanceof FolderIcon
                         && ((FolderIcon) invalidateDelegate).isInAppDrawer());
-        mBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint);
+        // LiMaterial ULTRA_THIN (54abdfce)
+        mBackdropTint = LiMaterial.ULTRA_THIN.toenung(context);
         mDockBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint_dock);
         // Ohne vorab unscharfe Fassung: helles Material wie das Dock statt nur 24 % Abdunklung –
         // auf einem dunklen, unruhigen Foto war die Platte sonst unsichtbar (Michelle 0.2.42)
-        mFallbackPlateColor = ColorUtils.setAlphaComponent(
-                context.getColor(R.color.lilaunch_dock_material), FALLBACK_PLATE_ALPHA);
+        mFallbackPlateColor = LiMaterial.ULTRA_THIN.ersatz(context);
         // LiLaunch: Bei „Dunkel“/„Eingefärbt“ ist die Platte dunkel wie bei iOS 18 (Michelle 0.2.60)
         int[] liColors = app.lawnchair.icons.LiIconStyle.INSTANCE.colors(context);
         if (liColors != null) {
@@ -346,7 +348,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
      */
     public void drawBackground(Canvas canvas, BackdropPainter backdrop, View host,
             float dx, float dy) {
-        Paint paint = mUseBackdrop ? backdrop.paint(host, dx, dy, 1f) : null;
+        Paint paint = mUseBackdrop && LiMaterialRegel.unschaerfeMoeglich(host.getContext())
+                ? backdrop.paint(host, dx, dy, 1f) : null;
         if (paint == null) {
             if (mUseBackdrop) {
                 mPaint.setStyle(Paint.Style.FILL);
