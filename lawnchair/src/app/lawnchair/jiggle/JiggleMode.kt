@@ -97,7 +97,14 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
      */
     private val touchRecorder = View.OnTouchListener { v, event ->
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> touchDown[v] = PointF(event.x, event.y)
+            MotionEvent.ACTION_DOWN -> {
+                touchDown[v] = PointF(event.x, event.y)
+                // Bogen am Widget schon beim Aufsetzen erkennen, bevor Langdruck/Ziehen beginnt
+                if (v is LauncherAppWidgetHostView && isActive && isOnArc(v)) {
+                    resizing.add(v)
+                    v.cancelLongPress()
+                }
+            }
             MotionEvent.ACTION_MOVE -> maybeStartDrag(v, event)
             // Widgets haben keinen Klick-Weg über ItemClickHandler – das „–“ hier auswerten
             MotionEvent.ACTION_UP -> if (v is LauncherAppWidgetHostView && isActive && v in resizing) {
@@ -278,6 +285,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         view.overlay.add(arc)
         arcs[view] = arc
     }
+
+    /** Für LauncherAppWidgetHostView: Läuft gerade eine Größenänderung am Bogen? */
+    fun isResizing(view: View) = isActive && view in resizing
 
     private fun isOnArc(view: View): Boolean {
         val arc = arcs[view] ?: return false

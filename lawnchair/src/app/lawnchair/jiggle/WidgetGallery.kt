@@ -29,7 +29,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowInsets
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -98,12 +97,14 @@ class WidgetGallery(private val launcher: LawnchairLauncher) : AbstractFloatingV
         lp.ignoreInsets = true
         launcher.dragLayer.addView(this, lp)
         mIsOpen = true
-        val bars = launcher.dragLayer.rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())
-        val top = (bars?.top ?: 0) + dp(SHEET_TOP_DP).toInt()
+        // dragLayer.insets statt rootWindowInsets: Letzteres war hier noch leer, das Blatt lag unter
+        // der Statusleiste (Michelle 0.2.84)
+        val insets = launcher.dragLayer.insets
+        val top = insets.top + dp(SHEET_TOP_DP).toInt()
         addView(sheet, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply {
             topMargin = top
         })
-        sheet.setPadding(0, 0, 0, bars?.bottom ?: 0)
+        sheet.setPadding(0, 0, 0, insets.bottom)
         showList("")
         sheet.translationY = resources.displayMetrics.heightPixels.toFloat()
         sheet.animate().translationY(0f).setDuration(ANIM_MS).start()
@@ -122,7 +123,10 @@ class WidgetGallery(private val launcher: LawnchairLauncher) : AbstractFloatingV
         val collator = Collator.getInstance()
         groups = byPackage.map { (pkg, list) ->
             val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)) }.getOrDefault(pkg)
-            appIcons[pkg] = runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
+            // Symbol wie auf dem Home-Bildschirm (Squircle, Darstellung), nicht Androids rundes
+            appIcons[pkg] = launcher.appsView.appsStore.apps.firstOrNull { it.targetPackage == pkg }
+                ?.newIcon(launcher, 0)
+                ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
             label to list.sortedBy { it.spanX * it.spanY }
         }.sortedWith { a, b -> collator.compare(a.first.toString(), b.first.toString()) }
     }

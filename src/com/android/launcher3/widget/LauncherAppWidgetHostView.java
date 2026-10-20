@@ -267,6 +267,12 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
+        // LiLaunch (82c8a286): Wer am Bogen zieht, ändert die Größe – kein Langdruck, kein Ziehen
+        // (Michelle 0.2.84: Ziehen am Bogen verschob das Widget und zeigte Androids Rahmen)
+        if (mActivityContext instanceof app.lawnchair.LawnchairLauncher lawnchair
+                && lawnchair.getJiggleMode().isResizing(this)) {
+            return true;
+        }
         mLongPressHelper.onTouchEvent(ev);
         // We want to keep receiving though events to be able to cancel long press on ACTION_UP
         return true;
