@@ -107,6 +107,8 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     // LiLaunch (Karte 3fc672d0): Im Ruhezustand zeigt iOS 18 über dem Dock die Kapsel „Suchen“;
     // beim Blättern werden daraus die Seitenpunkte, kurz danach wieder die Kapsel.
     private boolean mSearchPill;
+    // LiLaunch (e19a33be): Startseiten-Punkte wie iOS immer sichtbar, kein Ausblenden nach dem Blättern
+    private boolean mAlwaysVisible;
     private float mSearchPillProgress = 1f;
     private ValueAnimator mSearchPillAnimator;
     @Nullable private OnClickListener mSearchPillClick;
@@ -224,6 +226,9 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     public void setSearchPill(boolean enabled, int capsuleColor, int textColor, CharSequence label,
             @Nullable android.graphics.drawable.Drawable icon, @Nullable OnClickListener onClick) {
         mSearchPill = enabled;
+        mAlwaysVisible = true;
+        setShouldAutoHide(false);
+        mPaginationPaint.setAlpha(VISIBLE_ALPHA);
         mSearchPillPaint.setColor(capsuleColor);
         mSearchPillText.setColor(textColor);
         mSearchPillText.setTextSize(android.util.TypedValue.applyDimension(
@@ -353,6 +358,7 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
 
     @Override
     public void setShouldAutoHide(boolean shouldAutoHide) {
+        shouldAutoHide = shouldAutoHide && !mAlwaysVisible;
         mShouldAutoHide = shouldAutoHide;
         if (shouldAutoHide && mPaginationPaint.getAlpha() > INVISIBLE_ALPHA) {
             hideAfterDelay();
