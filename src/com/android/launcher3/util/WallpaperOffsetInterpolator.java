@@ -234,6 +234,11 @@ public class WallpaperOffsetInterpolator {
             onWallpaperChanged();
             mRegistered = true;
         }
+        // LiLaunch: Bildmitte schon vor dem ersten Bild senden, nicht erst bei Fensterfokus bzw. nach
+        // der Start-Transition – sonst ≈ 0,3 s linker Bildrand und dann ein Sprung (Michelle 163292f9)
+        if (mWindowToken != null) {
+            resendOffset();
+        }
     }
 
     private void onWallpaperChanged() {
