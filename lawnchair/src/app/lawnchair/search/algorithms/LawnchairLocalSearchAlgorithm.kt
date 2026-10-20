@@ -94,7 +94,14 @@ class LawnchairLocalSearchAlgorithm(context: Context) : LawnchairSearchAlgorithm
                     setFirstItemQuickLaunch(searchTargets)
                     val adapterItems = transformSearchResults(searchTargets)
                     withContext(Dispatchers.Main) {
-                        callback.onSearchResult(query, ArrayList(adapterItems))
+                        // LiLaunch: wie Spotlight „Keine Ergebnisse“ statt leerer Fläche (Michelle 0.2.84)
+                        if (adapterItems.isEmpty() && query.isNotBlank()) {
+                            val empty = BaseAllAppsAdapter.AdapterItem(BaseAllAppsAdapter.VIEW_TYPE_EMPTY_SEARCH)
+                            empty.itemInfo = com.android.launcher3.model.data.AppInfo().apply { title = query }
+                            callback.onSearchResult(query, arrayListOf(empty))
+                        } else {
+                            callback.onSearchResult(query, ArrayList(adapterItems))
+                        }
                     }
                 }
             }
