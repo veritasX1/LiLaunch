@@ -177,11 +177,14 @@ public class DeviceProfile {
     // Workspace page indicator
     public int workspacePageIndicatorHeight;
     /**
-     * LiLaunch: iOS 18 lässt zwischen Beschriftung der letzten Reihe und Seitenpunkt-Kapsel 48–50 pt
-     * frei (Richard, Apples Sketch-Vorlage, 7a3e3c20). 0.2.64 hatte ≈ 3 dp; die Zellen werden mit
-     * kleiner, daher etwas mehr als die Differenz. Michelle misst nach.
+     * LiLaunch: Raster nach Apples Sketch-Vorlage iOS 18 (Richard/Michelle, 7a3e3c20): nutzbare Höhe
+     * Statusleiste → Kapsel wie Apple verteilt – erste Symbol-Oberkante ≈ 45 dp unter der Statusleiste,
+     * Teilung ≈ 108,7 dp, letzte Beschriftung → Kapsel 48–60 dp. Ausgangslage 0.2.65 (g84): Zelle
+     * 116 dp, erste Zelle 11 dp unter der Statusleiste, Symbol 12 dp unter Zellanfang. Unten zusätzlich
+     * +6 dp, weil das Dock mit Apples Innenabstand (Hotseat FLOATING_DOCK_ICON_MARGIN_DP 20) höher reicht.
      */
-    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 49f;
+    private static final float LILAUNCH_EXTRA_WORKSPACE_TOP_DP = 26f;
+    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 73f;
     private final int mWorkspacePageIndicatorOverlapWorkspace;
 
     // Workspace icons
@@ -1812,7 +1815,8 @@ public class DeviceProfile {
             }
             // LiLaunch: Platz zwischen letzter Reihe und Seitenpunkt-Kapsel wie iOS 18
             paddingBottom += pxFromDp(LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP, mMetrics);
-            int paddingTop = workspaceTopPadding + (mIsScalableGrid ? 0 : edgeMarginPx);
+            int paddingTop = workspaceTopPadding + (mIsScalableGrid ? 0 : edgeMarginPx)
+                    + pxFromDp(LILAUNCH_EXTRA_WORKSPACE_TOP_DP, mMetrics);
             int paddingLeft = desiredWorkspaceHorizontalMarginPx;
             int paddingRight = desiredWorkspaceHorizontalMarginPx;
 

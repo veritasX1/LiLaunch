@@ -124,9 +124,10 @@ public class Hotseat extends FrameLayout implements Insettable {
 
     private final ActivityContext mActivity;
 
-    // LiLaunch: schwebendes Dock wie iOS 18
-    private static final int FLOATING_DOCK_ICON_MARGIN_DP = 14;
-    private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 12;
+    // LiLaunch: schwebendes Dock wie iOS 18 – Ränder nach Apples Sketch-Vorlage (Richard, 7a3e3c20):
+    // Innenabstand oben/unten 19 pt, seitlich 16 pt zum Bildschirm (× 432/402 ≈ 1,075 → dp)
+    private static final int FLOATING_DOCK_ICON_MARGIN_DP = 20;
+    private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 17;
     private static final int FLOATING_DOCK_ICON_SHIFT_DP = 12;
     /** Vorgabe der Dock-Ecken (dp); steht sie unverändert, richten sich die Ecken nach der Dock-Höhe. */
     public static final float FLOATING_DOCK_DEFAULT_CORNER_DP = 44f;
