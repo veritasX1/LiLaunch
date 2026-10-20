@@ -27,6 +27,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Shader
+import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import com.android.launcher3.Launcher
@@ -60,6 +61,7 @@ class BackdropPainter {
     private var hostInLauncher = false
 
     // Farbfilter aus Sättigung (LiMaterial-Rezept) und Abdunklung, nur bei Änderung neu
+    private var lastLog: String? = null
     private var filterSaturation = 1f
     private var filterBrightness = 1f
     private var filterSystemDim = 1f
@@ -98,6 +100,15 @@ class BackdropPainter {
         local.postConcat(inverse)
         local.postTranslate(-dx, -dy)
         shader.setLocalMatrix(local)
+        if (LiWallpaper.debugBackdropLog) {
+            val text = "${host.javaClass.simpleName}@${System.identityHashCode(host)} " +
+                "${LiWallpaper.debugZoomState()} screen=${screen.x}x${screen.y} " +
+                "bitmap=${bitmap.width}x${bitmap.height} drawn=$drawn d=($dx,$dy)"
+            if (text != lastLog) {
+                lastLog = text
+                Log.d(LOG_TAG, text)
+            }
+        }
         paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
         paint.colorFilter = filter(saturation, brightness, WallpaperDimView.isDimmed(host.context))
         return paint
@@ -183,5 +194,9 @@ class BackdropPainter {
         // Lage des Fensters (Wurzel-View) auf dem Bildschirm
         v.getLocationOnScreen(point)
         out.postTranslate((point[0] - v.left).toFloat(), (point[1] - v.top).toFloat())
+    }
+
+    private companion object {
+        const val LOG_TAG = "LiLaunchBackdrop"
     }
 }

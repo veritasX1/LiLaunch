@@ -53,6 +53,11 @@ import com.android.quickstep.util.BaseDepthController
  * Vorgabe 50 (54abdfce, Bildvergleich Sketch-Radius ↔ Sigma). Geht nur mit einem Hintergrundbild,
  * das ab 0.2.96 in LiLaunch gesetzt wurde; das Ergebnis steht im Logcat.
  *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ez backdroplog true
+ *
+ * Loggt für jede Fläche mit Ausschnitt der Fassung (Tag LiLaunchBackdrop) Zoom-Stand, Bildschirm-
+ * Matrix und Bildgröße, sobald sich etwas ändert (Michelle 0.2.101: Menüplatte mit Maßstab 1,0).
+ *
  *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --ez bottom true
  *
  * Setzt den ersten Ordner der sichtbaren Seite auf den ersten freien Platz der untersten Reihe,
@@ -91,6 +96,11 @@ class DebugFolder(private val launcher: Launcher) {
                     launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces() }
                     Log.d(TAG, "Fassung Sigma ${if (sigma > 0f) sigma else 50f} dp: ${if (done) "neu gerechnet" else "keine Quelle (Bild vor 0.2.96 gesetzt?)"}")
                 }
+            }
+            if (intent.hasExtra(EXTRA_BACKDROP_LOG)) {
+                LiWallpaper.debugBackdropLog = intent.getBooleanExtra(EXTRA_BACKDROP_LOG, false)
+                (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
+                Log.d(TAG, "Backdrop-Log: ${LiWallpaper.debugBackdropLog}, ${LiWallpaper.debugZoomState()}")
             }
             if (intent.getBooleanExtra(EXTRA_BOTTOM, false)) moveFolderToBottomRow()
             intent.getStringExtra(EXTRA_SHUFFLE)?.let { value ->
@@ -178,5 +188,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_A11Y_REMOVE = "a11yremove"
         const val EXTRA_SHUFFLE = "shuffle"
         const val EXTRA_SIGMA = "sigma"
+        const val EXTRA_BACKDROP_LOG = "backdroplog"
     }
 }

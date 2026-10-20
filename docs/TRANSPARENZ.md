@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 20.10.2026, LiLaunch 0.2.101, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 20.10.2026, LiLaunch 0.2.103, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, von Michelle 🔵 gegen 0.2.52 geprüft (Kommentar auf 30b0d73b). Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -8,14 +8,18 @@ des Repos wird dieser Bericht fertiggestellt.
 
 - **LiLaunch geht nicht ins Internet.** Die App hat keine Internet-Berechtigung, Android
   lässt sie also keine Verbindung aufbauen.
-- **Keine Tracker, keine Werbung, keine Analyse-Dienste, keine KI-Modelle.**
+- **Keine Tracker, keine Werbung, keine Analyse-Dienste.** KI-Modelle bringt LiLaunch nicht mit;
+  nur eines, das du selbst lädst, läuft auf dem Gerät (Einstellungen › „KI-Modelle“, ab 0.2.93).
 - Alles, was LiLaunch über deine Apps, Kontakte oder Dateien erfährt, bleibt auf dem Gerät.
 - Zugriffe auf Kontakte, Benachrichtigungen, Nutzungsstatistik und Bedienungshilfen gibt es nur,
   wenn du sie ausdrücklich einschaltest. Auf Dateien greift LiLaunch nur in Ordnern zu, die du
   selbst freigibst.
 - Jede APK wird vor der Übergabe mit `tools/apk-pruefen.py` geprüft: keine Internet-Berechtigung,
-  kein Vordergrunddienst, und jede von außen erreichbare Komponente ist mit einem Recht geschützt,
-  das Android selbst oder LiLaunch mit Schutzstufe „signature“ anlegt.
+  kein Vordergrunddienst. Von außen erreichbare Teile mit einem Recht sind nur mit Rechten
+  geschützt, die Android selbst oder LiLaunch mit Schutzstufe „signature“ anlegt. Teile ohne Recht
+  sind die üblichen Einstiege einer Home-Bildschirm-App (siehe „Von außen erreichbar“).
+- Jede APK lässt sich einem eingecheckten Stand zuordnen: Die Commits von LiLaunch, LiMaterial,
+  LiModelle und LiUI stehen im APK (ab 0.2.97 bzw. 0.2.102).
 
 ## Was gegenüber Lawnchair ausgebaut ist
 
@@ -64,6 +68,12 @@ Was andere Apps bei LiLaunch aufrufen können, prüft `tools/apk-pruefen.py` bei
   App kann den Hintergrund also nicht ohne dein Tippen ändern, und es fließen keine Daten zurück.
 - **Home-Bildschirm, Einstellungen, Widget hinzufügen, Symbolpaket anwenden**: normale
   Android-Einstiege, die jede Home-Bildschirm-App anbietet.
+- **Ohne Recht erreichbar, aus Launcher3/Lawnchair übernommen:** `SessionCommitReceiver` (legt
+  nach einer App-Installation das Symbol an), `AppWidgetsRestoredReceiver` (Widgets nach einer
+  Wiederherstellung), `LawnchairShortcutActivity` (Kurzbefehl für Gesten anlegen),
+  `GestureSandboxActivity` (Gesten-Übung). Wie die beiden Empfänger auf gefälschte Nachrichten
+  fremder Apps reagieren, ist noch nicht geprüft (Richard 20.10., eigene Prüfung offen).
+- Nur in Debug-Fassungen: `PreviewActivity`, `ComponentActivity` (Compose-Vorschau) und LeakCanary.
 
 Nicht mehr von außen erreichbar: die Gesten-Aktionen (`RunHandlerActivity`, seit 0.2.28 nur
 noch für LiLaunch selbst).
@@ -101,6 +111,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Nutzungsstatistik (`PACKAGE_USAGE_STATS`) | App-Vorschläge nach Häufigkeit | Sonderzugriff in den Android-Einstellungen |
 | Benachrichtigungszugriff (Dienst `NotificationListener`) | Punkte bzw. Zahlen an Symbolen | Sonderzugriff in den Android-Einstellungen |
 | Bedienungshilfe (`LawnchairAccessibilityService`) | Gesten wie „Doppeltippen zum Sperren“ | Sonderzugriff in den Android-Einstellungen |
+| Geräteadministrator (`SleepDeviceAdmin`, Richtlinie nur „Bildschirm sperren“, `force-lock`) | Geste „Bildschirm sperren“ auf älteren Geräten ohne Bedienungshilfe | nur wenn du die Geste wählst und den Administrator in den Android-Einstellungen bestätigst; kein Löschen, kein Passwort |
 | Widgets einbinden (`BIND_APPWIDGET`) | Widgets auf dem Home-Bildschirm | Android fragt beim ersten Widget |
 
 ### Bekommt LiLaunch als normale App nicht
@@ -130,7 +141,22 @@ sind AndroidX und Jetpack Compose (Google, Apache 2.0), Kotlin-Bibliotheken, Mat
 Guava, Dagger/Hilt, Room, Lottie (Animationen), FuzzyWuzzy (unscharfe Suche), HokoBlur
 (Unschärfe), Reorderable, Smartspacer-SDK (spricht nur mit der App Smartspacer, falls
 installiert) und LeakCanary (nur in Debug-Fassungen, sucht Speicherlecks; dass es in der
-Release-Fassung fehlt, prüft `tools/apk-pruefen.py <apk> release`).
+Release-Fassung fehlt, prüft `tools/apk-pruefen.py <apk> release`). Außerdem im APK, ebenfalls
+ohne Netz: Protocol Buffers, Accompanist, kotlinx.serialization, AndroidX DataStore und
+AndroidX Graphics.
+
+**RestrictionBypass** (ChickenHook, aus Lawnchair übernommen, native Bibliothek `libnrb.so`):
+Beim Start hebt LiLaunch damit Androids Sperre für nicht öffentliche Systemschnittstellen
+(„hidden API“) für die eigene App auf (`Unseal.unseal()` in `MainProcessInitializer`). Launcher3
+braucht einige davon, z. B. für die Animationen beim Öffnen und Schließen von Apps. Die Bibliothek
+baut keine Verbindungen auf und liest keine Daten. Sie erlaubt nur Aufrufe nicht öffentlicher
+Methoden. Die Berechtigungsprüfungen der Systemdienste bleiben, Rechte, die Android nur dem System
+oder signierten System-Apps gibt, bekommt LiLaunch dadurch nicht.
+
+**Native Bibliotheken im APK:** `libonnxruntime.so` und `libonnxruntime4j_jni.so` (ONNX Runtime,
+nur arm64), `libnrb.so` (RestrictionBypass), `libhoko_blur.so` (HokoBlur, Unschärfe), `libdatastore_shared_counter.so` (AndroidX
+DataStore), `libgraphics-core.so` und `libandroidx.graphics.path.so` (AndroidX Graphics). Vollständig
+für 0.2.101, gegengeprüft per `unzip -l`.
 
 ### ONNX Runtime (KI-Modelle, ab 0.2.93)
 

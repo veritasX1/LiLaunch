@@ -40,6 +40,8 @@ import com.android.launcher3.util.ResourceBasedOverride;
 
 import org.chickenhook.restrictionbypass.Unseal;
 
+import java.io.File;
+
 import app.lawnchair.preferences.PreferenceManager;
 
 /**
@@ -52,12 +54,18 @@ public class MainProcessInitializer implements ResourceBasedOverride {
     private static final boolean DEBUG_STRICT_MODE = false;
 
     public static void initialize(Context context) {
-        try {
-            Unseal.unseal();
-            Log.i(TAG, "Unseal success!");
-        } catch (Exception e) {
-            Log.e(TAG, "Unseal fail!");
-            e.printStackTrace();
+        // LiLaunch: Nur Debug – Versuch ohne Freigabe der versteckten Schnittstellen (Richard/Michelle
+        // 20.10., Transparenzbericht): adb shell run-as <Paket> touch files/ohne-unseal, dann neu starten
+        if (BuildConfig.DEBUG && new File(context.getFilesDir(), "ohne-unseal").exists()) {
+            Log.w(TAG, "Unseal übersprungen (Debug-Versuch ohne RestrictionBypass)");
+        } else {
+            try {
+                Unseal.unseal();
+                Log.i(TAG, "Unseal success!");
+            } catch (Exception e) {
+                Log.e(TAG, "Unseal fail!");
+                e.printStackTrace();
+            }
         }
         
         // LC-Note: SharedPreferences will initialise *after* Direct Boot is disengaged once the user has unlocked the Keyguard once.

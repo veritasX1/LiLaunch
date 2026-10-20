@@ -148,6 +148,15 @@ object LiWallpaper {
     @JvmStatic
     fun wallpaperScale(): Float = 1f + (maxScale - 1f) * (1f - zoomOut)
 
+    /** Messschalter (nur Debug, DEBUG_FOLDER --ez backdroplog): Lage und Maßstab je Fläche loggen. */
+    @Volatile
+    @JvmStatic
+    var debugBackdropLog = false
+
+    /** Für [debugBackdropLog]: Zoom-Stand, wie LiLaunch ihn gerade annimmt. */
+    @JvmStatic
+    fun debugZoomState(): String = "zoomOut=$zoomOut maxScale=$maxScale scale=${wallpaperScale()} systemDim=$systemDimFactor"
+
     /** Messschalter (nur Debug): Dock und Ordnerplatten ohne Ausschnitt, wie bis 0.2.18. */
     @Volatile
     @JvmStatic
