@@ -22,14 +22,17 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import app.lawnchair.preferences.PreferenceManager
+import app.lawnchair.wallpaper.LiWallpaper
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /**
  * LiLaunch: Symbol-Darstellung je Hintergrundbild wie iOS 18 (Karte 8bfd5d7b) – wechselt man das
- * Bild und wieder zurück, kommen Stil, Farbe und Sättigung dieses Bilds wieder. Schlüssel ist die
- * Kennung des Systemhintergrunds; gespeichert als „id=stil|farbton|sättigung;…“.
+ * Bild und wieder zurück, kommen Stil, Farbe und Sättigung dieses Bilds wieder. Schlüssel ist ein
+ * Abdruck des Bildinhalts (Raster der unscharfen Fassung, vergröbert) – die Kennung des Systems taugt
+ * nicht, Android vergibt bei jedem Setzen eine neue (Michelle 0.2.75: A id 35, erneut gesetzt id 37).
+ * Gespeichert als „schlüssel=stil|farbton|sättigung;…“.
  */
 object LiTintMemory {
 
@@ -118,7 +121,30 @@ object LiTintMemory {
         return map
     }
 
-    private fun wallpaperId(context: Context): String? = runCatching {
-        WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
-    }.getOrNull()?.takeIf { it >= 0 }?.toString()
+    /** Abdruck des aktuellen Hintergrundbilds; ohne LiLaunch-Fassung die Kennung des Systems. */
+    private fun wallpaperId(context: Context): String? {
+        LiWallpaper.currentBlurred()?.let { return fingerprint(it) }
+        return runCatching {
+            WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        }.getOrNull()?.takeIf { it >= 0 }?.let { "id$it" }
+    }
+
+    /** 8 × 16 Punkte der unscharfen Fassung, je Kanal auf 32 Stufen vergröbert, als Prüfsumme. */
+    private fun fingerprint(bitmap: Bitmap): String {
+        val crc = java.util.zip.CRC32()
+        for (gy in 0 until KEY_ROWS) {
+            for (gx in 0 until KEY_COLUMNS) {
+                val x = ((gx + 0.5f) * bitmap.width / KEY_COLUMNS).toInt().coerceIn(0, bitmap.width - 1)
+                val y = ((gy + 0.5f) * bitmap.height / KEY_ROWS).toInt().coerceIn(0, bitmap.height - 1)
+                val c = bitmap.getPixel(x, y)
+                crc.update(Color.red(c) shr 3)
+                crc.update(Color.green(c) shr 3)
+                crc.update(Color.blue(c) shr 3)
+            }
+        }
+        return "b" + java.lang.Long.toHexString(crc.value)
+    }
+
+    private const val KEY_COLUMNS = 8
+    private const val KEY_ROWS = 16
 }
