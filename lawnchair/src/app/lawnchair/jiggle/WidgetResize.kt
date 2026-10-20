@@ -73,7 +73,9 @@ object WidgetResize {
         lp.setTmpCellY(cellY)
         lp.cellHSpan = spanX
         lp.cellVSpan = spanY
-        val direction = intArrayOf(if (spanX > oldX) 1 else 0, if (spanY > oldY) 1 else 0)
+        // Wie AppWidgetResizeFrame: gezogen wird der rechte/untere Rand → +1, auch beim Verkleinern
+        // (mit 0 fand die Neuordnung beim Verkleinern keine Lösung, Michelle 0.2.85)
+        val direction = intArrayOf(if (spanX != oldX) 1 else 0, if (spanY != oldY) 1 else 0)
         if (!layout.createAreaForResize(cellX, cellY, spanX, spanY, view, direction, true)) {
             lp.cellHSpan = oldX
             lp.cellVSpan = oldY

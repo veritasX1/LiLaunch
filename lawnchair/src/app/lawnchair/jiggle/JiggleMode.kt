@@ -284,6 +284,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         arc.setBounds(view.width - size, view.height - size, view.width, view.height)
         view.overlay.add(arc)
         arcs[view] = arc
+        view.addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
+            arcs[v]?.setBounds(r - l - size, b - t - size, r - l, b - t)
+        }
     }
 
     /** Für LauncherAppWidgetHostView: Läuft gerade eine Größenänderung am Bogen? */
