@@ -20,6 +20,7 @@
     <string name="lilaunch_customize_color">Farbe</string>
     <string name="lilaunch_customize_saturation">Sättigung</string>
     <string name="lilaunch_customize_eyedropper">Pipette</string>
+    <string name="lilaunch_customize_dim_wallpaper">Hintergrundbild abdunkeln</string>
     <string name="lilaunch_jiggle_edit_pages">Seiten bearbeiten</string>
     <string name="lilaunch_remove_title">„%1$s“ entfernen?</string>
     <string name="lilaunch_remove_message">Beim Entfernen vom Home-Bildschirm bleibt die App in der App-Übersicht.</string>

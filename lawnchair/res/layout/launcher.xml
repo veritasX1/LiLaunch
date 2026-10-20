@@ -41,6 +41,12 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
+        <!-- LiLaunch: Abdunklung des Hintergrunds bei dunklen Symbolen (Sonnen-Knopf, 33103924) -->
+        <app.lawnchair.wallpaper.WallpaperDimView
+            android:id="@+id/wallpaper_dim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
         <!-- The workspace contains 5 screens of cells -->
         <!-- DO NOT CHANGE THE ID -->
         <com.android.launcher3.Workspace

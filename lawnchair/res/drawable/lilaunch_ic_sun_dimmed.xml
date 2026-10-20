@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LiLaunch: Sonne im Stil von SF Symbols „sun.max“ mit halb gefüllter Mitte, eigene Zeichnung (Hintergrund abgedunkelt) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:fillColor="#00000000"
+        android:pathData="M12,7.6a4.4,4.4 0,1 1,0 8.8a4.4,4.4 0,1 1,0 -8.8z" />
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M12,2.2v2.2M12,19.6v2.2M2.2,12h2.2M19.6,12h2.2M5.07,5.07l1.56,1.56M17.37,17.37l1.56,1.56M5.07,18.93l1.56,-1.56M17.37,6.63l1.56,-1.56" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,7.6a4.4,4.4 0,0 0,0 8.8z" />
+</vector>

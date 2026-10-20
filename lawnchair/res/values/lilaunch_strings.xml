@@ -21,6 +21,7 @@
     <string name="lilaunch_customize_color">Color</string>
     <string name="lilaunch_customize_saturation">Saturation</string>
     <string name="lilaunch_customize_eyedropper">Eyedropper</string>
+    <string name="lilaunch_customize_dim_wallpaper">Dim Wallpaper</string>
     <string name="lilaunch_jiggle_edit_pages">Edit Pages</string>
     <string name="lilaunch_remove_title">Remove “%1$s”?</string>
     <string name="lilaunch_remove_message">Removing from Home Screen will keep the app in All Apps.</string>

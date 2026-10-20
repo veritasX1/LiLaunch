@@ -49,6 +49,7 @@ import app.lawnchair.LawnchairLauncher
 import app.lawnchair.icons.LiIconStyle
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.wallpaper.LiWallpaper
+import app.lawnchair.wallpaper.WallpaperDimView
 import com.android.launcher3.R
 
 /**
@@ -71,6 +72,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
     private val styleButtons = HashMap<String, LinearLayout>()
     private lateinit var tintRow: View
     private lateinit var pipette: ImageView
+    private lateinit var dimButton: ImageView
     private lateinit var hue: SeekBar
     private lateinit var saturation: SeekBar
 
@@ -116,8 +118,11 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             sizeButtons[large] = segment
             sizes.addView(segment, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         }
-        // Obere Zeile: Segmente mittig, bei „Eingefärbt“ die Pipette rechts (Video Andrew Clare, iOS 18.0)
+        // Obere Zeile: Segmente mittig, bei „Eingefärbt“ die Pipette rechts (Video Andrew Clare, iOS 18.0),
+        // bei Dunkel/Automatisch links der Sonnen-Knopf (Bildschirmfoto iOS 18.0, Karte 33103924)
         val topRow = FrameLayout(launcher)
+        dimButton = buildDimButton()
+        topRow.addView(dimButton, FrameLayout.LayoutParams(dp(MIN_TOUCH_DP).toInt(), dp(MIN_TOUCH_DP).toInt(), Gravity.START or Gravity.CENTER_VERTICAL))
         topRow.addView(sizes, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         pipette = buildPipette()
         topRow.addView(pipette, FrameLayout.LayoutParams(dp(MIN_TOUCH_DP).toInt(), dp(MIN_TOUCH_DP).toInt(), Gravity.END or Gravity.CENTER_VERTICAL))
@@ -224,6 +229,17 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             setOnClickListener { pickFromWallpaper() }
         }
 
+    /** Sonnen-Knopf: Hintergrundbild bei dunklen Symbolen abdunkeln (iOS 18). */
+    private fun buildDimButton() = ImageView(launcher).apply {
+        setColorFilter(launcher.getColor(R.color.lilaunch_jiggle_text))
+        scaleType = ImageView.ScaleType.CENTER
+        contentDescription = launcher.getString(R.string.lilaunch_customize_dim_wallpaper)
+        setOnClickListener {
+            prefs.lilaunchDimWallpaper.set(!prefs.lilaunchDimWallpaper.get())
+            refresh()
+        }
+    }
+
     private fun buildTintRow(): View {
         val sliders = LinearLayout(launcher).apply { orientation = LinearLayout.VERTICAL }
         hue = slider(R.string.lilaunch_customize_color, HUE_STEPS)
@@ -307,6 +323,11 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         styleButtons.forEach { (key, view) -> markStyle(view, key == style) }
         tintRow.visibility = if (style == LiIconStyle.TINTED) View.VISIBLE else View.GONE
         pipette.visibility = if (style == LiIconStyle.TINTED) View.VISIBLE else View.GONE
+        val dimmed = prefs.lilaunchDimWallpaper.get()
+        dimButton.visibility = if (WallpaperDimView.isOffered(launcher)) View.VISIBLE else View.GONE
+        dimButton.setImageResource(if (dimmed) R.drawable.lilaunch_ic_sun_dimmed else R.drawable.lilaunch_ic_sun)
+        dimButton.isSelected = dimmed
+        launcher.findViewById<WallpaperDimView>(R.id.wallpaper_dim)?.update()
         hue.progress = (prefs.lilaunchIconTintHue.get() / 360f * HUE_STEPS).toInt()
         saturation.progress = (prefs.lilaunchIconTintSaturation.get() * SATURATION_STEPS).toInt()
         updateTracks()

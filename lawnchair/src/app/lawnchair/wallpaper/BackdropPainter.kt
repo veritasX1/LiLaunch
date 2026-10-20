@@ -87,6 +87,8 @@ class BackdropPainter {
         local.postTranslate(-dx, -dy)
         shader.setLocalMatrix(local)
         paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
+        // Abgedunkelter Hintergrund (Sonnen-Knopf): Ausschnitt genauso dunkel wie die Ebene darunter
+        paint.colorFilter = if (WallpaperDimView.isDimmed(host.context)) WallpaperDimView.DIM_FILTER else null
         return paint
     }
 
