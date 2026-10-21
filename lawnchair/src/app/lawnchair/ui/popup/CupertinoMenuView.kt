@@ -90,9 +90,10 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private val card = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         // iPhone (iOS 26.5, Michelle 21.10.; Olaf: „mach wie am iphone“): fast deckend hell, die Streifen
-        // darunter nur als weicher Verlauf – Glas mit ≈ 85 % Tönung statt der schwachen Füllung
+        // darunter nur als weicher Verlauf – σ-50-Fassung (ohne Glas: Frost 16 ließ die 38-pt-Streifen als
+        // Bänder durch, Michelle 0.2.170) mit ≈ 85 % Tönung statt der schwachen Füllung
         background = MaterialPlateDrawable(
-            this, LiMaterial.REGULAR, dp(CORNER_DP), glas = li.material.LiGlas.GROSS,
+            this, LiMaterial.REGULAR, dp(CORNER_DP),
             glassTint = if (LiMaterial.istDunkel(context)) MENU_TINT_DARK else MENU_TINT_LIGHT,
         )
         clipToOutline = true
