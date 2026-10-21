@@ -199,6 +199,8 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
      * Kennungen, keine Inhalte.
      */
     private void logLiLaunchPlate(boolean plate, @androidx.annotation.Nullable View background) {
+        // Nur in Testfassungen: nennt die Widget-Anbieter (Richard 0.2.144)
+        if (!com.android.launcher3.BuildConfig.DEBUG) return;
         if (mLiLaunchPlateLogged != null && mLiLaunchPlateLogged == plate) return;
         mLiLaunchPlateLogged = plate;
         android.appwidget.AppWidgetProviderInfo info = getAppWidgetInfo();
