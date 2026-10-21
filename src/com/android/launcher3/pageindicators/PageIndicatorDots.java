@@ -918,14 +918,31 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
                 ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
                         rezept.getSaettigung(), rezept.getHelligkeit())
                 : null;
+        // Liquid Glass klein (5bcd0bf6, Kit iOS 27 „Regular – Small“): Linse über dem Ausschnitt,
+        // Füllung des Kits statt der ULTRA_THIN-Schichten, Lichtkante und Randlinie
+        li.material.LiGlas glas = li.material.LiGlas.KLEIN;
+        boolean dark = li.material.LiMaterial.Companion.istDunkel(getContext());
+        Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
+                ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
+                        rezept.getSaettigung(), rezept.getHelligkeit(), glas, sCapsuleRect, halfH)
+                : null;
+        mSearchPillPath.reset();
+        mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
+        Paint edge = mSearchPillBackdrop.glasKante(this, glas, sCapsuleRect, halfH, 1f);
         if (backdrop != null) {
-            mSearchPillPath.reset();
-            mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
             canvas.drawPath(mSearchPillPath, backdrop);
-            rezept.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
+            if (edge != null) {
+                mSearchPillBackdrop.tint.setColor(glas.fuellung(dark));
+                canvas.drawPath(mSearchPillPath, mSearchPillBackdrop.tint);
+            } else {
+                rezept.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
+            }
         } else {
             canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mSearchPillPaint);
         }
+        if (edge != null) canvas.drawPath(mSearchPillPath, edge);
+        Paint rim = mSearchPillBackdrop.glasRand(this, glas, 1f);
+        if (rim != null) canvas.drawPath(mSearchPillPath, rim);
         if (progress < 1f) {
             // Runde Punkte wie iOS: aktiver Punkt heller, nicht gedehnt
             int color = mSearchPillText.getColor();

@@ -118,6 +118,10 @@ public class PreviewBackground extends DelegatedCellDrawing {
     private static final int FALLBACK_PLATE_ALPHA = 0x8C;
     private static final int DARK_PLATE_TINT_ALPHA = 0xB3;
     private final BackdropPainter mDelegateBackdrop = new BackdropPainter();
+    // LiLaunch: Liquid Glass klein (5bcd0bf6), Fläche der Platte in Leinwandkoordinaten
+    private final android.graphics.RectF mGlassBounds = new android.graphics.RectF();
+    /** Eckenradius der Ordnerform im Verhältnis zum halben Durchmesser (iOS-Symbolform ≈ 22,5 % der Seite). */
+    private static final float GLASS_CORNER_FACTOR = 0.45f;
     private final int[] mTempCellPoint = new int[2];
 
     // When the PreviewBackground is drawn under an icon (for creating a folder) the
@@ -348,28 +352,46 @@ public class PreviewBackground extends DelegatedCellDrawing {
      */
     public void drawBackground(Canvas canvas, BackdropPainter backdrop, View host,
             float dx, float dy) {
+        int offsetX = getOffsetX();
+        int offsetY = getOffsetY();
+        int radius = getScaledRadius();
+        mGlassBounds.set(offsetX, offsetY, offsetX + 2 * radius, offsetY + 2 * radius);
+        float corner = radius * GLASS_CORNER_FACTOR;
         Paint paint = mUseBackdrop && LiMaterialRegel.unschaerfeMoeglich(host.getContext())
-                ? backdrop.paint(host, dx, dy, 1f) : null;
+                ? backdrop.paint(host, dx, dy, 1f, 1f, 1f, li.material.LiGlas.KLEIN, mGlassBounds, corner)
+                : null;
         if (paint == null) {
             if (mUseBackdrop) {
                 mPaint.setStyle(Paint.Style.FILL);
                 mPaint.setColor(isInDock() && mDockBackdropTint != null
                         ? ColorUtils.compositeColors(mDockBackdropTint, mFallbackPlateColor)
                         : mFallbackPlateColor);
-                getShape().drawShape(canvas, getOffsetX(), getOffsetY(), getScaledRadius(), mPaint);
+                getShape().drawShape(canvas, offsetX, offsetY, radius, mPaint);
+                drawGlassEdges(canvas, backdrop, host, offsetX, offsetY, radius, corner);
                 drawShadow(canvas);
             } else {
                 drawBackground(canvas);
             }
             return;
         }
-        int offsetX = getOffsetX();
-        int offsetY = getOffsetY();
-        int radius = getScaledRadius();
         getShape().drawShape(canvas, offsetX, offsetY, radius, paint);
-        backdrop.tint.setColor(isInDock() && mDockBackdropTint != null ? mDockBackdropTint : mBackdropTint);
+        // Unter dem Glas die schwache Füllung des Kits statt der ORDNER-Tönung (Michelle 0.2.122)
+        boolean glass = li.material.LiGlas.moeglich() && android.os.Build.VERSION.SDK_INT >= 33;
+        backdrop.tint.setColor(glass
+                ? li.material.LiGlas.KLEIN.fuellung(LiMaterial.Companion.istDunkel(host.getContext()))
+                : isInDock() && mDockBackdropTint != null ? mDockBackdropTint : mBackdropTint);
         getShape().drawShape(canvas, offsetX, offsetY, radius, backdrop.tint);
+        drawGlassEdges(canvas, backdrop, host, offsetX, offsetY, radius, corner);
         drawShadow(canvas);
+    }
+
+    /** LiLaunch: Lichtkante und Randlinie des Glases (5bcd0bf6), auch auf der Ersatzplatte. */
+    private void drawGlassEdges(Canvas canvas, BackdropPainter backdrop, View host,
+            int offsetX, int offsetY, int radius, float corner) {
+        Paint edge = backdrop.glasKante(host, li.material.LiGlas.KLEIN, mGlassBounds, corner, 1f);
+        if (edge != null) getShape().drawShape(canvas, offsetX, offsetY, radius, edge);
+        Paint rim = backdrop.glasRand(host, li.material.LiGlas.KLEIN, 1f);
+        if (rim != null) getShape().drawShape(canvas, offsetX, offsetY, radius, rim);
     }
 
     /** LiLaunch: Ordner liegt im Dock (dort eigene Tönung der Platte). */

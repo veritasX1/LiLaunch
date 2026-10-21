@@ -98,7 +98,9 @@ class BackdropPainter {
         glasFlaeche: RectF? = null,
         glasEcke: Float = 0f,
     ): Paint? {
-        val bitmap = LiWallpaper.surfaceBitmap()
+        // Unter Liquid Glass die leicht unscharfe Fassung, damit die Brechung sichtbar ist
+        val useGlass = glas != null && glasFlaeche != null && LiGlas.moeglich()
+        val bitmap = (if (useGlass) LiWallpaper.glassBitmap() else null) ?: LiWallpaper.surfaceBitmap()
         val screen = LiWallpaper.screen
         if (bitmap == null || screen.x == 0 || screen.y == 0 || (!inLauncher(host) && previewRoot == null)) {
             drawnValid = false
@@ -124,10 +126,8 @@ class BackdropPainter {
         local.postTranslate(-dx, -dy)
         shader.setLocalMatrix(local)
         // Liquid Glass (5bcd0bf6): Linse tastet den Ausschnitt am Rand verschoben ab
-        paint.shader = if (glas != null && glasFlaeche != null && LiGlas.moeglich() &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-        ) {
-            pinsel(glas).linse(host.context, shader, glasFlaeche, glasEcke)
+        paint.shader = if (useGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke)
         } else {
             shader
         }

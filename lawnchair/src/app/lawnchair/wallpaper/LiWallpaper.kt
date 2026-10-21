@@ -74,6 +74,20 @@ object LiWallpaper {
     @Volatile
     private var surfaceSigmaDp = SURFACE_SIGMA_DP
 
+    // Fassung unter Liquid Glass (5bcd0bf6): nur leicht unscharf, sonst verschiebt die Linse nur
+    // gleichförmige Fläche (Michelle 0.2.122). Erstwert, das Kit nennt die Unschärfe des Glases nicht
+    private const val GLASS_SIGMA_DP = 6f
+
+    @Volatile
+    private var glassSigmaDp = GLASS_SIGMA_DP
+
+    // Dritte Fassung für die Glasflächen, aus derselben Quelle, gehört immer zu [cached]
+    @Volatile
+    private var cachedGlass: Bitmap? = null
+
+    @Volatile
+    private var glassSurface: Bitmap? = null
+
     // Zweite Fassung für die Schnellaktionen (LiMaterial.Hintergrund, Vorlage Radius 15), aus
     // derselben Quelle, ≈ 160 KB; gehört immer zu [cached]
     @Volatile
@@ -222,6 +236,9 @@ object LiWallpaper {
     /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
     fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else surface
 
+    /** Leicht unscharfe Fassung unter Liquid Glass, null = keine (dann [surfaceBitmap]). */
+    fun glassBitmap(): Bitmap? = if (debugSurfacesOff) null else glassSurface
+
     /**
      * Abgleich mit dem aktuellen Hintergrundbild (Start, onResume, Bildwechsel): lädt die Fassung
      * bei Bedarf, löscht sie sofort, wenn ein fremdes Bild gesetzt wurde. Gibt true zurück, wenn
@@ -242,6 +259,7 @@ object LiWallpaper {
         val still = !PreferenceManager.getInstance(context).wallpaperScrolling.get()
         surface = if (still) blurred else null
         menuSurface = if (surface != null) cachedMenu else null
+        glassSurface = if (surface != null) cachedGlass else null
         return surface !== before || screen != oldScreen || systemDimFactor != oldDim
     }
 
@@ -295,6 +313,7 @@ object LiWallpaper {
         bitmap.recycle()
         val blurred = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, surfaceSigmaDp)
         val menu = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, LiMaterial.Hintergrund.SCHNELLAKTIONEN_RADIUS_DP)
+        val glass = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, glassSigmaDp)
         deleteFiles(context)
         File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX").outputStream().use {
             source.compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -305,8 +324,10 @@ object LiWallpaper {
         }
         cached = id to blurred
         cachedMenu = menu
+        cachedGlass = glass
         surface = if (PreferenceManager.getInstance(context).wallpaperScrolling.get()) null else blurred
         menuSurface = if (surface != null) menu else null
+        glassSurface = if (surface != null) glass else null
         screen = size
         true
     } catch (e: Exception) {
@@ -326,6 +347,7 @@ object LiWallpaper {
             if (cachedId == id) return bitmap
             cached = null
             cachedMenu = null
+            cachedGlass = null
         }
         val file = storedFile(context) ?: return null
         if (file.name != "$PREFIX$id$SUFFIX") {
@@ -350,6 +372,7 @@ object LiWallpaper {
         val fromSource = small?.copy(Bitmap.Config.ARGB_8888, true)?.let { blur(it, density, surfaceSigmaDp) }
         cachedMenu = small?.copy(Bitmap.Config.ARGB_8888, true)
             ?.let { blur(it, density, LiMaterial.Hintergrund.SCHNELLAKTIONEN_RADIUS_DP) }
+        cachedGlass = small?.copy(Bitmap.Config.ARGB_8888, true)?.let { blur(it, density, glassSigmaDp) }
         small?.recycle()
         (fromSource ?: BitmapFactory.decodeFile(file.path))?.let { cached = id to it }
     }
@@ -362,12 +385,26 @@ object LiWallpaper {
     @WorkerThread
     fun debugSetSigma(context: Context, sigmaDp: Float): Boolean {
         surfaceSigmaDp = if (sigmaDp > 0f) sigmaDp else SURFACE_SIGMA_DP
+        return debugRecompute(context)
+    }
+
+    /** Wie [debugSetSigma], für die Glas-Fassung (DEBUG_FOLDER --ef glassigma <dp>). */
+    @WorkerThread
+    fun debugSetGlassSigma(context: Context, sigmaDp: Float): Boolean {
+        glassSigmaDp = if (sigmaDp > 0f) sigmaDp else GLASS_SIGMA_DP
+        return debugRecompute(context)
+    }
+
+    @WorkerThread
+    private fun debugRecompute(context: Context): Boolean {
         val id = WallpaperManager.getInstance(context).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
         if (!File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX").exists()) return false
         cached = null
         cachedMenu = null
+        cachedGlass = null
         surface = null
         menuSurface = null
+        glassSurface = null
         refresh(context)
         return surface != null
     }

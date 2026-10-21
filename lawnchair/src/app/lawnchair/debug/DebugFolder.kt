@@ -97,6 +97,15 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Fassung Sigma ${if (sigma > 0f) sigma else 50f} dp: ${if (done) "neu gerechnet" else "keine Quelle (Bild vor 0.2.96 gesetzt?)"}")
                 }
             }
+            if (intent.hasExtra(EXTRA_GLAS_SIGMA)) {
+                val sigma = intent.getFloatExtra(EXTRA_GLAS_SIGMA, 0f)
+                val appContext = context.applicationContext
+                com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
+                    val done = LiWallpaper.debugSetGlassSigma(appContext, sigma)
+                    launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces() }
+                    Log.d(TAG, "Glas-Fassung Sigma ${if (sigma > 0f) sigma else 6f} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
+                }
+            }
             if (intent.hasExtra(EXTRA_GLAS)) {
                 li.material.LiGlas.aus = !intent.getBooleanExtra(EXTRA_GLAS, true)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
@@ -195,5 +204,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_SIGMA = "sigma"
         const val EXTRA_BACKDROP_LOG = "backdroplog"
         const val EXTRA_GLAS = "glas"
+        const val EXTRA_GLAS_SIGMA = "glassigma"
     }
 }

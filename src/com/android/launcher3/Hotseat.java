@@ -872,9 +872,17 @@ public class Hotseat extends FrameLayout implements Insettable {
                 : null;
         if (backdrop != null) {
             canvas.drawPath(mFloatingDockPath, backdrop);
-            rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
             Paint edge = mDockBackdrop.glasKante(this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
-            if (edge != null) canvas.drawPath(mFloatingDockPath, edge);
+            if (edge != null) {
+                // Unter dem Glas nur die schwache Füllung des Kits statt der DOCK-Schichten (Michelle 0.2.122)
+                int fill = LiGlas.REGULAR.fuellung(LiMaterial.Companion.istDunkel(getContext()));
+                mDockBackdrop.tint.setColor(fill);
+                mDockBackdrop.tint.setAlpha(Math.round(Color.alpha(fill) * alpha));
+                canvas.drawPath(mFloatingDockPath, mDockBackdrop.tint);
+                canvas.drawPath(mFloatingDockPath, edge);
+            } else {
+                rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
+            }
             Paint rim = mDockBackdrop.glasRand(this, LiGlas.REGULAR, alpha);
             if (rim != null) canvas.drawPath(mFloatingDockPath, rim);
             return;
