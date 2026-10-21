@@ -73,10 +73,12 @@ import com.android.quickstep.util.BaseDepthController
  * Löst im Wackelmodus die Bedienungshilfe-Aktion „Entfernen“ am Symbol mit diesem Namen aus, wie
  * ein Bildschirmleser es täte (Karte 926fb979); das Ergebnis steht im Logcat.
  *
- *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --es a11yaction "<Name>|<Aktion>"
+ *     adb shell "am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --es a11yaction 'Digitaluhr|Größe anpassen'"
  *
- * Löst eine beliebige Bedienungshilfe-Aktion (Beschriftung wie TalkBack sie ansagt, z. B.
- * „Größe ändern“) am ersten Element dieses Namens auf der sichtbaren Seite oder im Dock aus – ohne
+ * Den ganzen Befehl in doppelte, den Wert in einfache Anführungszeichen setzen – sonst trennt die
+ * Geräte-Shell am „|“ (Michelle 0.2.140). Löst eine beliebige Bedienungshilfe-Aktion (Beschriftung
+ * wie TalkBack sie ansagt, am moto g84 z. B. „Größe anpassen“) am ersten Element dieses Namens auf
+ * der sichtbaren Seite oder im Dock aus – ohne
  * TalkBack (36df8ebd); Logcat nennt das Ergebnis oder die vorhandenen Elemente bzw. Aktionen.
  *
  *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --es shuffle <lock|hourly|daily|off|next>

@@ -63,7 +63,7 @@ Tippen (`anpassen`, `widgets`, `hinweis`, `aktionen`, `popover`, `eingabe`; dere
 `schatten` schaltet den Schatten unter Hinweisbox und Popover ab und wieder an. `a11yaction`
 löst eine Bedienungshilfen-Aktion mit dieser Beschriftung am genannten Symbol oder Widget der
 sichtbaren Seite bzw. im Dock aus, so wie ein Bildschirmleser es täte, aber ohne TalkBack (z. B.
-„Größe ändern“ öffnet nur das Menü dazu; was die Aktion sonst tut, tut sie auch hier).
+„Größe anpassen“ öffnet nur das Menü dazu; was die Aktion sonst tut, tut sie auch hier).
 Seit 0.2.136 nehmen beide Empfänger Befehle nur von Absendern mit dem Recht
 `android.permission.DUMP` an – das hat die `adb`-Shell, aber keine gewöhnliche App (Befund
 6b933ebd: vorher konnte jede App auf dem Gerät sie auslösen). Dazu lässt die Datei `files/ohne-unseal` (per
