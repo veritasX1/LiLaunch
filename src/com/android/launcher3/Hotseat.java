@@ -890,6 +890,14 @@ public class Hotseat extends FrameLayout implements Insettable {
         mFloatingDockPaint.setColor(color);
         mFloatingDockPaint.setAlpha(Math.round(Color.alpha(color) * mIconsContainer.getAlpha()));
         canvas.drawPath(mFloatingDockPath, mFloatingDockPaint);
+        // Ohne Fassung (fremdes Hintergrundbild, ab Android 13 nicht lesbar) keine Brechung, aber
+        // Innenglanz, Lichtkante und Randlinie wie das Glas (5bcd0bf6, Michelle 0.2.122)
+        if (mFloatingDockMaterial) {
+            Paint edge = mDockBackdrop.glasKante(this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
+            if (edge != null) canvas.drawPath(mFloatingDockPath, edge);
+            Paint rim = mDockBackdrop.glasRand(this, LiGlas.REGULAR, alpha);
+            if (rim != null) canvas.drawPath(mFloatingDockPath, rim);
+        }
     }
 
     /** LiLaunch: Fläche = Symbole der aktuellen Dock-Seite plus Rand, seitlich mit Abstand zum Bildschirm. */
