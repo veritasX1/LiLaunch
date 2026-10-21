@@ -17,8 +17,11 @@
     <color name="lilaunch_alert_secondary_text">#B3EBEBF5</color>
     <!-- Über dem durchscheinenden THICK zu schwach (Michelle 0.2.118: 77 auf 68); hell wie iOS-„vibrant“, Wert nicht belegt -->
     <color name="lilaunch_alert_separator">#29FFFFFF</color>
-    <!-- Hinweisbox wie iOS 26/27 (b3a754d4): Kapsel-Knöpfe in tertiarySystemFill, gedrückt etwas dunkler/heller (nicht belegt) -->
-    <color name="lilaunch_alert_button_fill">#3D767680</color>
+    <!-- Hinweisbox iOS 27 (b3a754d4, Kit 27 laut Michelle 21.10.): Knöpfe Fills/Secondary #787880 16 %/32 % (509:77491),
+         bevorzugte Aktion Accents/Blue mit weißer Schrift (5446:6658/6676), Textfeld 5469:8387/8386; „gedrückt“ nicht belegt -->
+    <color name="lilaunch_alert_button_fill">#52787880</color>
+    <color name="lilaunch_alert_preferred_fill">#0088FF</color>
+    <color name="lilaunch_alert_field_fill">#1F767680</color>
     <color name="lilaunch_alert_button_pressed">#1FFFFFFF</color>
     <!-- Geöffneter Ordner: durchscheinendes Material über dem unscharfen Startbildschirm -->
     <color name="lilaunch_folder_material">#993A3A3C</color>

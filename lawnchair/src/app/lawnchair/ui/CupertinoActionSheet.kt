@@ -68,10 +68,10 @@ class CupertinoActionSheet(private val context: Context) {
             )
         }
         actions.forEachIndexed { i, action ->
-            card.addView(button(dialog, action, isCancel = false), buttonParams(if (i > 0) GAP_DP else 0f))
+            card.addView(button(dialog, action), buttonParams(if (i > 0) GAP_DP else 0f))
         }
         val cancel = CupertinoAlert.Action(context.getText(android.R.string.cancel)) {}
-        card.addView(button(dialog, cancel, isCancel = true), buttonParams(if (actions.isEmpty()) 0f else CANCEL_GAP_DP))
+        card.addView(button(dialog, cancel), buttonParams(if (actions.isEmpty()) 0f else CANCEL_GAP_DP))
 
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         column.addView(card)
@@ -108,16 +108,12 @@ class CupertinoActionSheet(private val context: Context) {
             topMargin = dp(topDp).toInt()
         }
 
-    /** Kapsel wie in [CupertinoAlert]: „Abbrechen“ in Textfarbe, Aktionen blau, destruktive rot. */
-    private fun button(dialog: Dialog, action: CupertinoAlert.Action, isCancel: Boolean) = text(
+    /** Kapsel wie in [CupertinoAlert]; Kit 27 (5446:10266): Aktionen in Textfarbe (Rolle „None“), destruktive rot. */
+    private fun button(dialog: Dialog, action: CupertinoAlert.Action) = text(
         action.label,
         BUTTON_SP,
         color = context.getColor(
-            when {
-                action.destructive -> R.color.lilaunch_dialog_destructive
-                isCancel -> R.color.lilaunch_jiggle_text
-                else -> R.color.lilaunch_dialog_action
-            },
+            if (action.destructive) R.color.lilaunch_dialog_destructive else R.color.lilaunch_jiggle_text,
         ),
     ).apply {
         typeface = semiboldTypeface()

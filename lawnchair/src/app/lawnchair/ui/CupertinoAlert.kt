@@ -47,11 +47,12 @@ import li.material.LiMaterialEffekt
 import li.material.LiMaterialRegel
 
 /**
- * LiLaunch: Hinweisbox wie iOS 26/27 (UIAlertController, Stil „alert“): 270 pt breit und mittig,
- * Titel 17 pt fett, Text 13 pt, darunter die Aktionen als graue Kapseln ohne Trennlinien (Karte
- * b3a754d4, Michelle 0.2.131; vorher iOS 18 mit Trennlinien, 15101fb6). Nach HIG „Alerts“: Eine
+ * LiLaunch: Hinweisbox wie iOS 27 (UIAlertController, Stil „alert“) nach dem Kit 27 (Michelle 21.10.,
+ * Seite Alerts 507:24668, Werte als Kommentar an b3a754d4): 300 pt breit und mittig, Ecke 34, Titel
+ * Semibold 17/22 und Text 17/22 linksbündig, darunter die Aktionen als 48 pt hohe graue Kapseln mit
+ * 8 pt Abstand, ohne Trennlinien (vorher iOS 18 mit Trennlinien, 15101fb6). Nach HIG „Alerts“: Eine
  * Aktion steht neben „Abbrechen“ (Abbrechen vorn), mehrere stehen untereinander mit „Abbrechen“
- * unten. Kit iOS 27: Knöpfe Semibold (vorher Medium), „Abbrechen“ nicht mehr fetter als der Rest.
+ * unten. Alle Knöpfe Semibold.
  */
 class CupertinoAlert(private val context: Context) {
 
@@ -105,14 +106,20 @@ class CupertinoAlert(private val context: Context) {
         val side = dp(TEXT_SIDE_DP).toInt()
         // Kit 27: „Removed extra padding between message, text field, and buttons“
         val textBottom = dp(if (textField != null) FIELD_TOP_DP else TEXT_BOTTOM_DP).toInt()
+        // Kit 27: Titel und Text linksbündig (65:57151/57152), Zeilenhöhe 22
         box.addView(
             text(title, TITLE_SP, bold = true, color = context.getColor(R.color.lilaunch_jiggle_text)).apply {
+                gravity = Gravity.START
+                typeface = semiboldTypeface()
+                setLineHeightDp(TEXT_LINE_DP)
                 setPadding(side, dp(TITLE_TOP_DP).toInt(), side, if (message == null) textBottom else 0)
             },
         )
         if (message != null) {
             box.addView(
                 text(message, MESSAGE_SP, bold = false, color = context.getColor(R.color.lilaunch_jiggle_text)).apply {
+                    gravity = Gravity.START
+                    setLineHeightDp(TEXT_LINE_DP)
                     setPadding(side, dp(MESSAGE_TOP_DP).toInt(), side, textBottom)
                 },
             )
@@ -130,6 +137,10 @@ class CupertinoAlert(private val context: Context) {
 
         // Ohne weitere Aktion wird „Abbrechen“ zum einzigen Knopf, z. B. „OK“ bei einer Meldung
         val cancel = Action(cancelLabel, onClick = onCancel)
+        // Kit 27 Rolle „Default“: blau gefüllt mit weißer Schrift. Wann eine Aktion bevorzugt ist, steht
+        // nicht im Kit – Annahme: die einzige nicht destruktive Aktion neben „Abbrechen“
+        // (UIAlertController.preferredAction), weitere Aktionen grau wie Rolle „None“.
+        val preferred = actions.singleOrNull()?.takeUnless { it.destructive }
         val inset = dp(BUTTON_INSET_DP).toInt()
         val gap = dp(BUTTON_GAP_DP).toInt()
         val buttons = LinearLayout(context).apply {
@@ -140,16 +151,16 @@ class CupertinoAlert(private val context: Context) {
         // „Vom Home-Bildschirm entfernen“ brach dreizeilig um), sonst gestapelt
         if (actions.size == 1 && fitsHalf(cancel.label) && fitsHalf(actions[0].label)) {
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(button(dialog, cancel, isCancel = true, field), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(button(dialog, cancel, field, preferred), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(
-                button(dialog, actions[0], isCancel = false, field),
+                button(dialog, actions[0], field, preferred),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = gap },
             )
             buttons.addView(row)
         } else {
             for ((index, action) in (actions + cancel).withIndex()) {
                 buttons.addView(
-                    button(dialog, action, isCancel = action === cancel, field),
+                    button(dialog, action, field, preferred),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                         if (index > 0) topMargin = gap
                     },
@@ -194,25 +205,26 @@ class CupertinoAlert(private val context: Context) {
     }
 
     /**
-     * Kapsel wie iOS 26/27: graue Füllung (tertiarySystemFill) statt Glas – Glas auf Glas meidet die
-     * HIG. „Abbrechen“ in Textfarbe, Aktionen blau, destruktive rot (Werte nicht belegt, Michelle misst).
+     * Kapsel wie Kit 27 (Rollen 5446:*): graue Füllung Fills/Secondary statt Glas – Glas auf Glas meidet
+     * die HIG. Normal und „Abbrechen“ in Textfarbe, destruktiv rot auf Grau, bevorzugt weiß auf Blau.
      */
-    private fun button(dialog: Dialog, action: Action, isCancel: Boolean, field: EditText?) = text(
+    private fun button(dialog: Dialog, action: Action, field: EditText?, preferred: Action?) = text(
         action.label,
         BUTTON_SP,
         bold = false,
-        color = context.getColor(
-            when {
-                action.destructive -> R.color.lilaunch_dialog_destructive
-                isCancel -> R.color.lilaunch_jiggle_text
-                else -> R.color.lilaunch_dialog_action
-            },
-        ),
+        color = when {
+            action === preferred -> Color.WHITE
+            action.destructive -> context.getColor(R.color.lilaunch_dialog_destructive)
+            else -> context.getColor(R.color.lilaunch_jiggle_text)
+        },
     ).apply {
         typeface = semiboldTypeface()
         minHeight = dp(BUTTON_HEIGHT_DP).toInt()
         setPadding(dp(BUTTON_SIDE_DP).toInt(), 0, dp(BUTTON_SIDE_DP).toInt(), 0)
-        background = capsuleButtonBackground(context)
+        background = capsuleButtonBackground(
+            context,
+            if (action === preferred) R.color.lilaunch_alert_preferred_fill else R.color.lilaunch_alert_button_fill,
+        )
         tag = action
         setOnClickListener { perform(dialog, action, field) }
     }
@@ -224,8 +236,9 @@ class CupertinoAlert(private val context: Context) {
     }
 
     /**
-     * Feld wie iOS 26/27: graue Kapsel wie die Knöpfe, Text 17 pt, Platzhalter grau
-     * (Annahmen, nicht belegt – Michelle liest das Kit 27 aus, Werte an b3a754d4).
+     * Feld wie Kit 27 (12616:942): so breit wie die Knöpfe, Ecke 26 (höchstens halbe Höhe), eigene
+     * graue Füllung, 19 pt bis zu den Knöpfen. Höhe, Innenabstand und Abstand nach oben sind nicht
+     * belegt.
      */
     private fun makeField(spec: TextFieldSpec) = EditText(context).apply {
         setText(spec.initial)
@@ -243,9 +256,9 @@ class CupertinoAlert(private val context: Context) {
         background = object : GradientDrawable() {
             override fun onBoundsChange(r: android.graphics.Rect) {
                 super.onBoundsChange(r)
-                cornerRadius = r.height() / 2f
+                cornerRadius = minOf(dp(FIELD_CORNER_DP), r.height() / 2f)
             }
-        }.apply { setColor(context.getColor(R.color.lilaunch_alert_button_fill)) }
+        }.apply { setColor(context.getColor(R.color.lilaunch_alert_field_fill)) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             textCursorDrawable = GradientDrawable().apply {
                 setColor(context.getColor(R.color.lilaunch_dialog_action))
@@ -288,51 +301,65 @@ class CupertinoAlert(private val context: Context) {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
+    /** Zeilenhöhe wie das Kit (17/22); vor Android 9 bleibt die Schrift-eigene. */
+    private fun TextView.setLineHeightDp(valueDp: Float) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) lineHeight = dp(valueDp).toInt()
+    }
+
     private fun dp(value: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics)
 
+    // Werte aus dem Kit 27 (Michelle 21.10., Knoten in Klammern), außer wo „Annahme“ steht
     private companion object {
-        const val WIDTH_DP = 270f
+        const val WIDTH_DP = 300f // (12740:24495)
+        const val CORNER_DP = 34f // Liquid Glass Regular/Medium (5584:31857)
 
-        // Konzentrisch zu den Kapseln: halbe Knopfhöhe + Abstand zum Rand (HIG „Layout“, Maße nicht belegt)
-        const val CORNER_DP = 22f + 14f
-        const val TEXT_SIDE_DP = 16f
-        const val TITLE_TOP_DP = 19f
-        const val MESSAGE_TOP_DP = 2f
-        const val TEXT_BOTTOM_DP = 19f
+        // Fenster 14 rundum, Textblock innen 8 oben/seitlich und 24 unten (65:57149)
+        const val TEXT_SIDE_DP = 14f + 8f
+        const val TITLE_TOP_DP = 14f + 8f
+        const val MESSAGE_TOP_DP = 10f
+        const val TEXT_BOTTOM_DP = 24f
+        const val TEXT_LINE_DP = 22f
 
-        // Kapseln: Höhe, Rand zur Box und Abstand untereinander – Annahmen, bis Michelle am iPhone misst
-        const val BUTTON_HEIGHT_DP = 44f
+        // Kapseln 48 hoch, 0 zum Fensterrand außer dessen 14, Abstand 8 (65:57156, 537:39280)
+        const val BUTTON_HEIGHT_DP = 48f
         const val BUTTON_INSET_DP = 14f
         const val BUTTON_GAP_DP = 8f
-        const val BUTTON_SIDE_DP = 8f
+        const val BUTTON_SIDE_DP = 16f
         const val TITLE_SP = 17f
-        const val MESSAGE_SP = 13f
+        const val MESSAGE_SP = 17f
 
-        // Textfeld: Annahmen, bis Michelle die Werte aus dem Kit 27 anhängt (b3a754d4)
+        // Textfeld (12616:942): Ecke 26, 19 bis zu den Knöpfen; Abstand oben, Höhe, Innenabstand: Annahmen
         const val FIELD_TOP_DP = 12f
-        const val FIELD_BOTTOM_DP = 14f
+        const val FIELD_BOTTOM_DP = 19f
+        const val FIELD_CORNER_DP = 26f
         const val FIELD_HEIGHT_DP = 36f
         const val FIELD_SIDE_DP = 12f
         const val FIELD_SP = 17f
         const val DISABLED_ALPHA = 0.35f
         const val BUTTON_SP = 17f
-        const val DIM = 0.3f
+
+        // „Overlay – Alerts“ #29293A 23 % (12956:27840); hier Schwarz, die Tönung kann FLAG_DIM_BEHIND nicht
+        const val DIM = 0.23f
     }
 }
 
 /**
- * Grund einer Kapsel-Aktion in Hinweisbox und Aktionsblatt wie iOS 26/27 (b3a754d4): graue Füllung
- * (tertiarySystemFill), gedrückt per Welle. 1c1dbf2f: Radius immer halbe Höhe – bei 200 % Schrift
- * wird die Kapsel höher.
+ * Grund einer Kapsel-Aktion in Hinweisbox und Aktionsblatt wie iOS 27 (b3a754d4): graue Füllung
+ * (Fills/Secondary) oder [fill], gedrückt per Welle. 1c1dbf2f: Radius immer halbe Höhe – bei 200 %
+ * Schrift wird die Kapsel höher.
  */
-internal fun capsuleButtonBackground(context: Context): android.graphics.drawable.Drawable {
+@JvmOverloads
+internal fun capsuleButtonBackground(
+    context: Context,
+    fill: Int = R.color.lilaunch_alert_button_fill,
+): android.graphics.drawable.Drawable {
     val capsule = object : GradientDrawable() {
         override fun onBoundsChange(r: android.graphics.Rect) {
             super.onBoundsChange(r)
             cornerRadius = r.height() / 2f
         }
-    }.apply { setColor(context.getColor(R.color.lilaunch_alert_button_fill)) }
+    }.apply { setColor(context.getColor(fill)) }
     return RippleDrawable(ColorStateList.valueOf(context.getColor(R.color.lilaunch_alert_button_pressed)), capsule, null)
 }
 
