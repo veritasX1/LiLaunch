@@ -52,8 +52,8 @@ import li.material.LiMaterialEffekt
  * Mit Auslöser ([show] mit `anchor` oder `anchorOnScreen`) ist es ein Popover wie im Kit 27 (Action
  * Sheets 507:24669, Beispiel 12740:35185): 300 breit, Glas wie die Hinweisbox, Innenabstand 14,
  * Kapseln 272 × 48 mit 8 Abstand, Titel links 17/22, ohne „Abbrechen“ – ein Tipp daneben schließt.
- * Es steht unter dem Auslöser, rechtsbündig, 4 dp vom Bildschirmrand, und nach oben, wenn unten
- * kein Platz ist.
+ * Es liegt über dem Auslöser (wächst aus ihm), zum nahen Bildschirmrand 4,25, und öffnet nach oben,
+ * wenn unten kein Platz ist.
  */
 class CupertinoActionSheet(private val context: Context) {
 
@@ -123,7 +123,7 @@ class CupertinoActionSheet(private val context: Context) {
 
     /**
      * Popover am Auslöser ([anchor] in Bildschirmkoordinaten). Annahmen (nicht im Kit): kein
-     * Abdunkeln, 8 dp Abstand zum Auslöser. Schatten wie die Hinweisbox ([glassShadow]).
+     * Abdunkeln. Schatten wie die Hinweisbox ([glassShadow]).
      */
     private fun showPopover(title: CharSequence?, actions: List<CupertinoAlert.Action>, anchor: Rect) {
         // Durchscheinendes Theme: nur dann zeigt das System die Fensterunschärfe (wie CupertinoAlert)
@@ -164,14 +164,21 @@ class CupertinoActionSheet(private val context: Context) {
         val height = card.measuredHeight
         val area = usableScreen()
         val margin = dp(POPOVER_MARGIN_DP).toInt()
-        val gap = dp(POPOVER_GAP_DP).toInt()
-        val x = (anchor.right - width).coerceIn(area.left + margin, maxOf(area.left + margin, area.right - margin - width))
-        val below = anchor.bottom + gap
+        // Kit 27 (12740:35185): Das Popover wächst aus dem Knopf und liegt über ihm – Oberkante auf der
+        // Knopf-Oberkante (y 62 = Knopf unter der Statusleiste), zum nahen Bildschirmrand 4,25 (Michelle
+        // 0.2.136: lag 8 unter dem Knopf und 16 vom Rand). Knopf in der linken Hälfte → links bündig,
+        // rechte Hälfte → rechts; mittig um den Knopf, falls er mittig liegt (Annahme, Kit zeigt nur rechts)
+        val x = when {
+            anchor.centerX() > area.left + area.width() * 2 / 3 -> area.right - margin - width
+            anchor.centerX() < area.left + area.width() / 3 -> area.left + margin
+            else -> anchor.centerX() - width / 2
+        }.coerceIn(area.left + margin, maxOf(area.left + margin, area.right - margin - width))
+        // Nach unten auf dem Knopf, sonst nach oben mit der Unterkante auf der Knopf-Unterkante
         val y = when {
-            below + height <= area.bottom - margin -> below
-            anchor.top - gap - height >= area.top + margin -> anchor.top - gap - height
+            anchor.top + height <= area.bottom - margin -> anchor.top
+            anchor.bottom - height >= area.top + margin -> anchor.bottom - height
             else -> (area.bottom - margin - height).coerceAtLeast(area.top + margin)
-        }
+        }.coerceAtLeast(area.top)
 
         dialog.setContentView(card)
         dialog.window?.apply {
@@ -285,8 +292,9 @@ class CupertinoActionSheet(private val context: Context) {
         const val POPOVER_LINE_DP = 22f
         const val POPOVER_TITLE_SIDE_DP = 8f
         const val POPOVER_TITLE_TOP_DP = 8f
-        const val POPOVER_TITLE_BOTTOM_DP = 14f
-        const val POPOVER_MARGIN_DP = 4f
-        const val POPOVER_GAP_DP = 8f
+
+        // Textblock unten 24 wie die Hinweisbox (Michelle 0.2.136: unter dem Titel fehlten ≈ 9)
+        const val POPOVER_TITLE_BOTTOM_DP = 24f
+        const val POPOVER_MARGIN_DP = 4.25f
     }
 }

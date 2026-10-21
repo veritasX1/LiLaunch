@@ -116,7 +116,7 @@ class DebugFolder(private val launcher: Launcher) {
                             app.lawnchair.ui.CupertinoAlert.Action("Zweite Aktion") {},
                             app.lawnchair.ui.CupertinoAlert.Action("Löschen", destructive = true) {},
                         )
-                        // Gedachter Knopf oben rechts wie im Kit-Beispiel (12740:35185): 44 × 44 unter der Statusleiste
+                        // Gedachter Knopf oben rechts wie im Kit-Beispiel (12740:35185): 44 × 44 bei y 62, 16 vom Rand
                         val anchor = if (which == "popover") {
                             val d = launcher.resources.displayMetrics.density
                             val w = launcher.resources.displayMetrics.widthPixels

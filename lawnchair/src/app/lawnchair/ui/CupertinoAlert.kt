@@ -335,11 +335,12 @@ class CupertinoAlert(private val context: Context) {
         const val TITLE_SP = 17f
         const val MESSAGE_SP = 17f
 
-        // Textfeld (12616:942): Ecke 26, 19 bis zu den Knöpfen; Abstand oben, Höhe, Innenabstand: Annahmen
+        // Textfeld (12616:942): 52 hoch, Ecke 26 (= Kapsel), 19 bis zu den Knöpfen (Michelle 0.2.136:
+        // war 36); Abstand oben und Innenabstand: Annahmen
         const val FIELD_TOP_DP = 12f
         const val FIELD_BOTTOM_DP = 19f
         const val FIELD_CORNER_DP = 26f
-        const val FIELD_HEIGHT_DP = 36f
+        const val FIELD_HEIGHT_DP = 52f
         const val FIELD_SIDE_DP = 12f
         const val FIELD_SP = 17f
         const val DISABLED_ALPHA = 0.35f
