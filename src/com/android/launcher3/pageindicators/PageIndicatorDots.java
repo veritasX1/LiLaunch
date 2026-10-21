@@ -114,8 +114,8 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     @Nullable private OnClickListener mSearchPillClick;
     private CharSequence mSearchPillLabel = "";
     private final Paint mSearchPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    // LiLaunch: Kapsel als Material ULTRA_THIN wie die Seitenpunkte-Platte bei iOS 18 (Ausschnitt
-    // der unscharfen Fassung plus Schichten); ohne Systemunschärfe die bisherige Fläche
+    // LiLaunch: Kapsel aus dem Dock-Material (ad026645, Kit 27 C.2; vorher ULTRA_THIN wie iOS 18) –
+    // Ausschnitt der unscharfen Fassung plus Schichten; ohne Systemunschärfe die Ersatzfläche des Docks
     private final app.lawnchair.wallpaper.BackdropPainter mSearchPillBackdrop =
             new app.lawnchair.wallpaper.BackdropPainter();
     private final android.graphics.Path mSearchPillPath = new android.graphics.Path();
@@ -951,13 +951,17 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     }
 
     /**
-     * LiLaunch: Kapsel in {@link #sCapsuleRect} als kleines Liquid Glass (5bcd0bf6, Kit iOS 27
-     * „Regular – Small“): Linse über dem Ausschnitt der Fassung, Füllung des Kits, Lichtkante und
-     * Randlinie; ohne Fassung {@code fallback}, darüber Kante und Rand.
+     * LiLaunch: Kapsel in {@link #sCapsuleRect} aus dem Dock-Material (5bcd0bf6, ad026645 Kit iOS 27
+     * C.2): Schatten, Linse über dem Ausschnitt der Fassung, Füllung des Kits, Lichtkante, Randlinie und
+     * Seitenkanten; ohne Fassung {@code fallback}, darüber Kante und Rand.
      */
     private void drawGlassCapsule(Canvas canvas, float halfH, Paint fallback) {
-        li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.ULTRA_THIN.rezept(getContext());
-        li.material.LiGlas glas = li.material.LiGlas.KLEIN;
+        // LiLaunch (ad026645, Kit 27 C.2): Kapsel über dem Dock „Material wie Dock“ – Stufe DOCK mit
+        // Schatten (y 8, r 15, 2 %), Seitenkanten ±1,25 und LUMINOSITY-Füllung wie Hotseat.drawFloatingDock,
+        // statt LiGlas.KLEIN (Small, inaktiv). Schatten und Sicheln dürfen über die 34-dp-View hinaus
+        // zeichnen (DragLayer clipChildren="false"); der Schatten fällt wie bei iOS aufs Dock.
+        li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.DOCK.rezept(getContext());
+        li.material.LiGlas glas = li.material.LiGlas.DOCK;
         boolean dark = li.material.LiMaterial.Companion.istDunkel(getContext());
         Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
                 ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
@@ -965,20 +969,28 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
                 : null;
         mSearchPillPath.reset();
         mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
+        mSearchPillBackdrop.glasSchattenZeichnen(canvas, this, glas, mSearchPillPath, sCapsuleRect, halfH, 1f);
         Paint edge = mSearchPillBackdrop.glasKante(canvas, this, glas, sCapsuleRect, halfH, 1f);
         if (backdrop != null) {
             canvas.drawPath(mSearchPillPath, backdrop);
             if (edge != null) {
-                mSearchPillBackdrop.tint.setColor(glas.fuellung(dark));
-                canvas.drawPath(mSearchPillPath, mSearchPillBackdrop.tint);
+                // Unter dem Glas die Füllung des Kit-Dockmaterials (#999999 / #333333 @33 % LUMINOSITY)
+                li.material.LiMaterial.Rezept fill = glas.schichten(dark);
+                if (fill != null) fill.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
             } else {
                 rezept.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
             }
+        } else if (!li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())) {
+            // Wie das Dock (Michelle 0.2.141): ohne Systemunschärfe die deckende Ersatzfläche des
+            // Dock-Materials; der Pinsel trägt sonst den Mischmodus der letzten Rezeptschicht
+            mSearchPillBackdrop.tint.setBlendMode(android.graphics.BlendMode.SRC_OVER);
+            mSearchPillBackdrop.tint.setColor(li.material.LiMaterial.DOCK.ersatz(getContext()));
+            canvas.drawPath(mSearchPillPath, mSearchPillBackdrop.tint);
         } else {
             canvas.drawRoundRect(sCapsuleRect, halfH, halfH, fallback);
         }
         if (edge != null) canvas.drawPath(mSearchPillPath, edge);
-        Paint rim = mSearchPillBackdrop.glasRand(this, glas, 1f);
-        if (rim != null) canvas.drawPath(mSearchPillPath, rim);
+        // Randlinie 0,5 außen plus seitliche Kanten ±1,25 wie das Dock
+        mSearchPillBackdrop.glasRandZeichnen(canvas, this, glas, mSearchPillPath, sCapsuleRect, 1f);
     }
 }
