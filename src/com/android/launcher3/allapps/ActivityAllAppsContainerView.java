@@ -1643,7 +1643,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     // LiLaunch (f5290c23): Blatt hinter Suche und App-Übersicht wie Spotlight in iOS – völlig
     // unscharfe Fassung des Hintergrundbilds (σ 50, am Bildschirm fest, das Blatt gleitet darüber),
     // stark abgedunkelt zum Grau-Violett (Michelle 21.10., iOS 26.5: (80,78,98)), statt der
-    // Lawnchair-Fläche. Die Deckkraft-Einstellung gilt weiter.
+    // Lawnchair-Fläche, immer ganz deckend.
     private final app.lawnchair.wallpaper.BackdropPainter mSheetBackdrop =
             new app.lawnchair.wallpaper.BackdropPainter();
     private final Paint mSheetTint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1700,7 +1700,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     bottomWithOffset);
             mTmpPath.reset();
             mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
-            if (!drawSheetBackdrop(canvas, bottomSheetBackgroundAlpha)) {
+            // Spotlight deckt ganz: mit der Lawnchair-Deckkraft (Vorgabe 50 %) schien die unscharfe
+            // Startseite samt Widget als dunkler Block durch (Michelle 0.2.171)
+            if (!drawSheetBackdrop(canvas, 1f)) {
                 canvas.drawPath(mTmpPath, mHeaderPaint);
             }
 
