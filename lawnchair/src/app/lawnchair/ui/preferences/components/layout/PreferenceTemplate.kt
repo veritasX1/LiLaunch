@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.lawnchair.ui.preferences.components.LiCupertino
 
 /***
@@ -259,6 +260,8 @@ fun ProvideDescriptionTextStyle(content: @Composable () -> Unit) {
         LocalTextStyle provides MaterialTheme.typography.bodyMedium.copy(
             fontSize = LiCupertino.FootnoteSize,
             lineHeight = LiCupertino.FootnoteLineHeight,
+            // Kit 27 Footnote −0,08 (bodyMedium ist Subheadline −0,23)
+            letterSpacing = (-0.08).sp,
             lineHeightStyle = CellLineHeightStyle,
         ),
         content = content,
