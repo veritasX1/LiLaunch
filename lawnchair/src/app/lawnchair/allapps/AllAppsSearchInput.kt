@@ -55,6 +55,7 @@ import app.lawnchair.search.LawnchairRecentSuggestionProvider
 import app.lawnchair.search.algorithms.LawnchairSearchAlgorithm
 import app.lawnchair.theme.color.tokens.ColorTokens
 import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.theme.isSelectedThemeDark
 import app.lawnchair.util.ProvideLifecycleState
 import com.android.launcher3.Insettable
 import com.android.launcher3.InvariantDeviceProfile.OnIDPChangeListener
@@ -83,6 +84,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
     ViewTreeObserver.OnGlobalLayoutListener {
 
     private lateinit var hint: TextView
+    private val onDarkGround = li.material.LiMaterialRegel.unschaerfeMoeglich(context)
     private lateinit var input: FallbackSearchInputView
     private lateinit var qsbShell: ComposeView
 
@@ -132,6 +134,13 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         // LiLaunch (c9d8ee28): Platzhalter im Ruhezustand wie iOS „App-Mediathek“ statt leer
         // (Michelle 0.2.119: Feld leer, für die Bedienungshilfe ohne Namen)
         input.setHint(R.string.lilaunch_library_search)
+        // LiLaunch (f5290c23): Auf dem dunklen Spotlight-Grund hell wie in iOS (Michelle 0.2.169:
+        // Suchtext 2,29:1, Zahnrad 2,51:1); ohne Unschärfe bleibt die Lawnchair-Fläche und ihr Theme
+        if (onDarkGround) {
+            input.setTextColor(Color.WHITE)
+            input.setHintTextColor(0x99FFFFFF.toInt())
+            hint.setTextColor(0x99FFFFFF.toInt())
+        }
 
         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
 
@@ -239,7 +248,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     },
                 )
 
-                LawnchairTheme {
+                LawnchairTheme(darkTheme = onDarkGround || isSelectedThemeDark) {
                     ProvideLifecycleState {
                         LawnQsbUi(
                             state = state,
