@@ -249,6 +249,8 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         mPaginationPaint.setAlpha(VISIBLE_ALPHA);
         mSearchPillPaint.setColor(capsuleColor);
         mSearchPillText.setColor(textColor);
+        mSearchPillLightText = textColor;
+        mSearchPillDarkText = false;
         mSearchPillText.setTextSize(android.util.TypedValue.applyDimension(
                 android.util.TypedValue.COMPLEX_UNIT_SP, SEARCH_PILL_TEXT_SP,
                 getResources().getDisplayMetrics()));
@@ -909,6 +911,37 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     public void setInsets(Rect insets) {
     }
 
+    // LiLaunch: Schrift/Lupe der Suchkapsel hell oder dunkel nach dem Grund (iOS: kleine Glaselemente
+    // schalten samt Symbolen um, WWDC25 219; Michelle 0.2.159: Weiß über Gold 2,0:1)
+    private int mSearchPillLightText;
+    private boolean mSearchPillDarkText;
+
+    private void updateSearchPillContrast() {
+        double l = app.lawnchair.wallpaper.LiWallpaper.luminanzUnter(this, sCapsuleRect,
+                li.material.LiGlas.DOCK.getFrostDp(), false);
+        if (l < 0) {
+            setSearchPillDarkText(false);
+            return;
+        }
+        // Grund unter der Schrift: Fassung mit der Dock-Füllung (#999999 / #333333 @33 %) gemischt
+        boolean dunkel = li.material.LiMaterial.Companion.istDunkel(getContext());
+        double fuellung = dunkel ? 0.0331 : 0.3185;
+        double grund = l * 0.67 + fuellung * 0.33;
+        double weiss = 1.05 / (grund + 0.05);
+        double schwarz = (grund + 0.05) / 0.05;
+        // Schwelle mit Spiel, damit die Farbe beim Blättern nicht flackert
+        boolean darkText = mSearchPillDarkText ? schwarz > weiss * 0.8 : schwarz > weiss * 1.25;
+        setSearchPillDarkText(darkText);
+    }
+
+    private void setSearchPillDarkText(boolean dark) {
+        if (dark == mSearchPillDarkText) return;
+        mSearchPillDarkText = dark;
+        int color = dark ? 0xD9000000 : mSearchPillLightText;
+        mSearchPillText.setColor(color);
+        if (mSearchPillIcon != null) mSearchPillIcon.setTint(color);
+    }
+
     /** LiLaunch (3fc672d0): Kapsel mit Lupe und „Suchen“, Höhe wie die Wackelmodus-Kapsel. */
     private void drawSearchPill(Canvas canvas, float progress) {
         float density = getResources().getDisplayMetrics().density;
@@ -942,6 +975,7 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             mPaginationPaint.setColor(oldColor);
         }
         if (progress <= 0f) return;
+        updateSearchPillContrast();
         float x = cx - contentW / 2;
         if (mSearchPillIcon != null) {
             mSearchPillIcon.setBounds((int) x, (int) (cy - iconSize / 2), (int) (x + iconSize),

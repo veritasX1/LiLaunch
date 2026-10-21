@@ -252,6 +252,46 @@ object LiWallpaper {
     /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
     fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else surface
 
+    /**
+     * Relative Leuchtdichte (0–1, WCAG) der Glas-Fassung [frost] unter [rect] (Koordinaten von [host]),
+     * Stichprobe 8 × 4 Punkte; [hellste] = Höchstwert, sonst Mittel. −1 ohne Fassung. Rechnet den Zoom
+     * des Systems um die Mitte und dessen Abdunklung ein. Leicht genug fürs Zeichnen (32 getPixel).
+     */
+    @JvmStatic
+    fun luminanzUnter(host: android.view.View, rect: android.graphics.RectF, frost: Float, hellste: Boolean): Double {
+        val bitmap = glassBitmap(frost) ?: return -1.0
+        val s = screen
+        if (s.x == 0 || s.y == 0 || rect.isEmpty) return -1.0
+        val location = IntArray(2)
+        host.getLocationOnScreen(location)
+        val scale = wallpaperScale()
+        var max = 0.0
+        var sum = 0.0
+        for (i in 0 until 8) {
+            for (j in 0 until 4) {
+                val sx = location[0] + rect.left + rect.width() * (i + 0.5f) / 8f
+                val sy = location[1] + rect.top + rect.height() * (j + 0.5f) / 4f
+                // Bildschirm → Fassung: Das System vergrößert das Bild um die Mitte
+                val bx = ((sx - s.x / 2f) / scale + s.x / 2f) * bitmap.width / s.x
+                val by = ((sy - s.y / 2f) / scale + s.y / 2f) * bitmap.height / s.y
+                val l = luminanz(bitmap.getPixel(bx.toInt().coerceIn(0, bitmap.width - 1), by.toInt().coerceIn(0, bitmap.height - 1)))
+                max = maxOf(max, l)
+                sum += l
+            }
+        }
+        return (if (hellste) max else sum / 32) * systemDimFactor
+    }
+
+    /** Relative Leuchtdichte nach WCAG einer Farbe. */
+    @JvmStatic
+    fun luminanz(c: Int): Double {
+        fun kanal(v: Int): Double {
+            val x = v / 255.0
+            return if (x <= 0.04045) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * kanal((c shr 16) and 0xFF) + 0.7152 * kanal((c shr 8) and 0xFF) + 0.0722 * kanal(c and 0xFF)
+    }
+
     /** Fassung unter Liquid Glass für die Frost-Stufe [frost] (Kit-Wert), null = keine (dann deckend). */
     fun glassBitmap(frost: Float): Bitmap? = if (debugSurfacesOff) null else glassSurface?.get(frost)
 

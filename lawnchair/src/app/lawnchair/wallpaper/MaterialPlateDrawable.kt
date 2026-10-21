@@ -133,45 +133,17 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         drawGlassEdges(canvas)
     }
 
-    private val location = IntArray(2)
-
     /**
      * Abdunklung (0–1), damit Weiß über der hellsten Stelle hinter der Fläche ≥ 4,5:1 erreicht:
-     * L·(1 − a) ≤ 1,05/4,5 − 0,05. Stichprobe 8 × 4 Punkte aus der Glas-Fassung, Bildschirmlage
-     * wie der Ausschnitt (Zoom des Systems um die Mitte); höchstens 65 %.
+     * L·(1 − a) ≤ 1,05/4,5 − 0,05; höchstens 65 %.
      */
     private fun contrastAlpha(glas: LiGlas): Float {
         val base = (glassTint ushr 24) / 255f
-        val bitmap = LiWallpaper.glassBitmap(glas.frostDp) ?: return base
-        val screen = LiWallpaper.screen
-        if (screen.x == 0 || screen.y == 0 || rect.isEmpty) return base
-        host.getLocationOnScreen(location)
-        val scale = LiWallpaper.wallpaperScale()
-        var hellste = 0.0
-        for (i in 0 until 8) {
-            for (j in 0 until 4) {
-                val sx = location[0] + rect.left + rect.width() * (i + 0.5f) / 8f
-                val sy = location[1] + rect.top + rect.height() * (j + 0.5f) / 4f
-                // Bildschirm → Fassung: Das System vergrößert das Bild um die Mitte
-                val bx = ((sx - screen.x / 2f) / scale + screen.x / 2f) * bitmap.width / screen.x
-                val by = ((sy - screen.y / 2f) / scale + screen.y / 2f) * bitmap.height / screen.y
-                val c = bitmap.getPixel(bx.toInt().coerceIn(0, bitmap.width - 1), by.toInt().coerceIn(0, bitmap.height - 1))
-                hellste = maxOf(hellste, luminanz(c))
-            }
-        }
-        // Das System dunkelt das Bild selbst ab (Sonnen-Knopf/Dunkelmodus), der Ausschnitt ebenso
-        hellste *= LiWallpaper.systemDimFactor
+        val hellste = LiWallpaper.luminanzUnter(host, rect, glas.frostDp, true)
+        if (hellste < 0) return base
         val ziel = 1.05 / 4.5 - 0.05
         val noetig = if (hellste <= ziel) 0.0 else 1.0 - ziel / hellste
         return maxOf(base, noetig.toFloat()).coerceAtMost(0.65f)
-    }
-
-    private fun luminanz(c: Int): Double {
-        fun kanal(v: Int): Double {
-            val x = v / 255.0
-            return if (x <= 0.04045) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * kanal((c shr 16) and 0xFF) + 0.7152 * kanal((c shr 8) and 0xFF) + 0.0722 * kanal(c and 0xFF)
     }
 
     /** Innenglanz, Lichtkante und Randlinie des Glases, auch über der Ersatzfläche. */
