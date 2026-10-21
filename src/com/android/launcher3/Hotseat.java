@@ -134,11 +134,14 @@ public class Hotseat extends FrameLayout implements Insettable {
     // Innenabstand oben/unten 19 pt, seitlich 16 pt zum Bildschirm (× 432/402 ≈ 1,075 → dp)
     // Die Symbolgrenzen reichen oben und unten ≈ 3 dp über die sichtbare Platte hinaus; 17/17 ergibt je
     // ≈ 20 dp um die Platte (Michelle 0.2.68: 24,8/20,0 bei 22/17, gemessen am Telefon-Symbol, Klein)
+    // ad026645 (Kit 27): Platte 103 = Symbol 64 + 20 oben + 19 unten; vom 69,6-Rechteck (64 / 0,92)
+    // aus also 17,2 / 16,2. Seitlich 17 pt × 1,0746 ≈ 18 dp
     private static final int FLOATING_DOCK_ICON_MARGIN_TOP_DP = 17;
-    private static final int FLOATING_DOCK_ICON_MARGIN_BOTTOM_DP = 17;
-    private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 17;
-    // Symbole tiefer: iOS-Dock endet 17 pt (≈ 18 dp) über dem Bildschirmrand (Michelle 0.2.67: 29,2 dp bei 12)
-    private static final int FLOATING_DOCK_ICON_SHIFT_DP = 23;
+    private static final int FLOATING_DOCK_ICON_MARGIN_BOTTOM_DP = 16;
+    private static final int FLOATING_DOCK_SIDE_MARGIN_DP = 18;
+    // Symbole tiefer: iOS-Dock endet 17 pt (≈ 18 dp) über dem Bildschirmrand (Michelle 0.2.67: 29,2 dp bei 12).
+    // ad026645: Mit dem größeren Symbol wächst die Leiste oben um 4,4, das Symbol bleibt unten; +1 für 18 frei
+    private static final int FLOATING_DOCK_ICON_SHIFT_DP = 24;
     /** Vorgabe der Dock-Ecken (dp); steht sie unverändert, richten sich die Ecken nach der Dock-Höhe. */
     public static final float FLOATING_DOCK_DEFAULT_CORNER_DP = 44f;
     /** Kit 27 (Richard 21.10.): Dock-Platte 368 × 103, Ecke 38, Glättung 60 % – Radius 38/103 der Höhe. */

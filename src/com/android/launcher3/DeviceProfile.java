@@ -186,9 +186,29 @@ public class DeviceProfile {
      * Dock 11 dp tiefer (Hotseat FLOATING_DOCK_ICON_SHIFT_DP) → Kapsel mit, daher unten 9 dp weniger.
      * 0.2.68: Kapsel 52,4 ✔, Dock oben zu hoch; mit Dock-Rand oben 17 rückt die Kapsel ≈ 8 dp tiefer,
      * daher unten 3 dp weniger (gerechnet ≈ 57 dp, Teilung ≈ 111,7).
+     * ad026645 (Kit 27, Richard 21.10.): Symbole 64, erste Reihe 28 pt unter der Statusleiste (× 1,255 =
+     * 35,1 dp → Oberkante 85,5), letzte Beschriftung → Kapsel 29,35 pt (≈ 36,8 dp). Gerechnet mit dem
+     * DeviceProfile-Dump 0.2.152 (Zellen füllen die Rasterhöhe): Teilung 116,4, oben 12,7, unten 31,4
+     * (Jean-Marie, symbol64-plan.md).
      */
-    private static final float LILAUNCH_EXTRA_WORKSPACE_TOP_DP = 26f;
-    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 51f;
+    private static final float LILAUNCH_EXTRA_WORKSPACE_TOP_DP = 12.7f;
+    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 31.4f;
+    /**
+     * LiLaunch (ad026645, Kit 27): App-Symbole 64 statt 60 sichtbar. Das Symbolrechteck ist 0,92-mal
+     * so groß wie die sichtbare Form (65,2 → 60 am g84), daher derselbe Faktor auf das Rechteck.
+     */
+    private static final float LILAUNCH_ICON_SCALE = 64f / 60f;
+    /**
+     * LiLaunch (ad026645, Kit 27): Raster 30 pt vom Rand bis zum ersten Symbol, Teilung 92,67 pt
+     * (Mitten 62 / 154,67 …). Auf 432 dp ergibt das Mitte 66,6 und Teilung 99,6, also seitlich
+     * 16,8 dp statt 8. Hochformat am Telefon (nicht skalierbares Raster).
+     */
+    private static final float LILAUNCH_WORKSPACE_MARGIN_DP = 16.8f;
+    /**
+     * LiLaunch (ad026645, Kit 27): Die Dock-Symbole stehen enger als die Spalten (Mitten 68 / 156,67 …,
+     * Teilung 88,67 pt → 73,1 / 95,3 dp), also 8,6 dp mehr Polster als das Raster.
+     */
+    private static final float LILAUNCH_DOCK_EXTRA_SIDE_DP = 8.6f;
     private final int mWorkspacePageIndicatorOverlapWorkspace;
 
     // Workspace icons
@@ -894,6 +914,9 @@ public class DeviceProfile {
             return 0;
         }
 
+        if (!mIsScalableGrid && !mDeviceProperties.isTablet() && !mDeviceProperties.isLandscape()) {
+            return pxFromDp(LILAUNCH_WORKSPACE_MARGIN_DP, mMetrics);
+        }
         return mIsScalableGrid
                 ? pxFromDp(idp.horizontalMargin[mTypeIndex], mMetrics)
                 : res.getDimensionPixelSize(R.dimen.dynamic_grid_left_right_margin);
@@ -1173,7 +1196,7 @@ public class DeviceProfile {
             return 0;
         }
 
-        float invIconSizeDp = inv.iconSize[mTypeIndex];
+        float invIconSizeDp = inv.iconSize[mTypeIndex] * LILAUNCH_ICON_SCALE;
         float invIconTextSizeSp = inv.iconTextSize[mTypeIndex];
         iconSizePx = Math.max(1, pxFromDp(invIconSizeDp, mMetrics));
         iconTextSizePx = pxFromSp(invIconTextSizeSp, mMetrics);
@@ -2013,6 +2036,10 @@ public class DeviceProfile {
             float workspaceCellWidth = (float) mDeviceProperties.getWidthPx() / inv.numColumns;
             float hotseatCellWidth = (float) mDeviceProperties.getWidthPx() / numShownHotseatIcons;
             int hotseatAdjustment = Math.round((workspaceCellWidth - hotseatCellWidth) / 2);
+            // LiLaunch (ad026645): Dock-Symbole wie Kit 27 etwas enger als die Spalten
+            if (!mDeviceProperties.isTablet()) {
+                hotseatAdjustment += pxFromDp(LILAUNCH_DOCK_EXTRA_SIDE_DP, mMetrics);
+            }
             hotseatBarPadding.set(
                     hotseatAdjustment + workspacePadding.left + cellLayoutPaddingPx.left
                             + mInsets.left,
