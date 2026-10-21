@@ -89,7 +89,12 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     // LiMaterial REGULAR wie iOS-Kontextmenüs: durchscheinend über der Unschärfe (4f88a970)
     private val card = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = MaterialPlateDrawable(this, LiMaterial.REGULAR, dp(CORNER_DP), glas = li.material.LiGlas.GROSS)
+        // iPhone (iOS 26.5, Michelle 21.10.; Olaf: „mach wie am iphone“): fast deckend hell, die Streifen
+        // darunter nur als weicher Verlauf – Glas mit ≈ 85 % Tönung statt der schwachen Füllung
+        background = MaterialPlateDrawable(
+            this, LiMaterial.REGULAR, dp(CORNER_DP), glas = li.material.LiGlas.GROSS,
+            glassTint = if (LiMaterial.istDunkel(context)) MENU_TINT_DARK else MENU_TINT_LIGHT,
+        )
         clipToOutline = true
         setPadding(0, dp(CARD_TOP_DP).toInt(), 0, dp(CARD_BOTTOM_DP).toInt())
         // Kit-Schatten (y 8, Blur 48, #000 25 % / 45 %) zeichnet seit glas-schatten die Menü-View selbst
@@ -140,7 +145,10 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             )
             liftedClip.set(anchor)
         }
-        if (backdrop?.prepare() == true) this.backdrop = backdrop
+        // iPhone: Hintergrund beim Langdruck NICHT verwischt, scharf und nur ≈ 22 % dunkler (Michelle
+        // 21.10., iOS 26.5) – keine Fassung, nur die Abdunklung unten. [backdrop] bleibt für Aufrufer,
+        // die ohne Abdunklung ([dim] false) eine Fassung wollen
+        if (!dim && backdrop?.prepare() == true) this.backdrop = backdrop
         // Mit Fassung dunkeln deren Schichten ab (Schnellaktionen der Vorlage). Ohne Fassung wie
         // bisher 20 % Schwarz. Das Bearbeiten-Menü ([dim] false) lässt den Hintergrund wie iOS 18
         // unverändert (Michelle 0.2.96, Ars-Bilder)
@@ -156,8 +164,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         // auf 299). Die Höhe wird deshalb gemessen statt aus der Zeilenzahl geschätzt
         val width = dp(WIDTH_DP).coerceAtMost(dragLayer.width - 2 * margin)
         for ((index, item) in items.withIndex()) {
-            // Kit 27: keine Trennlinien zwischen den Aktionen, nur zwischen Gruppen
-            if (index > 0 && items[index - 1].group != item.group) card.addView(divider())
+            // iPhone (iOS 26.5): auch zwischen Gruppen keine Fuge, gleichmäßiger Zeilenabstand
             card.addView(row(item))
         }
         card.measure(
@@ -239,7 +246,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         shadowPath.reset()
         li.material.LiEcke.rechteck(shadowPath, shadowRect, corner)
         shadowPainter.glasSchattenZeichnen(
-            canvas, this, li.material.LiGlas.GROSS, shadowPath, shadowRect, corner, card.alpha,
+            // iPhone: Schatten schwach (≈ 2 % unter der Kante, Michelle 21.10.) – ein Fünftel des Kits
+            canvas, this, li.material.LiGlas.GROSS, shadowPath, shadowRect, corner, card.alpha * SHADOW_SCALE,
         )
     }
 
@@ -325,15 +333,6 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
      * Linie zwischen Gruppen wie im Kontextmenü des Kits 27 (125:58302): 1 px, je 10 darüber und
      * darunter, 24 eingerückt. Für die Schnellaktionen nennt das Kit keine – Annahme.
      */
-    private fun divider() = View(context).apply {
-        setBackgroundColor(context.getColor(R.color.lilaunch_menu_divider))
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
-            val inset = dp(DIVIDER_INSET_DP).toInt()
-            val margin = dp(DIVIDER_MARGIN_DP).toInt()
-            setMargins(inset, margin, inset, margin)
-        }
-    }
-
     override fun handleClose(animate: Boolean) {
         animate().cancel()
         card.animate().cancel()
@@ -441,8 +440,6 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         private const val TEXT_START_DP = 60f
 
         // Kontextmenü des Kits (125:58302), für die Schnellaktionen Annahme
-        private const val DIVIDER_INSET_DP = 24f
-        private const val DIVIDER_MARGIN_DP = 10f
 
         // Kern eines adaptiven Symbols ≈ 48 von 108 Einheiten → ≈ 2,25 auf die volle Fläche
         private const val ADAPTIVE_SCALE = 2.25f
@@ -452,7 +449,11 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         private const val CORNER_DP = 30f
         private const val GAP_DP = 8f
         private const val SCREEN_MARGIN_DP = 16f
-        private const val SCRIM_ALPHA = 0x33
+        // iPhone: ≈ 22 % dunkler (Gold 221 → 171)
+        private const val SCRIM_ALPHA = 0x38
+        private const val MENU_TINT_LIGHT = 0xD9F2F2F7.toInt()
+        private const val MENU_TINT_DARK = 0xD92C2C2E.toInt()
+        private const val SHADOW_SCALE = 0.2f
         private const val START_SCALE = 0.85f
         private const val OPEN_MS = 200L
         private const val CLOSE_MS = 150L
