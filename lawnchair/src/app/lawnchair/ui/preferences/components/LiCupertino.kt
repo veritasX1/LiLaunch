@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -36,10 +38,23 @@ import androidx.compose.ui.unit.sp
  */
 object LiCupertino {
 
-    val GroupRadius = 10.dp
+    // Kit 27, Listen (C.3, c9d8ee28 A4 / 9af8e6e9): gruppierte Liste Ecke 26, Rand 16 zum Bildschirm,
+    // 10 zwischen Gruppen; Zeile 52 (iOS 18: 44). Trennlinie: Das Kit zeichnet 1 pt in 1x, UIKit
+    // nimmt 1/scale – also ein Gerätepixel (Haarlinie), siehe separatorThickness()
+    val GroupRadius = 26.dp
     val GroupInset = 16.dp
-    val Separator = 0.5.dp
-    val RowMinHeight = 44.dp
+    val GroupGap = 10.dp
+    val RowMinHeight = 52.dp
+
+    /** Trennlinie als Haarlinie (1 Gerätepixel) wie UIKit. */
+    @Composable
+    fun separatorThickness(): Dp = with(LocalDensity.current) { 1.toDp() }
+
+    // Rand oben/unten in der Zeile: 15 + 22 + 15 = 52
+    val RowPaddingVertical = 15.dp
+
+    // Zeilen-Symbol „Rounded“ 30 × 30 (r7)
+    val RowIconSize = 30.dp
     val TitleSize = 17.sp
     // SF Pro 17 (Body) hat 22 Zeilenhöhe, 13 (Footnote) 18 – sonst gilt Materials 24 bzw. 20
     val TitleLineHeight = (22f / 17f).em

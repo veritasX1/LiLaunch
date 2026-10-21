@@ -25,7 +25,7 @@ fun DividerColumn(
     // LiLaunch (9af8e6e9): Trennlinie wie iOS – 0,5 dp, Trennfarbe, ab dem Texteinzug 16; links davon
     // Zellfarbe (Michelle 0.2.113: Linien zwischen Reglerzeilen liefen über die volle Breite)
     color: Color = LiCupertino.separator(),
-    thickness: Dp = LiCupertino.Separator,
+    thickness: Dp = LiCupertino.separatorThickness(),
     startIndent: Dp = 16.dp,
     indentColor: Color = LiCupertino.cell(),
     endIndent: Dp = 0.dp,

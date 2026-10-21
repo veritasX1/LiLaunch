@@ -150,10 +150,11 @@ private fun Options(
     onWebsiteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    PreferenceDivider(startIndent = 40.dp)
+    // Linien beginnen beim Text der Unterwahl wie UIKit (c9d8ee28 A4): 16 + 40 + 16 = 72
+    PreferenceDivider(startIndent = OPTION_TEXT_START - 16.dp)
     DividerColumn(
         modifier = modifier,
-        startIndent = 40.dp,
+        startIndent = OPTION_TEXT_START,
     ) {
         // Unterwahl eingerückt wie die Trennlinien (40), Häkchen rechts
         CheckmarkPreference(
@@ -183,3 +184,4 @@ private fun Options(
 }
 
 private val OPTION_INDENT = 40.dp
+private val OPTION_TEXT_START = 16.dp + OPTION_INDENT + 16.dp

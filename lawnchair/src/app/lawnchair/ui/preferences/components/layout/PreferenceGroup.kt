@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun PreferenceGroup(
@@ -47,7 +48,7 @@ fun PreferenceGroup(
     description: String? = null,
     showDescription: Boolean = true,
     // LiLaunch (9af8e6e9): wie iOS ohne Abstand, die 0,5-dp-Fuge zeigt die Trennlinie
-    itemSpacing: Dp = LiCupertino.Separator,
+    itemSpacing: Dp = LiCupertino.separatorThickness(),
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -93,7 +94,8 @@ fun PreferenceGroupHeading(
             )
         }
     } else {
-        Spacer(modifier = modifier.requiredHeight(8.dp))
+        // Kit 27: 10 zwischen Gruppen
+        Spacer(modifier = modifier.requiredHeight(LiCupertino.GroupGap))
     }
 }
 
@@ -108,11 +110,13 @@ fun PreferenceGroupDescription(
             modifier = modifier,
             visible = showDescription,
         ) {
-            Row(modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 7.dp)) {
+            // Kit 27 (35:55757): Rand 8/16/6/16 innerhalb der Gruppenbreite, 13/18, Laufweite −0,08
+            Row(modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 6.dp)) {
                 Text(
                     text = it,
                     fontSize = LiCupertino.FootnoteSize,
                     lineHeight = LiCupertino.FootnoteLineHeight,
+                    letterSpacing = (-0.08).sp,
                     color = LiCupertino.secondaryLabel(),
                 )
             }

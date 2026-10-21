@@ -169,7 +169,8 @@ fun FontSelection(
                         cutTop = true,
                         cutBottom = index != customFonts.lastIndex,
                     ) {
-                        PreferenceDivider(startIndent = 40.dp)
+                        // Ohne Radioknopf beginnt der Text bei 16 (c9d8ee28 A4)
+                        PreferenceDivider()
                         FontSelectionItem(
                             adapter = adapter,
                             family = family,

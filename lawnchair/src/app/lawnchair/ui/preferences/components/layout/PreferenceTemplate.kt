@@ -104,12 +104,15 @@ fun PreferenceTemplate(
     }
     val contentColor = if (enabled) LiCupertino.label() else LiCupertino.tertiaryLabel()
     // LiLaunch (9af8e6e9): eigene Zeile wie UITableViewCell statt Material-SegmentedListItem
-    // (56 dp, Ripple) – mindestens 44 hoch, Rand 16, beim Drücken grau hinterlegt (Vorlage, Richard)
-    // iOS: Trennlinie beginnt beim Texteinzug (Richard: Einzug 16 pt) – Fuge links übermalen
+    // (56 dp, Ripple) – mindestens 52 hoch (Kit 27, c9d8ee28 A4), Rand 16, beim Drücken grau hinterlegt
+    // iOS: Trennlinie beginnt beim Texteinzug – ohne Symbol bei 16, mit Symbol vorn wie UIKit beim
+    // Textbeginn. Fuge links übermalen; den Einzug liefert das Messen der Zeile
+    val separatorInset = remember { IntArray(1) }
     Column(
         modifier.drawBehind {
-            val fuge = LiCupertino.Separator.toPx()
-            drawRect(cell, topLeft = Offset(0f, -fuge), size = Size(16.dp.toPx(), fuge))
+            val fuge = 1f // Haarlinie, wie LiCupertino.separatorThickness()
+            val inset = maxOf(16.dp.toPx(), separatorInset[0].toFloat())
+            drawRect(cell, topLeft = Offset(0f, -fuge), size = Size(inset, fuge))
         },
     ) {
         val fontScale = LocalDensity.current.fontScale
@@ -142,12 +145,14 @@ fun PreferenceTemplate(
                 .heightIn(min = LiCupertino.RowMinHeight)
                 .padding(horizontal = 16.dp),
         ) { measurables, constraints ->
-            // Text 11 + 22 + 11 = 44 (Michelle/Richard 0.2.106: Padding kam bisher zur Mindesthöhe
-            // dazu); Schalter und Werte sitzen mittig in der Zeile und machen sie nicht höher
-            val padV = 11.dp.roundToPx()
+            // Text 15 + 22 + 15 = 52 (Michelle/Richard 0.2.106: Padding kam bisher zur Mindesthöhe
+            // dazu); Schalter und Werte sitzen mittig in der Zeile und machen sie nicht höher. Mit
+            // Untertitel 15 + 22 + 18 + 15 = 70 (Kit „Tall“ 68 – Annahme, wächst mit der Schrift)
+            val padV = LiCupertino.RowPaddingVertical.roundToPx()
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
             val start = measurables.firstOrNull { it.layoutId == SlotStart }?.measure(loose)
             val startW = start?.let { it.width + 16.dp.roundToPx() } ?: 0
+            separatorInset[0] = 16.dp.roundToPx() + startW
             val textM = measurables.first { it.layoutId == SlotText }
             val end = measurables.firstOrNull { it.layoutId == SlotEnd }
                 ?.measure(loose.copy(maxWidth = (constraints.maxWidth - startW).coerceAtLeast(0)))

@@ -63,9 +63,10 @@ fun PreferenceCategory(
             ),
         description = description?.let { { Text(text = description) } },
         startWidget = {
+            // Kit 27: Zeilen-Symbol 30 × 30 (farbige Kacheln r7 wie iOS sind ein eigenes Paket)
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(LiCupertino.RowIconSize),
             ) {
                 Icon(
                     painter = painterResource(id = iconResource),

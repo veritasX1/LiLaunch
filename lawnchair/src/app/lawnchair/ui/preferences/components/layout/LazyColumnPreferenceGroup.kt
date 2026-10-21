@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.theme.preferenceGroupColor
 
 fun LazyListScope.preferenceGroupItems(
@@ -100,8 +101,9 @@ fun PreferenceGroupItem(
     content: @Composable () -> Unit,
 ) {
     val shape = remember(cutTop, cutBottom) {
-        val top = if (cutTop) 0.dp else 16.dp
-        val bottom = if (cutBottom) 0.dp else 16.dp
+        // Kit 27: Gruppenecke 26 wie PreferenceGroup (c9d8ee28 A4)
+        val top = if (cutTop) 0.dp else LiCupertino.GroupRadius
+        val bottom = if (cutBottom) 0.dp else LiCupertino.GroupRadius
         RoundedCornerShape(top, top, bottom, bottom)
     }
     Surface(
