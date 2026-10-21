@@ -44,7 +44,8 @@ public class IosBadgeRenderer extends DotRenderer {
     // Seitlicher Innenabstand einer Kapsel, als Anteil der Höhe
     private static final float PILL_PADDING = 0.3f;
 
-    @ColorInt private static final int IOS_RED = 0xFFFF3B30;
+    // systemRed hell, Kit iOS 27
+    @ColorInt private static final int IOS_RED = 0xFFFF383C;
 
     private final float mHeight;
     @ColorInt private final int mBadgeColor;

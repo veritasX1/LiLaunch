@@ -4,11 +4,11 @@
     <color name="lilaunch_dock_material">#EDEDF0</color>
     <color name="lilaunch_jiggle_text">#000000</color>
     <color name="lilaunch_jiggle_badge">#E5E5EA</color>
-    <!-- iOS systemBlue / systemRed (hell) -->
-    <color name="lilaunch_dialog_action">#007AFF</color>
-    <color name="lilaunch_dialog_destructive">#FF3B30</color>
-    <!-- Destruktive Menüzeile auf Materialplatte; dunkel HIG „accessible“ systemRed -->
-    <color name="lilaunch_menu_destructive">#FF3B30</color>
+    <!-- iOS systemBlue / systemRed (hell), Kit iOS 27 -->
+    <color name="lilaunch_dialog_action">#0088FF</color>
+    <color name="lilaunch_dialog_destructive">#FF383C</color>
+    <!-- Destruktive Menüzeile auf Materialplatte; dunkel HIG „accessible“ systemRed; hell Kit iOS 27 -->
+    <color name="lilaunch_menu_destructive">#FF383C</color>
     <!-- Hinweisbox wie iOS 18: Material (ohne Unschärfe fast deckend), Trennlinie = separator -->
     <color name="lilaunch_alert_material">#F2F2F2</color>
     <!-- Kontextmenü wie iOS 18 (ohne Unschärfe fast deckendes Material) -->

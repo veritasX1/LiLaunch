@@ -4,17 +4,17 @@
     <color name="lilaunch_dock_material">#3C3C3E</color>
     <color name="lilaunch_jiggle_text">#FFFFFF</color>
     <color name="lilaunch_jiggle_badge">#48484A</color>
-    <!-- iOS systemBlue / systemRed (dunkel) -->
-    <color name="lilaunch_dialog_action">#0A84FF</color>
-    <color name="lilaunch_dialog_destructive">#FF453A</color>
+    <!-- iOS systemBlue / systemRed (dunkel), Kit iOS 27 -->
+    <color name="lilaunch_dialog_action">#0091FF</color>
+    <color name="lilaunch_dialog_destructive">#FF4245</color>
     <!-- Destruktive Menüzeile auf Materialplatte; dunkel HIG „accessible“ systemRed -->
     <color name="lilaunch_menu_destructive">#FF6961</color>
     <color name="lilaunch_alert_material">#2C2C2E</color>
     <!-- Kontextmenü wie iOS 18 (ohne Unschärfe fast deckendes Material) -->
     <color name="lilaunch_menu_material">#2C2C2E</color>
     <color name="lilaunch_menu_group_gap">#33000000</color>
-    <!-- iOS secondaryLabel -->
-    <color name="lilaunch_alert_secondary_text">#99EBEBF5</color>
+    <!-- iOS secondaryLabel, Kit iOS 27: dunkel 70 % statt 60 % -->
+    <color name="lilaunch_alert_secondary_text">#B3EBEBF5</color>
     <!-- Über dem durchscheinenden THICK zu schwach (Michelle 0.2.118: 77 auf 68); hell wie iOS-„vibrant“, Wert nicht belegt -->
     <color name="lilaunch_alert_separator">#29FFFFFF</color>
     <!-- Geöffneter Ordner: durchscheinendes Material über dem unscharfen Startbildschirm -->

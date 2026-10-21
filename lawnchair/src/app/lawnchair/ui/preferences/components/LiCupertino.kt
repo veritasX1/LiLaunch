@@ -68,7 +68,8 @@ object LiCupertino {
 
     @Composable
     @ReadOnlyComposable
-    fun secondaryLabel() = if (isDark()) Color(0x99EBEBF5) else Color(0x993C3C43)
+    // Kit iOS 27: dunkel 70 % statt 60 %
+    fun secondaryLabel() = if (isDark()) Color(0xB3EBEBF5) else Color(0x993C3C43)
 
     @Composable
     @ReadOnlyComposable
@@ -85,12 +86,13 @@ object LiCupertino {
 
     @Composable
     @ReadOnlyComposable
-    fun tint() = if (isDark()) Color(0xFF0A84FF) else Color(0xFF007AFF)
+    // Kit iOS 27
+    fun tint() = if (isDark()) Color(0xFF0091FF) else Color(0xFF0088FF)
 
-    /** systemRed – Löschen, destruktive Aktionen. */
+    /** systemRed – Löschen, destruktive Aktionen (Kit iOS 27). */
     @Composable
     @ReadOnlyComposable
-    fun destructive() = if (isDark()) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    fun destructive() = if (isDark()) Color(0xFFFF4245) else Color(0xFFFF383C)
 
     /** iOS-Schalter: grün an, hellgrau aus, weißer Knopf, ohne Rand und Symbol. */
     @Composable
