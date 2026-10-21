@@ -13,10 +13,12 @@
     <color name="lilaunch_alert_material">#F2F2F2</color>
     <!-- Kontextmenü wie iOS 18 (ohne Unschärfe fast deckendes Material) -->
     <color name="lilaunch_menu_material">#F0F0F0</color>
-    <color name="lilaunch_menu_group_gap">#1A000000</color>
+    <!-- Langdruck-Menü Kit 27 (4f88a970, 2607:26472 / 5622:50173): Text #1A1A1A; Trennlinie zwischen
+         Gruppen wie im Kontextmenü des Kits (#E6E6E6, 125:58302) -->
+    <color name="lilaunch_menu_text">#1A1A1A</color>
+    <color name="lilaunch_menu_divider">#E6E6E6</color>
     <!-- iOS secondaryLabel -->
     <color name="lilaunch_alert_secondary_text">#993C3C43</color>
-    <color name="lilaunch_alert_separator">#4A3C3C43</color>
     <!-- Hinweisbox iOS 27 (b3a754d4, Kit 27 laut Michelle 21.10.): Knöpfe Fills/Secondary #787880 16 %/32 % (509:77491),
          bevorzugte Aktion Accents/Blue mit weißer Schrift (5446:6658/6676), Textfeld 5469:8387/8386; „gedrückt“ nicht belegt -->
     <color name="lilaunch_alert_button_fill">#29787880</color>

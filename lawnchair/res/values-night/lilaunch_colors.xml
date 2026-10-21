@@ -12,11 +12,11 @@
     <color name="lilaunch_alert_material">#2C2C2E</color>
     <!-- Kontextmenü wie iOS 18 (ohne Unschärfe fast deckendes Material) -->
     <color name="lilaunch_menu_material">#2C2C2E</color>
-    <color name="lilaunch_menu_group_gap">#33000000</color>
+    <!-- Langdruck-Menü Kit 27: dunkel nicht belegt (Annahme: Text weiß, Trennlinie Weiß 15 %) -->
+    <color name="lilaunch_menu_text">#FFFFFF</color>
+    <color name="lilaunch_menu_divider">#26FFFFFF</color>
     <!-- iOS secondaryLabel, Kit iOS 27: dunkel 70 % statt 60 % -->
     <color name="lilaunch_alert_secondary_text">#B3EBEBF5</color>
-    <!-- Über dem durchscheinenden THICK zu schwach (Michelle 0.2.118: 77 auf 68); hell wie iOS-„vibrant“, Wert nicht belegt -->
-    <color name="lilaunch_alert_separator">#29FFFFFF</color>
     <!-- Hinweisbox iOS 27 (b3a754d4, Kit 27 laut Michelle 21.10.): Knöpfe Fills/Secondary #787880 16 %/32 % (509:77491),
          bevorzugte Aktion Accents/Blue mit weißer Schrift (5446:6658/6676), Textfeld 5469:8387/8386; „gedrückt“ nicht belegt -->
     <color name="lilaunch_alert_button_fill">#52787880</color>

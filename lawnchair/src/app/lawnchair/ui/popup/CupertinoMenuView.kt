@@ -51,8 +51,11 @@ import com.android.launcher3.views.BaseDragLayer
 import li.material.LiMaterial
 
 /**
- * LiLaunch: Kontextmenü wie iOS 18 (HIG „Context menus“, „Menus“; Karte 15101fb6): eine Fläche mit
- * Zeilen und Trennlinien, Text links, Symbol rechts, kein Pfeil, der Bildschirm dahinter abgedunkelt.
+ * LiLaunch: Langdruck-Menü wie die Home-Bildschirm-Schnellaktionen im Kit 27 (2607:26472, Karte
+ * 4f88a970, Maße von Michelle 21.10.; vorher iOS 18, 15101fb6): 250 breit, Glas Regular/Medium mit
+ * Ecke 30, oben 10 und unten 8 Innenabstand, Zeilen 42 hoch ohne Trennlinien, Symbol 20 breit ab
+ * x 26, Text ab x 60, Regular 17/22 in #1A1A1A, destruktiv #FF383C. Gruppen trennt eine dünne Linie
+ * wie im Kontextmenü des Kits (125:58302). Kein Pfeil, der Bildschirm dahinter abgedunkelt.
  * Zerstörende Einträge stehen am Ende und rot. Öffnet das Menü über dem Symbol, dreht sich die
  * Reihenfolge um, damit der häufigste Eintrag dem Finger am nächsten bleibt. Mit [Backdrop] wird
  * der Startbildschirm dahinter unscharf (derselbe günstige Weg wie beim offenen Ordner), das
@@ -88,7 +91,14 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         orientation = LinearLayout.VERTICAL
         background = MaterialPlateDrawable(this, LiMaterial.REGULAR, dp(CORNER_DP), glas = li.material.LiGlas.GROSS)
         clipToOutline = true
+        setPadding(0, dp(CARD_TOP_DP).toInt(), 0, dp(CARD_BOTTOM_DP).toInt())
+        // Kit: Schatten y 8, Blur 48, #000 25 % / 45 % – Annäherung wie glassShadow (b3a754d4)
         elevation = dp(ELEVATION_DP)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val shadow = if (LiMaterial.istDunkel(context)) Color.BLACK else Color.argb(SHADOW_LIGHT_ALPHA, 0, 0, 0)
+            outlineSpotShadowColor = shadow
+            outlineAmbientShadowColor = shadow
+        }
     }
 
     init {
@@ -144,16 +154,15 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         val maxBottom = dragLayer.height - (bars?.bottom ?: 0) - margin
         val groupGaps = items.zipWithNext().count { (a, b) -> a.group != b.group }
         val cardHeight = items.size * dp(ROW_HEIGHT_DP) * maxOf(1f, resources.configuration.fontScale) +
-            (items.size - 1 - groupGaps) +
-            groupGaps * dp(GROUP_GAP_DP)
+            groupGaps * (1 + 2 * dp(DIVIDER_MARGIN_DP)) +
+            dp(CARD_TOP_DP) + dp(CARD_BOTTOM_DP)
         val roomBelow = maxBottom - anchor.bottom - gap
         val roomAbove = anchor.top - gap - minTop
         val below = roomBelow >= cardHeight || (roomAbove < cardHeight && roomBelow >= roomAbove)
         val ordered = if (below) items else items.asReversed()
         for ((index, item) in ordered.withIndex()) {
-            if (index > 0) {
-                card.addView(if (ordered[index - 1].group != item.group) groupGap() else separator())
-            }
+            // Kit 27: keine Trennlinien zwischen den Aktionen, nur zwischen Gruppen
+            if (index > 0 && ordered[index - 1].group != item.group) card.addView(divider())
             card.addView(row(item))
         }
 
@@ -216,25 +225,45 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
     }
 
-    private fun neededWidth(item: Item): Float {
-        val icon = if (item.icon != null || item.loadIcon != null) dp(ICON_DP) + dp(ROW_SIDE_DP) else 0f
-        return 2 * dp(ROW_SIDE_DP) + textPaint.measureText(item.label.toString()) + icon + 1
-    }
+    /** Text beginnt immer bei x 60 (Symbolspalte bleibt frei wie im Kit), rechts 26 Rand. */
+    private fun neededWidth(item: Item): Float =
+        dp(TEXT_START_DP) + textPaint.measureText(item.label.toString()) + dp(ROW_SIDE_DP) + 1
 
     private fun row(item: Item): View {
         // Rot auf der durchscheinenden Platte im Dunkeln als „accessible“ systemRed (Michelle 0.2.98: 1,17:1)
-        val color = context.getColor(if (item.destructive) R.color.lilaunch_menu_destructive else R.color.lilaunch_jiggle_text)
+        val color = context.getColor(if (item.destructive) R.color.lilaunch_menu_destructive else R.color.lilaunch_menu_text)
         val side = dp(ROW_SIDE_DP).toInt()
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(ROW_HEIGHT_DP).toInt()
-            // Rand 11 + Zeile 22 = 44; bei großer Schrift wächst die Zeile mit (Michelle 0.2.109)
+            // Rand 10 + Zeile 22 = 42; bei großer Schrift wächst die Zeile mit (Michelle 0.2.109)
             setPadding(side, dp(ROW_PADDING_V_DP).toInt(), side, dp(ROW_PADDING_V_DP).toInt())
             val ripple = TypedValue()
             context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
             setBackgroundResource(ripple.resourceId)
             contentDescription = item.label
+            // Kit 27: Symbol links (20 breit ab x 26), Text ab x 60 – die Spalte bleibt auch ohne Symbol frei
+            if (item.icon != null || item.loadIcon != null) {
+                addView(
+                    ImageView(context).apply {
+                        // Eigene Symbole in Textfarbe; nachgeladene (App-Kürzel) bleiben farbig
+                        item.icon?.let { setImageDrawable(it.mutate().apply { setTint(color) }) }
+                        item.loadIcon?.let { load ->
+                            Executors.UI_HELPER_EXECUTOR.execute {
+                                val drawable = runCatching(load).getOrNull()
+                                if (drawable != null) post { setLoadedIcon(this, drawable) }
+                            }
+                        }
+                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    },
+                    LinearLayout.LayoutParams(dp(ICON_DP).toInt(), dp(ICON_DP).toInt()).apply {
+                        marginEnd = dp(TEXT_START_DP - ROW_SIDE_DP - ICON_DP).toInt()
+                    },
+                )
+            } else {
+                addView(View(context), LinearLayout.LayoutParams(dp(TEXT_START_DP - ROW_SIDE_DP).toInt(), 0))
+            }
             addView(
                 TextView(context).apply {
                     text = item.label
@@ -249,22 +278,6 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
             )
-            if (item.icon != null || item.loadIcon != null) {
-                addView(
-                    ImageView(context).apply {
-                        // Eigene Symbole in Textfarbe; nachgeladene (App-Kürzel) bleiben farbig
-                        item.icon?.let { setImageDrawable(it.mutate().apply { setTint(color) }) }
-                        item.loadIcon?.let { load ->
-                            Executors.UI_HELPER_EXECUTOR.execute {
-                                val drawable = runCatching(load).getOrNull()
-                                if (drawable != null) post { setLoadedIcon(this, drawable) }
-                            }
-                        }
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    },
-                    LinearLayout.LayoutParams(dp(ICON_DP).toInt(), dp(ICON_DP).toInt()).apply { marginStart = side },
-                )
-            }
             setOnClickListener {
                 if (item.handsOverBackdrop) {
                     keepBackdrop = true
@@ -294,16 +307,17 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         }
     }
 
-    /** Fuge zwischen Gruppen (iOS ≈ 8 pt, dunkler als die Fläche). */
-    private fun groupGap() = View(context).apply {
-        setBackgroundColor(context.getColor(R.color.lilaunch_menu_group_gap))
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(GROUP_GAP_DP).toInt())
-    }
-
-    /** 0,33 pt bei iOS = eine Gerätezeile. */
-    private fun separator() = View(context).apply {
-        setBackgroundColor(context.getColor(R.color.lilaunch_alert_separator))
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
+    /**
+     * Linie zwischen Gruppen wie im Kontextmenü des Kits 27 (125:58302): 1 px, je 10 darüber und
+     * darunter, 24 eingerückt. Für die Schnellaktionen nennt das Kit keine – Annahme.
+     */
+    private fun divider() = View(context).apply {
+        setBackgroundColor(context.getColor(R.color.lilaunch_menu_divider))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+            val inset = dp(DIVIDER_INSET_DP).toInt()
+            val margin = dp(DIVIDER_MARGIN_DP).toInt()
+            setMargins(inset, margin, inset, margin)
+        }
     }
 
     override fun handleClose(animate: Boolean) {
@@ -364,21 +378,29 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics)
 
     private companion object {
+        // Kit 27, Schnellaktionen (2607:26472)
         const val WIDTH_DP = 250f
-        const val ROW_HEIGHT_DP = 44f
-        const val ROW_PADDING_V_DP = 11f
+        const val ROW_HEIGHT_DP = 42f
+        const val ROW_PADDING_V_DP = 10f
         const val LINE_SP = 22f
-        const val GROUP_GAP_DP = 8f
+        const val CARD_TOP_DP = 10f
+        const val CARD_BOTTOM_DP = 8f
+        const val TEXT_START_DP = 60f
+
+        // Kontextmenü des Kits (125:58302), für die Schnellaktionen Annahme
+        const val DIVIDER_INSET_DP = 24f
+        const val DIVIDER_MARGIN_DP = 10f
 
         // Kern eines adaptiven Symbols ≈ 48 von 108 Einheiten → ≈ 2,25 auf die volle Fläche
         const val ADAPTIVE_SCALE = 2.25f
-        const val ROW_SIDE_DP = 16f
+        const val ROW_SIDE_DP = 26f
         const val ICON_DP = 20f
         const val TEXT_SP = 17f
-        const val CORNER_DP = 13f
+        const val CORNER_DP = 30f
         const val GAP_DP = 8f
         const val SCREEN_MARGIN_DP = 16f
-        const val ELEVATION_DP = 8f
+        const val ELEVATION_DP = 24f
+        const val SHADOW_LIGHT_ALPHA = 142
         const val SCRIM_ALPHA = 0x33
         const val START_SCALE = 0.85f
         const val OPEN_MS = 200L
