@@ -889,6 +889,12 @@ public class Hotseat extends FrameLayout implements Insettable {
         }
         int color = mFloatingDockBackground.getColor() != null
                 ? mFloatingDockBackground.getColor().getDefaultColor() : Color.TRANSPARENT;
+        // LiLaunch (ad026645, Michelle 0.2.141): Schaltet das System die Unschärfe ab (Energiesparen,
+        // erhöhter Kontrast = „Transparenz reduzieren“), deckende Ersatzfläche wie Ordner und Menüs –
+        // nicht die durchscheinende Dockfarbe, die nur ohne lesbare Fassung (fremdes Bild) gilt
+        if (mFloatingDockMaterial && !LiMaterialRegel.unschaerfeMoeglich(getContext())) {
+            color = LiMaterial.DOCK.ersatz(getContext());
+        }
         // LiLaunch (9af8e6e9 c, Michelle 0.2.105): in der Einstellungsvorschau fehlt die Platte – einmal melden
         if (!mDockDebugLogged) {
             mDockDebugLogged = true;

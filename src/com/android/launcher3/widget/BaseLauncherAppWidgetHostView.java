@@ -17,10 +17,19 @@
 package com.android.launcher3.widget;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableContainer;
+import android.graphics.drawable.DrawableWrapper;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -135,7 +144,9 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         // statt null – deshalb zählt nur, was wirklich eine Fläche zeichnet (Michelle 0.2.137).
         // Kein Schlagschatten für Widgets mit eigener Fläche: Das Kit zeigt bei Widgets nur
         // innere Schatten (Glaskante, Background 10486:20765), keinen Schatten nach außen.
-        if (needsLiLaunchPlate(background)) {
+        boolean plate = needsLiLaunchPlate(background);
+        logLiLaunchPlate(plate, background);
+        if (plate) {
             showLiLaunchPlate(true);
             return;
         }
@@ -171,19 +182,53 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             return false;
         }
         if (background == null || background == this || getChildCount() == 0) return true;
-        if (background.getId() == android.R.id.background) return false;
         if (getWidth() <= 0 || getHeight() <= 0) return false;
+        // android:id/background allein reicht nicht (Michelle 0.2.141, AOSP-Digitaluhr ohne
+        // Platte): Auch durchsichtige Widgets tragen die Kennung, damit das System ihre Ecken
+        // rundet. Es zählt nur, ob sie wirklich zeichnet – dann ohne Rücksicht auf die Größe.
+        if (background.getId() == android.R.id.background && drawsSurface(background)) return false;
         // Ab der Wurzel des Widgets suchen: Die Fläche kann über oder neben background liegen
         return !drawsCover(getChildAt(0), getWidth() * (float) getHeight() * LILAUNCH_COVER);
+    }
+
+    @androidx.annotation.Nullable private Boolean mLiLaunchPlateLogged;
+
+    /**
+     * Zur Prüfung am Gerät (`adb logcat -s LiLaunchPlate`): je Widget einmal pro Wechsel, welcher
+     * Anbieter, ob Platte, und welche Views/Hintergründe die Entscheidung trugen. Nur Klassen und
+     * Kennungen, keine Inhalte.
+     */
+    private void logLiLaunchPlate(boolean plate, @androidx.annotation.Nullable View background) {
+        if (mLiLaunchPlateLogged != null && mLiLaunchPlateLogged == plate) return;
+        mLiLaunchPlateLogged = plate;
+        android.appwidget.AppWidgetProviderInfo info = getAppWidgetInfo();
+        View root = getChildCount() > 0 ? getChildAt(0) : null;
+        Log.d("LiLaunchPlate", (info != null ? info.provider.flattenToShortString() : "?")
+                + " plate=" + plate + " size=" + getWidth() + "x" + getHeight()
+                + " root=" + describe(root) + " background=" + describe(background));
+    }
+
+    private static String describe(@androidx.annotation.Nullable View view) {
+        if (view == null) return "null";
+        Drawable bg = view.getBackground();
+        return view.getClass().getSimpleName()
+                + (view.getId() == android.R.id.background ? "(android:id/background)" : "")
+                + " " + view.getWidth() + "x" + view.getHeight()
+                + " bg=" + (bg == null ? "null"
+                        : bg.getClass().getSimpleName() + (isVisibleDrawable(bg) ? "+" : "-"));
+    }
+
+    /** Zeichnet [view] selbst eine Fläche (Hintergrund oder Bild)? */
+    private static boolean drawsSurface(View view) {
+        if (view.getVisibility() != VISIBLE || view.getAlpha() <= 0f) return false;
+        if (isVisibleDrawable(view.getBackground())) return true;
+        return view instanceof ImageView && isVisibleDrawable(((ImageView) view).getDrawable());
     }
 
     private static boolean drawsCover(View view, float minArea) {
         if (view.getVisibility() != VISIBLE || view.getAlpha() <= 0f) return false;
         if (view.getWidth() * (float) view.getHeight() < minArea) return false;
-        if (isVisibleDrawable(view.getBackground())) return true;
-        if (view instanceof ImageView && isVisibleDrawable(((ImageView) view).getDrawable())) {
-            return true;
-        }
+        if (drawsSurface(view)) return true;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -193,11 +238,46 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         return false;
     }
 
+    /**
+     * Zeichnet [drawable] in Ruhe etwas Sichtbares? Widgets legen oft unsichtbare Hintergründe:
+     * Farbe mit Alpha 0, Tipp-Rückmeldung (Ripple ohne Inhalt, Zustandsliste mit leerem
+     * Normalzustand), Form nur mit Rand – das ist keine Platte (Michelle 0.2.141).
+     */
     private static boolean isVisibleDrawable(@androidx.annotation.Nullable Drawable drawable) {
-        if (drawable == null || !drawable.isVisible()) return false;
-        // RemoteViews setzen „durchsichtig“ oft als Farbe mit Alpha 0
+        if (drawable == null || !drawable.isVisible() || drawable.getAlpha() == 0) return false;
         if (drawable instanceof ColorDrawable) return ((ColorDrawable) drawable).getAlpha() > 0;
-        return true;
+        if (drawable instanceof GradientDrawable) {
+            GradientDrawable shape = (GradientDrawable) drawable;
+            int[] colors = shape.getColors();
+            if (colors != null) {
+                for (int c : colors) if (Color.alpha(c) > 0) return true;
+                return false;
+            }
+            ColorStateList fill = shape.getColor();
+            if (fill == null) return false;
+            return Color.alpha(fill.getColorForState(shape.getState(), fill.getDefaultColor())) > 0;
+        }
+        if (drawable instanceof RippleDrawable) {
+            // Die Welle selbst erscheint nur beim Tippen; zählen nur Inhaltsebenen, nicht die Maske
+            LayerDrawable layers = (LayerDrawable) drawable;
+            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+                if (layers.getId(i) == android.R.id.mask) continue;
+                if (isVisibleDrawable(layers.getDrawable(i))) return true;
+            }
+            return false;
+        }
+        if (drawable instanceof LayerDrawable) {
+            LayerDrawable layers = (LayerDrawable) drawable;
+            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
+                if (isVisibleDrawable(layers.getDrawable(i))) return true;
+            }
+            return false;
+        }
+        if (drawable instanceof DrawableContainer) return isVisibleDrawable(drawable.getCurrent());
+        if (drawable instanceof DrawableWrapper) {
+            return isVisibleDrawable(((DrawableWrapper) drawable).getDrawable());
+        }
+        return drawable.getOpacity() != PixelFormat.TRANSPARENT;
     }
 
     @androidx.annotation.Nullable private app.lawnchair.wallpaper.MaterialPlateDrawable mLiLaunchPlate;
