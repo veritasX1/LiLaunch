@@ -90,7 +90,14 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
     private var list: AppLibraryList? = null
     private var allApps: List<AppInfo> = emptyList()
 
-    private val textColor = Themes.getAttrColor(launcher, android.R.attr.textColorPrimary)
+    // Über der unscharfen Tapete wie am iPhone weiß mit Schatten (Michelle 21.10., iOS 26.5),
+    // ohne Unschärfe die Theme-Farbe auf der Ersatzfläche
+    private val onWallpaper = LiMaterialRegel.unschaerfeMoeglich(launcher)
+    private val textColor = if (onWallpaper) Color.WHITE else Themes.getAttrColor(launcher, android.R.attr.textColorPrimary)
+
+    private fun TextView.wallpaperShadow() {
+        if (onWallpaper) setShadowLayer(2 * resources.displayMetrics.density, 0f, 0.5f * resources.displayMetrics.density, 0x66000000)
+    }
     private val isDark = Themes.getAttrBoolean(launcher, R.attr.isMainColorDark)
 
     init {
@@ -108,7 +115,10 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
     /** Hängt die (noch unsichtbare) Mediathek an und lädt die Kategorien. */
     fun attach() {
         // Ohne Unschärfe (Energiesparen, Kontrast erhöht – ad026645) die deckende Ersatzfläche
-        backdrop = LiWallpaper.currentBlurred()?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
+        // Mittlere Unschärfe wie am iPhone (Übergang ≈ 30 pt, Streifen erkennbar): Glas-Fassung Frost 16
+        // statt σ 50 (Michelle 21.10., iOS 26.5)
+        backdrop = (LiWallpaper.glassBitmap(li.material.LiGlas.REGULAR.frostDp) ?: LiWallpaper.currentBlurred())
+            ?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
         val dragLayer = launcher.dragLayer
         val lp = BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         lp.ignoreInsets = true
@@ -289,6 +299,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         host, li.material.LiMaterial.REGULAR, radius,
         glas = li.material.LiGlas.REGULAR,
         fallback = launcher.getColor(R.color.lilaunch_folder_plate_tint),
+        // Glas am iPhone ≈ +27 je Kanal heller als der Grund (Michelle 21.10.) ≈ Weiß 14 %
+        glassTint = 0x24FFFFFF,
     )
 
     private fun tile(category: Category, apps: List<AppInfo>, u: Float): View {
@@ -356,6 +368,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         val label = TextView(launcher)
         label.text = launcher.getString(category.title)
         label.setTextColor(textColor)
+        label.wallpaperShadow()
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, LABEL_PT * u)
         label.gravity = Gravity.CENTER
         label.maxLines = 1
@@ -415,6 +428,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
                 val label = TextView(launcher)
                 label.text = app.title
                 label.setTextColor(textColor)
+                label.wallpaperShadow()
                 label.setTextSize(TypedValue.COMPLEX_UNIT_PX, LABEL_PT * u * 0.92f)
                 label.gravity = Gravity.CENTER
                 label.maxLines = 1
@@ -570,8 +584,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             dst.set((w - w * scale) / 2f, (h - h * scale) / 2f, (w + w * scale) / 2f, (h + h * scale) / 2f)
             backdropPaint.alpha = alpha
             canvas.drawBitmap(bitmap, src, dst, backdropPaint)
-            dimPaint.color = launcher.getColor(R.color.lilaunch_folder_plate_tint)
-            dimPaint.alpha = (Color.alpha(dimPaint.color) * progress).toInt()
+            // Am iPhone keine Blattfläche und keine Abdunklung über der Tapete (Michelle 21.10.)
+            dimPaint.color = Color.TRANSPARENT
         } else {
             dimPaint.color = if (isDark) FALLBACK_DARK else FALLBACK_LIGHT
             dimPaint.alpha = (Color.alpha(dimPaint.color) * progress).toInt()
