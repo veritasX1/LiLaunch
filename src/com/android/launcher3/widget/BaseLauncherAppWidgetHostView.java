@@ -300,7 +300,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             // und Rand; ohne Fassung (fremdes Bild) oder Unschärfe die bisherige Platte
             mLiLaunchPlate = new app.lawnchair.wallpaper.MaterialPlateDrawable(this,
                     li.material.LiMaterial.ULTRA_THIN, mEnforcedCornerRadius, false,
-                    li.material.LiGlas.CLEAR, false, LILAUNCH_PLATE_COLOR, LILAUNCH_PLATE_COLOR);
+                    li.material.LiGlas.CLEAR, false, LILAUNCH_PLATE_COLOR, LILAUNCH_PLATE_COLOR, true);
             setBackground(mLiLaunchPlate);
             setOutlineProvider(new ViewOutlineProvider() {
                 @Override

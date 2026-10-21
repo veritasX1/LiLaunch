@@ -402,6 +402,9 @@ public class PreviewBackground extends DelegatedCellDrawing {
             int offsetX, int offsetY, int radius, float corner) {
         Paint edge = backdrop.glasKante(canvas, host, li.material.LiGlas.ORDNER, mGlassBounds, corner, 1f);
         if (edge != null) getShape().drawShape(canvas, offsetX, offsetY, radius, edge);
+        // BURN-Band oben innen (Kit Small Active, Annahme für Ordner)
+        Paint burn = backdrop.glasBurn(canvas, host, li.material.LiGlas.ORDNER, mGlassBounds, corner, 1f);
+        if (burn != null) getShape().drawShape(canvas, offsetX, offsetY, radius, burn);
         Paint rim = backdrop.glasRand(host, li.material.LiGlas.ORDNER, 1f);
         if (rim != null) getShape().drawShape(canvas, offsetX, offsetY, radius, rim);
     }

@@ -174,6 +174,13 @@ class BackdropPainter {
         return pinsel(glas).kante(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
     }
 
+    /** BURN-Band des Kits (Clear, Ordner) oben innen, nach [glasKante] zeichnen; null ohne Band oder Glas. */
+    fun glasBurn(canvas: Canvas, host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float): Paint? {
+        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        if (!canvas.isHardwareAccelerated) return null
+        return pinsel(glas).burn(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
+    }
+
     /** Randlinie des Glases (Kit: Spread 0,5), als Strich um den Umriss; null ohne Glas. */
     fun glasRand(host: View, glas: LiGlas, alpha: Float): Paint? {
         if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
