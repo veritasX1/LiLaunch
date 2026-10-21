@@ -129,9 +129,10 @@ class LawnchairBackup(
         )
 
         fun generateBackupFileName(): String {
-            // LiLaunch: eigener Name (Michelle 0.2.149); Endung bleibt für ältere Sicherungen und Dateifilter
+            // LiLaunch: eigener Name und Endung (Michelle 0.2.149/0.2.152); gelesen wird jede Sicherung
+            // über den Dateityp (MIME_TYPE/EXTRA_MIME_TYPES), auch ältere .lawnchairbackup
             val fileName = "LiLaunch-Sicherung ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
-            return "$fileName.lawnchairbackup"
+            return "$fileName.lilaunch"
         }
 
         fun getFiles(context: Context, forRestore: Boolean): Map<String, File> {
