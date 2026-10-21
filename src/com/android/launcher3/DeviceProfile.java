@@ -52,7 +52,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-import androidx.core.content.res.ResourcesCompat;
 import app.lawnchair.DeviceProfileOverrides.TextFactors;
 import com.android.launcher3.CellLayout.ContainerType;
 import com.android.launcher3.DevicePaddings.DevicePadding;
@@ -755,7 +754,8 @@ public class DeviceProfile {
         // Load the default font to use on notification dots
         Typeface typeface = null;
         if (showNotificationCount) {
-            typeface = ResourcesCompat.getFont(context, R.font.googlesansflex_variable);
+            // LiLaunch (c9d8ee28 A4): Systemschrift statt der entfernten Google Sans Flex
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         }
 
         // Load dot color

@@ -78,13 +78,8 @@ fun FontSelection(
         list.add(FontCache.Family(FontCache.SystemFont("sans-serif")))
         list.add(FontCache.Family(FontCache.SystemFont("sans-serif-medium")))
         list.add(FontCache.Family(FontCache.SystemFont("sans-serif-condensed")))
-        val googleSansFlexVariants = HashMap<String, FontCache.Font>()
-        googleSansFlexVariants["regular"] = FontCache.ResourceFont(context, R.font.googlesansflex_variable, "Google Sans Flex " + context.getString(R.string.font_weight_regular))
-        googleSansFlexVariants["500"] = FontCache.ResourceFont(context, R.font.googlesansflex_variable, "Google Sans Flex " + context.getString(R.string.font_weight_medium))
-        googleSansFlexVariants["600"] = FontCache.ResourceFont(context, R.font.googlesansflex_variable, "Google Sans Flex " + context.getString(R.string.font_weight_semi_bold))
-        googleSansFlexVariants["700"] = FontCache.ResourceFont(context, R.font.googlesansflex_variable, "Google Sans Flex " + context.getString(R.string.font_weight_bold))
-        list.add(FontCache.Family("Google Sans Flex", googleSansFlexVariants))
-        // LiLaunch: keine Google-Schriften (werden über die Google-Play-Dienste aus dem Netz geladen)
+        // LiLaunch: keine Google-Schriften (werden über die Google-Play-Dienste aus dem Netz geladen);
+        // die mitgelieferte Google Sans Flex ist seit c9d8ee28 A4 entfernt – eigene Schriften bleiben
         value = list
     }
     val allItems by remember { derivedStateOf { items + customFonts } }

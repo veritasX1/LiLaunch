@@ -140,14 +140,15 @@ class PreferenceManager @Inject constructor(
 
     val recentActionOrder = StringPref("pref_recentActionOrder", "0,1,2,3,4", recreate)
 
-    private val fontCache = FontCache.INSTANCE.get(context)
     // LiLaunch (089e96e3): HIG – Beschriftungen in neutraler Grotesk Regular (SF Pro ist nicht
     // erlaubt), keine Google-Markenschrift als Vorgabe; eigene Ersatzschrift folgt mit Phase 6
-    val fontWorkspace = FontPref("pref_workspaceFont", FontCache.SystemFont("sans-serif"), recreate)
-    val fontHeading = FontPref("pref_fontHeading", fontCache.uiRegular, recreate)
-    val fontHeadingMedium = FontPref("pref_fontHeadingMedium", fontCache.uiMedium, recreate)
-    val fontBody = FontPref("pref_fontBody", fontCache.uiText, recreate)
-    val fontBodyMedium = FontPref("pref_fontBodyMedium", fontCache.uiTextMedium, recreate)
+    // LiLaunch (c9d8ee28 A4): Symbolbeschriftung wie Kit 27 (C.2) „SF Pro Medium 12“ → Systemschrift Medium
+    val fontWorkspace = FontPref("pref_workspaceFont", FontCache.SystemFont("sans-serif-medium"), recreate)
+    // LiLaunch (c9d8ee28 A4): Systemschrift statt Google Sans Flex
+    val fontHeading = FontPref("pref_fontHeading", FontCache.SystemFont("sans-serif"), recreate)
+    val fontHeadingMedium = FontPref("pref_fontHeadingMedium", FontCache.SystemFont("sans-serif-medium"), recreate)
+    val fontBody = FontPref("pref_fontBody", FontCache.SystemFont("sans-serif"), recreate)
+    val fontBodyMedium = FontPref("pref_fontBodyMedium", FontCache.SystemFont("sans-serif-medium"), recreate)
 
     // TODO REMOVE
     val deviceSearch = BoolPref("device_search", false, recreate)

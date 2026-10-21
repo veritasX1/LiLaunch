@@ -29,8 +29,6 @@ class FontManager @Inject constructor(
 
     private val specMap = createFontMap()
 
-    private val variableFonts = mutableMapOf<String, FontCache.Font>()
-
     private fun createFontMap(): Map<Int, FontSpec> {
         val sansSerif = Typeface.SANS_SERIF
         val sansSerifMedium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -81,12 +79,11 @@ class FontManager @Inject constructor(
                 }
             }
 
-            val gsfAxes = GoogleSansFlexVariableFont.axesFor(fontFamily)
-            if (gsfAxes != null) {
-                val font = variableFonts.getOrPut(fontFamily!!) {
-                    fontCache.googleSansFlexVariable(gsfAxes)
-                }
-                applyFont(textView, font)
+            // LiLaunch (c9d8ee28 A4): Material-3-Namen „variable-*“ führen zu den Schriftvorgaben
+            // (ab Werk Systemschrift, die Wahl des Nutzers wirkt) statt zu Google Sans Flex
+            val role = roleFor(fontFamily)
+            if (role != null) {
+                setCustomFont(textView, role, fontWeight)
                 return
             }
 
@@ -94,6 +91,24 @@ class FontManager @Inject constructor(
                 setCustomFont(textView, fontType, fontWeight)
             }
         } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * Schriftvorgabe für einen Material-3-Namen `variable-<rolle>[-emphasized]`, Gewichte wie die
+     * frühere Zuordnung: Titel und Label medium, sonst betont medium, normal regular.
+     */
+    private fun roleFor(name: String?): Int? {
+        if (name == null || !name.startsWith(VARIABLE_PREFIX)) return null
+        val role = name.removePrefix(VARIABLE_PREFIX)
+        val emphasized = role.endsWith("-emphasized")
+        val heading = role.startsWith("display") || role.startsWith("headline") || role.startsWith("title")
+        val medium = emphasized || role.startsWith("title") || role.startsWith("label")
+        return when {
+            heading && medium -> R.id.font_heading_medium
+            heading -> R.id.font_heading
+            medium -> R.id.font_body_medium
+            else -> R.id.font_body
         }
     }
 
@@ -128,5 +143,6 @@ class FontManager @Inject constructor(
         val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getFontManager)
 
         private val FONT_FAMILY_ATTR = intArrayOf(android.R.attr.fontFamily)
+        private const val VARIABLE_PREFIX = "variable-"
     }
 }

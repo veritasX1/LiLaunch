@@ -367,7 +367,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFooterHeight = dp.folderFooterHeightPx;
         mFolderName = findViewById(R.id.folder_name);
         if (Flags.enableLauncherVisualRefresh()) {
-            mFolderName.setTypeface(Typeface.create("google-sans-flex", Typeface.NORMAL));
+            mFolderName.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL)); // LiLaunch (c9d8ee28 A4)
         }
         mFolderName.setTextSize(TypedValue.COMPLEX_UNIT_PX, dp.folderLabelTextSizePx);
         mFolderName.setOnBackKeyListener(this);

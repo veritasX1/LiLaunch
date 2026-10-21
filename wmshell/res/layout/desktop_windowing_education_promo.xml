@@ -30,7 +30,7 @@
         android:textSize="24sp"
         android:lineHeight="32dp"
         android:textFontWeight="400"
-        android:fontFamily="google-sans-text"
+        android:fontFamily="sans-serif"
         android:layout_gravity="center_horizontal"
         android:gravity="center"/>
 </LinearLayout>

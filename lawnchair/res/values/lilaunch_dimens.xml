@@ -2,7 +2,8 @@
 <!-- LiLaunch: Maße nach iOS 18 (Olafs Referenzbilder, Michelle 18.10.) -->
 <resources>
     <!-- Ordnername über dem geöffneten Ordner: groß, fett, weiß -->
-    <dimen name="lilaunch_folder_title_text_size">28sp</dimen>
+    <!-- c9d8ee28 A4: wie Large Title 34 (Kit 27 A.4; ein Ordner ist im Kit nicht enthalten – Annahme) -->
+    <dimen name="lilaunch_folder_title_text_size">34sp</dimen>
     <dimen name="lilaunch_folder_title_height">44dp</dimen>
     <dimen name="lilaunch_folder_title_gap">16dp</dimen>
     <!-- Umbenennen: Name in einer Kapsel mit ⊗ am Ende -->
