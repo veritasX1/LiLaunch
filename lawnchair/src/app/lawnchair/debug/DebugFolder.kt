@@ -144,6 +144,11 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Glas-Fassung Sigma ${if (sigma > 0f) sigma else 20f} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
                 }
             }
+            if (intent.hasExtra(EXTRA_SCHATTEN)) {
+                // Nur zum Prüfen (b3a754d4, helle Kapsel am Popover 0.2.136): Glasschatten aus/an
+                app.lawnchair.ui.glassShadowOff = !intent.getBooleanExtra(EXTRA_SCHATTEN, true)
+                Log.d(TAG, "Glasschatten: ${!app.lawnchair.ui.glassShadowOff}")
+            }
             if (intent.hasExtra(EXTRA_GLAS)) {
                 li.material.LiGlas.aus = !intent.getBooleanExtra(EXTRA_GLAS, true)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
@@ -243,6 +248,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_SIGMA = "sigma"
         const val EXTRA_BACKDROP_LOG = "backdroplog"
         const val EXTRA_GLAS = "glas"
+        const val EXTRA_SCHATTEN = "schatten"
         const val EXTRA_GLAS_SIGMA = "glassigma"
         const val EXTRA_SHEET = "blatt"
     }

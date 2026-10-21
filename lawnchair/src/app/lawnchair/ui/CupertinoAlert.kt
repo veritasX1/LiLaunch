@@ -393,6 +393,7 @@ private const val CAPSULE_MIN_SP = 12
  * einer Lichtquelle statt Versatz und Blur – Höhe und Farben sind eine Annäherung (Annahme).
  */
 internal fun glassShadow(window: Window, cornerPx: Float) {
+    if (glassShadowOff) return
     val decor = window.decorView
     decor.outlineProvider = object : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
@@ -412,6 +413,10 @@ internal fun glassShadow(window: Window, cornerPx: Float) {
 
 // Blur 48 ≈ halbe Höhe der Lichtquelle (Annahme)
 private const val SHADOW_ELEVATION_DP = 24f
+
+/** Nur zum Prüfen (DebugFolder `--ez schatten false`): Hinweisbox und Popover ohne Fenster-Elevation. */
+@Volatile
+internal var glassShadowOff = false
 
 /** Semibold (600) wie das Kit iOS 27 für Aktionen; vor Android 9 gibt es kein Gewicht, dann Medium. */
 internal fun semiboldTypeface(): Typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
