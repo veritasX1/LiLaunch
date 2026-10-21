@@ -62,6 +62,7 @@ import app.lawnchair.preferences2.firstCached
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.OverflowMenuGrouped
 import app.lawnchair.ui.preferences.components.AnnouncementPreference
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.controls.PreferenceCategory
 import app.lawnchair.ui.preferences.components.controls.WarningPreference
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
@@ -137,6 +138,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.general_label),
                 description = stringResource(R.string.general_description),
                 iconResource = R.drawable.ic_general,
+                tile = CategoryTiles.General,
                 onNavigate = { onNavigate(General) },
                 isSelected = currentRoute is General,
             )
@@ -145,6 +147,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.home_screen_label),
                 description = stringResource(R.string.home_screen_description),
                 iconResource = R.drawable.ic_home_screen,
+                tile = CategoryTiles.HomeScreen,
                 onNavigate = { onNavigate(HomeScreen) },
                 isSelected = currentRoute is HomeScreen,
             )
@@ -154,6 +157,7 @@ fun PreferencesDashboard(
                 label = stringResource(id = R.string.smartspace_widget),
                 description = stringResource(R.string.smartspace_widget_description),
                 iconResource = if (isSmartspaceEnabled) R.drawable.ic_smartspace else R.drawable.ic_smartspace_off,
+                tile = CategoryTiles.Smartspace,
                 onNavigate = { onNavigate(Smartspace) },
                 isSelected = currentRoute is Smartspace,
             )
@@ -162,6 +166,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.dock_label),
                 description = stringResource(R.string.dock_description),
                 iconResource = R.drawable.ic_dock,
+                tile = CategoryTiles.Dock,
                 onNavigate = { onNavigate(Dock) },
                 isSelected = currentRoute is Dock,
             )
@@ -173,6 +178,7 @@ fun PreferencesDashboard(
                     label = stringResource(R.string.app_drawer_label),
                     description = stringResource(R.string.app_drawer_description),
                     iconResource = R.drawable.ic_apps,
+                    tile = CategoryTiles.AppDrawer,
                     onNavigate = { onNavigate(AppDrawer) },
                     isSelected = currentRoute is AppDrawer,
                 )
@@ -182,6 +188,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.search_bar_label),
                 description = stringResource(R.string.drawer_search_description),
                 iconResource = R.drawable.ic_search,
+                tile = CategoryTiles.Search,
                 onNavigate = { onNavigate(Search()) },
                 isSelected = currentRoute is Search,
             )
@@ -190,6 +197,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.folders_label),
                 description = stringResource(R.string.folders_description),
                 iconResource = R.drawable.ic_folder,
+                tile = CategoryTiles.Folders,
                 onNavigate = { onNavigate(Folders) },
                 isSelected = currentRoute is Folders,
             )
@@ -198,6 +206,7 @@ fun PreferencesDashboard(
                 label = stringResource(id = R.string.gestures_label),
                 description = stringResource(R.string.gestures_description),
                 iconResource = R.drawable.ic_gestures,
+                tile = CategoryTiles.Gestures,
                 onNavigate = { onNavigate(Gestures) },
                 isSelected = currentRoute is Gestures,
             )
@@ -211,6 +220,7 @@ fun PreferencesDashboard(
                     label = stringResource(id = R.string.quickstep_label),
                     description = stringResource(id = R.string.quickstep_description),
                     iconResource = R.drawable.ic_quickstep,
+                    tile = CategoryTiles.Quickstep,
                     onNavigate = { onNavigate(Quickstep) },
                     isSelected = currentRoute is Quickstep,
                 )
@@ -220,6 +230,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.lilaunch_models_label),
                 description = stringResource(R.string.lilaunch_models_description),
                 iconResource = R.drawable.lilaunch_ic_photo,
+                tile = CategoryTiles.Models,
                 onNavigate = { onNavigate(Models) },
                 isSelected = currentRoute is Models,
             )
@@ -228,6 +239,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.backup_and_restore_label),
                 description = stringResource(R.string.backup_and_restore_description),
                 iconResource = R.drawable.backup_restore,
+                tile = CategoryTiles.Backup,
                 onNavigate = { onNavigate(BackupAndRestore) },
                 isSelected = currentRoute is BackupAndRestore,
             )
@@ -236,6 +248,7 @@ fun PreferencesDashboard(
                 label = stringResource(R.string.about_label),
                 description = aboutDescrption,
                 iconResource = R.drawable.ic_about,
+                tile = CategoryTiles.About,
                 onNavigate = { onNavigate(About) },
                 isSelected = currentRoute is About,
             )
@@ -392,4 +405,23 @@ fun openAppInfo(context: Context) {
     val launcherApps = context.getSystemService<LauncherApps>()
     val componentName = ComponentName(context, LawnchairLauncher::class.java)
     launcherApps?.startAppDetailsActivity(componentName, Process.myUserHandle(), null, null)
+}
+
+/**
+ * Kachelfarben der Kategorien wie die farbigen Symbole der iOS-Einstellungen (9af8e6e9). Die
+ * Zuordnung ist frei gewählt nach dem Vorbild der iOS-Einstellungen und hier zentral änderbar.
+ */
+private object CategoryTiles {
+    val General = LiCupertino.SystemColor.GRAY // iOS „Allgemein“
+    val HomeScreen = LiCupertino.SystemColor.BLUE // iOS „Home-Bildschirm & App-Mediathek“
+    val Smartspace = LiCupertino.SystemColor.ORANGE // Widget „Auf einen Blick“
+    val Dock = LiCupertino.SystemColor.INDIGO
+    val AppDrawer = LiCupertino.SystemColor.BLUE // gehört bei iOS zum Home-Bildschirm
+    val Search = LiCupertino.SystemColor.GRAY // iOS „Suchen“
+    val Folders = LiCupertino.SystemColor.INDIGO
+    val Gestures = LiCupertino.SystemColor.PURPLE
+    val Quickstep = LiCupertino.SystemColor.CYAN // letzte Apps (Multitasking)
+    val Models = LiCupertino.SystemColor.PINK // Freistellen (Fotos)
+    val Backup = LiCupertino.SystemColor.GREEN
+    val About = LiCupertino.SystemColor.GRAY // iOS „Info“
 }

@@ -22,6 +22,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +30,7 @@ import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -48,6 +50,7 @@ fun PreferenceCategory(
     modifier: Modifier = Modifier,
     isSelected: Boolean = false,
     description: String? = null,
+    tile: LiCupertino.SystemColor = LiCupertino.SystemColor.GRAY,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
     PreferenceTemplate(
@@ -63,16 +66,21 @@ fun PreferenceCategory(
             ),
         description = description?.let { { Text(text = description) } },
         startWidget = {
-            // Kit 27: Zeilen-Symbol 30 × 30 (farbige Kacheln r7 wie iOS sind ein eigenes Paket)
+            // Kit 27: Zeilen-Symbol „Rounded“ 30 × 30, Ecke 7, wie die farbigen Kacheln der
+            // iOS-Einstellungen mit weißem Symbol (9af8e6e9). Ecke ohne Glättung (LiUI hat keine
+            // kontinuierliche Ecke), Symbol 20 – beides Annahme
             Box(
                 contentAlignment = Alignment.Center,
-                modifier = Modifier.size(LiCupertino.RowIconSize),
+                modifier = Modifier
+                    .size(LiCupertino.RowIconSize)
+                    .clip(RoundedCornerShape(TileCorner))
+                    .background(LiCupertino.systemColor(tile)),
             ) {
                 Icon(
                     painter = painterResource(id = iconResource),
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(TileGlyph),
+                    tint = Color.White,
                 )
             }
         },
@@ -103,3 +111,6 @@ private fun PreferenceCategoryPreview() {
         )
     }
 }
+
+private val TileCorner = 7.dp
+private val TileGlyph = 20.dp

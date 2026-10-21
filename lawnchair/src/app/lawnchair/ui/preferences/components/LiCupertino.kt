@@ -109,6 +109,26 @@ object LiCupertino {
     @ReadOnlyComposable
     fun destructive() = if (isDark()) Color(0xFFFF4245) else Color(0xFFFF383C)
 
+    /** iOS-Systemfarben aus dem Kit 27 (A.2, hell/dunkel), z. B. für Symbolkacheln (9af8e6e9). */
+    enum class SystemColor(val light: Long, val dark: Long) {
+        RED(0xFFFF383C, 0xFFFF4245),
+        ORANGE(0xFFFF8D28, 0xFFFF9230),
+        YELLOW(0xFFFFCC00, 0xFFFFD600),
+        GREEN(0xFF34C759, 0xFF30D158),
+        MINT(0xFF00C8B3, 0xFF00DAC3),
+        TEAL(0xFF00C3D0, 0xFF00D2E0),
+        CYAN(0xFF00C0E8, 0xFF3CD3FE),
+        BLUE(0xFF0088FF, 0xFF0091FF),
+        INDIGO(0xFF6155F5, 0xFF6D7CFF),
+        PURPLE(0xFFCB30E0, 0xFFDB34F2),
+        PINK(0xFFFF2D55, 0xFFFF375F),
+        GRAY(0xFF8E8E93, 0xFF8E8E93),
+    }
+
+    @Composable
+    @ReadOnlyComposable
+    fun systemColor(color: SystemColor) = Color(if (isDark()) color.dark else color.light)
+
     /** iOS-Schalter: grün an, hellgrau aus, weißer Knopf, ohne Rand und Symbol. */
     @Composable
     fun switchColors(): SwitchColors {
