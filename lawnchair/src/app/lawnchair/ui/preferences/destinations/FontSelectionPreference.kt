@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.font.FontCache
+import app.lawnchair.font.label
 import app.lawnchair.preferences.BasePreferenceManager
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
@@ -92,7 +93,7 @@ fun FontSelection(
         derivedStateOf {
             if (hasFilter) {
                 val lowerCaseQuery = searchQuery.lowercase()
-                allItems.filter { it.displayName.lowercase().contains(lowerCaseQuery) }
+                allItems.filter { it.label(context).lowercase().contains(lowerCaseQuery) }
             } else {
                 items
             }
@@ -212,7 +213,7 @@ private fun FontSelectionItem(
         title = {
             Box {
                 Text(
-                    text = family.displayName,
+                    text = family.label(LocalContext.current),
                     modifier = Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxWidth(),

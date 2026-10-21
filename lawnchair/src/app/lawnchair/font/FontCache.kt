@@ -357,3 +357,21 @@ class FontCache @Inject constructor(
 
     class AddFontException(message: String) : Exception(message)
 }
+
+/**
+ * LiLaunch (c9d8ee28 A4, Michelle 0.2.139): Name einer Schrift für Menschen – Systemschriften als
+ * „Standard“, „Standard mittel“, „Schmal“ statt „sans-serif-medium“; eigene Schriften wie gespeichert.
+ */
+fun FontCache.Font.label(context: Context): String =
+    (this as? FontCache.SystemFont)?.let { systemFontLabel(context, it.family) } ?: fullDisplayName
+
+/** Wie [label] für eine Familie der Schriftauswahl (Systemschriften haben nur eine Fassung). */
+fun FontCache.Family.label(context: Context): String =
+    (variants.values.singleOrNull() as? FontCache.SystemFont)?.let { systemFontLabel(context, it.family) } ?: displayName
+
+private fun systemFontLabel(context: Context, family: String): String? = when (family) {
+    "sans-serif" -> R.string.lilaunch_font_default
+    "sans-serif-medium" -> R.string.lilaunch_font_default_medium
+    "sans-serif-condensed" -> R.string.lilaunch_font_condensed
+    else -> null
+}?.let(context::getString)

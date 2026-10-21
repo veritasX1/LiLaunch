@@ -130,6 +130,9 @@
     <string name="lilaunch_widget_remove">Remove Widget</string>
     <string name="lilaunch_back">Back</string>
     <string name="lilaunch_more">More</string>
+    <string name="lilaunch_font_default">Default</string>
+    <string name="lilaunch_font_default_medium">Default Medium</string>
+    <string name="lilaunch_font_condensed">Condensed</string>
     <string name="lilaunch_font_title">Font</string>
     <string name="lilaunch_search_pill_label">Show on Home Screen</string>
     <string name="lilaunch_models_label">AI Models</string>

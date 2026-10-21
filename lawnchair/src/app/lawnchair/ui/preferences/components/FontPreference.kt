@@ -4,6 +4,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import app.lawnchair.font.label
 import app.lawnchair.preferences.BasePreferenceManager
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.ui.preferences.LocalNavController
@@ -27,7 +28,8 @@ fun FontPreference(
         description = {
             val font = fontPref.getAdapter().state.value
             Text(
-                text = font.fullDisplayName,
+                // LiLaunch (c9d8ee28 A4): „Standard“ statt „sans-serif“
+                text = font.label(LocalContext.current),
                 fontFamily = font.composeFontFamily,
             )
         },
