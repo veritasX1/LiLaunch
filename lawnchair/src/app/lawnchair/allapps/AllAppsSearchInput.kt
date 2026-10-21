@@ -126,6 +126,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         super.onFinishInflate()
 
         setupPadding()
+        if (onDarkGround) setupSpotlightPosition()
         bgAlphaAnimator.addUpdateListener { updateBgAlpha() }
 
         hint = ViewCompat.requireViewById(this, R.id.hint)
@@ -192,14 +193,15 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     showLens = lensIntent != null,
                 )
 
-                val backgroundColor = if (supportBlur) {
-                    ColorTokens.SearchboxHighlightBlur.resolveColor(context)
-                } else {
-                    ColorTokens.SearchboxHighlight.resolveColor(context)
+                val backgroundColor = when {
+                    // Spotlight: dunkle Kapsel (47,46,60) über dem Grund (Michelle 21.10., iOS 26.5)
+                    onDarkGround -> SPOTLIGHT_FIELD
+                    supportBlur -> ColorTokens.SearchboxHighlightBlur.resolveColor(context)
+                    else -> ColorTokens.SearchboxHighlight.resolveColor(context)
                 }
 
                 val backgroundAlpha by animateIntAsState(
-                    if (isFocused || !queryEmpty) 0 else 100,
+                    if (onDarkGround || !(isFocused || !queryEmpty)) 100 else 0,
                 )
 
                 // Ignore other theme attributes to preserve existing behavior
@@ -527,6 +529,45 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         appsView.mSearchRecyclerView.onSearchResultsChanged()
     }
 
+    // LiLaunch (f5290c23): Suchfeld wie Spotlight UNTEN über der Tastatur (Olaf 21.10.: „mach wie am
+    // iphone“). Das Layout bleibt oben, das Feld wird verschoben, bis seine Unterkante
+    // [SPOTLIGHT_MARGIN_DP] über Tastatur bzw. Gestenleiste liegt – auch während die Tastatur einfährt.
+    private var imeBottom = 0
+
+    private fun setupSpotlightPosition() {
+        addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSpotlightPosition() }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+            updateSpotlightPosition()
+            insets
+        }
+        androidx.core.view.ViewCompat.setWindowInsetsAnimationCallback(
+            this,
+            object : androidx.core.view.WindowInsetsAnimationCompat.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(
+                    insets: androidx.core.view.WindowInsetsCompat,
+                    running: List<androidx.core.view.WindowInsetsAnimationCompat>,
+                ): androidx.core.view.WindowInsetsCompat {
+                    imeBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+                    updateSpotlightPosition()
+                    return insets
+                }
+            },
+        )
+    }
+
+    private fun updateSpotlightPosition() {
+        val container = parent as? View ?: return
+        if (height == 0 || container.height == 0 || !isAttachedToWindow) return
+        val bars = rootWindowInsets?.getInsets(android.view.WindowInsets.Type.systemBars())?.bottom ?: 0
+        val margin = SPOTLIGHT_MARGIN_DP * resources.displayMetrics.density
+        // In Koordinaten des Containers (reicht bis zum unteren Bildschirmrand), unabhängig davon,
+        // wo das Blatt beim Einfahren gerade steht
+        val target = container.height - maxOf(imeBottom, bars) - margin - height
+        val y = target - top
+        if (y != translationY) translationY = y
+    }
+
     override fun setInsets(insets: Rect) {
         (layoutParams as MarginLayoutParams).apply {
             topMargin = when {
@@ -576,3 +617,6 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         requestLayout()
     }
 }
+
+private const val SPOTLIGHT_FIELD = 0xFF2F2E3C.toInt()
+private const val SPOTLIGHT_MARGIN_DP = 8f

@@ -17,7 +17,11 @@ class LawnchairSearchRecyclerView @JvmOverloads constructor(
         // ab x 284 von 1080) statt des App-Übersicht-Rands × Faktor
         if (li.material.LiMaterialRegel.unschaerfeMoeglich(context)) {
             val side = (SPOTLIGHT_SIDE_DP * resources.displayMetrics.density).toInt()
-            super.setPadding(side, top, side, bottom)
+            // Das Suchfeld steht unten (AllAppsSearchInput): oben kein Platz für es, unten so viel, dass
+            // die letzten Treffer über dem Feld enden
+            val field = resources.getDimensionPixelSize(R.dimen.search_box_height) + side
+            super.setPadding(side, side / 2, side, bottom + field)
+            clipToPadding = false
             return
         }
         val extraPadding = resources.getDimensionPixelSize(R.dimen.search_result_recycler_view_padding)
