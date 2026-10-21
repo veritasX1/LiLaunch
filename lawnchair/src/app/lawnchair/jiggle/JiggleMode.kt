@@ -684,7 +684,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     }
 
     companion object {
-        private const val WIGGLE_DEGREES = 2.7
+        // Geeicht am Messweg (drehung.py): 2,7 ergab im Mittel ±1,5–1,6°, iPhone ±2,7° (Michelle 0.2.167)
+        private const val WIGGLE_DEGREES = 4.6
         private const val WIGGLE_PERIOD_MS = 262.5
         private const val WIGGLE_PERIOD_SPREAD_MS = 25.0
         // Anteil der dritten Oberschwingung: flacht die Spitzen ab (Verweilen an den Umkehrpunkten)
