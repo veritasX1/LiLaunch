@@ -2180,40 +2180,18 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
     }
 
-    // LiLaunch: Namen auf der Glasplatte hell oder dunkel nach dem Grund unter jedem Namen, wie die
-    // Suchkapsel (Michelle 0.2.161: dunkle Schrift über Blau 2,39:1). Merkt sich die Wahl je Symbol.
-    private final android.graphics.RectF mLabelRect = new android.graphics.RectF();
-    private final java.util.WeakHashMap<View, Boolean> mLabelDark = new java.util.WeakHashMap<>();
+    // LiLaunch: Namen auf der Glasplatte wie am iPhone (iOS 26.5, Michelle 21.10.) immer weiß mit weichem
+    // Schatten, auch über heller Platte – nicht dunkel nach dem Grund (0.2.163). Einmal je Symbol.
+    private final java.util.WeakHashMap<View, Boolean> mLabelStyled = new java.util.WeakHashMap<>();
 
     private void updateLabelContrast() {
         if (isInAppDrawer() || mBackground.getBounds().isEmpty()) return;
-        float frost = li.material.LiGlas.REGULAR.getFrostDp();
-        boolean dunkel = li.material.LiMaterial.Companion.istDunkel(getContext());
-        // REGULAR-Füllung: #747480 @8 % hell, #767680 @12 % dunkel
-        double fuellung = 0.1845;
-        double anteil = dunkel ? 0.12 : 0.08;
+        float d = getResources().getDisplayMetrics().density;
         for (View v : getItemsOnPage(mContent.getNextPage())) {
-            if (!(v instanceof com.android.launcher3.BubbleTextView icon) || icon.getWidth() == 0) continue;
-            int top = icon.getTotalPaddingTop();
-            if (top <= 0 || top >= icon.getHeight()) continue;
-            mLabelRect.set(0, top, icon.getWidth(), icon.getHeight());
-            // Symbolkoordinaten → Ordner
-            View p = icon;
-            while (p != null && p != this) {
-                mLabelRect.offset(p.getLeft() - p.getScrollX(), p.getTop() - p.getScrollY());
-                p = p.getParent() instanceof View pv ? pv : null;
-            }
-            if (p == null) continue;
-            double l = app.lawnchair.wallpaper.LiWallpaper.luminanzUnter(this, mLabelRect, frost, false);
-            if (l < 0) continue;
-            double grund = l * (1 - anteil) + fuellung * anteil;
-            double weiss = 1.05 / (grund + 0.05);
-            double schwarz = (grund + 0.05) / 0.05;
-            Boolean alt = mLabelDark.get(icon);
-            boolean dark = Boolean.TRUE.equals(alt) ? schwarz > weiss * 0.8 : schwarz > weiss * 1.25;
-            if (alt != null && alt == dark) continue;
-            mLabelDark.put(icon, dark);
-            icon.setTextColor(dark ? 0xD9000000 : Color.WHITE);
+            if (!(v instanceof com.android.launcher3.BubbleTextView icon) || mLabelStyled.containsKey(icon)) continue;
+            mLabelStyled.put(icon, true);
+            icon.setTextColor(Color.WHITE);
+            icon.setShadowLayer(2 * d, 0, 0.5f * d, 0x66000000);
         }
     }
 
