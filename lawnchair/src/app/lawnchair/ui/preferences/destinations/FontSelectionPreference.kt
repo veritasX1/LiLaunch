@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.ui.AndroidText
 import app.lawnchair.ui.OverflowMenu
+import app.lawnchair.ui.preferences.components.controls.CheckmarkPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
@@ -208,7 +208,9 @@ private fun FontSelectionItem(
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
     val selected = family.variants.any { it.value == adapter.state.value }
-    PreferenceTemplate(
+    // LiLaunch (c9d8ee28 A1): Häkchen rechts wie iOS-Listen statt Radioknopf vorn
+    CheckmarkPreference(
+        selected = selected,
         modifier = modifier,
         onClick = {
             adapter.onChange(family.default)
@@ -224,12 +226,6 @@ private fun FontSelectionItem(
                     fontFamily = family.default.composeFontFamily,
                 )
             }
-        },
-        startWidget = {
-            RadioButton(
-                selected = selected,
-                onClick = null,
-            )
         },
         endWidget = when {
             selected && family.variants.size > 1 -> {

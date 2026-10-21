@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +47,7 @@ import app.lawnchair.preferences2.asState
 import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
+import app.lawnchair.ui.preferences.components.controls.CheckmarkPreference
 import app.lawnchair.ui.preferences.components.controls.ListPreferenceEntry
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
@@ -152,17 +152,12 @@ private fun ShapeTabContent(currentTab: ShapeRoute) {
         heading = stringResource(id = R.string.presets),
     ) {
         entries.forEach { item ->
-            PreferenceTemplate(
+            // LiLaunch (c9d8ee28 A1): Häkchen rechts wie iOS-Listen, Vorschau als Bild vorn
+            CheckmarkPreference(
                 title = { Text(item.label()) },
+                selected = item.value == shapeAdapter.state.value,
                 enabled = item.enabled,
                 startWidget = {
-                    RadioButton(
-                        selected = item.value == shapeAdapter.state.value,
-                        onClick = null,
-                        enabled = item.enabled,
-                    )
-                },
-                endWidget = {
                     IconShapePreview(iconShape = item.value)
                 },
                 onClick = if (item.enabled) {
@@ -181,16 +176,11 @@ private fun CustomIconShapePreferenceOption(
     customIconShape: IconShape,
     modifier: Modifier = Modifier,
 ) {
-    PreferenceTemplate(
+    CheckmarkPreference(
         title = { Text(stringResource(id = R.string.custom)) },
+        selected = IconShape.isCustomShape(iconShapeAdapter.state.value),
         modifier = modifier,
         startWidget = {
-            RadioButton(
-                selected = IconShape.isCustomShape(iconShapeAdapter.state.value),
-                onClick = null,
-            )
-        },
-        endWidget = {
             IconShapePreview(iconShape = customIconShape)
         },
         onClick = {
