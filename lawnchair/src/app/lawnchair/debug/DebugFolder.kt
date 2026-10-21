@@ -206,7 +206,8 @@ class DebugFolder(private val launcher: Launcher) {
         val name = spec.substringBefore('|').trim()
         val actionName = spec.substringAfter('|', "").trim()
         val workspace = launcher.workspace
-        val layouts = listOfNotNull(workspace.getPageAt(workspace.currentPage) as? CellLayout, launcher.hotseat)
+        // Hotseat ist hier nicht als CellLayout typisiert – beide ausdrücklich casten
+        val layouts = listOfNotNull<CellLayout>(workspace.getPageAt(workspace.currentPage) as? CellLayout, launcher.hotseat as? CellLayout)
         val views = layouts.flatMap { layout ->
             val children = layout.shortcutsAndWidgets
             (0 until children.childCount).map { children.getChildAt(it) }
