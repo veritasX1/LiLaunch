@@ -21,6 +21,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -28,11 +29,13 @@ import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.InputType
 import android.text.TextPaint
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
@@ -185,6 +188,7 @@ class CupertinoAlert(private val context: Context) {
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(DIM)
             LiMaterialEffekt.fensterUnschaerfe(this, stufe().aufloesen(context))
+            glassShadow(this, dp(CORNER_DP), LiMaterial.istDunkel(context))
             // Tastatur gleich beim Öffnen wie iOS
             if (field != null) setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
@@ -195,6 +199,7 @@ class CupertinoAlert(private val context: Context) {
 
     private fun stufe() = if (LiMaterial.istDunkel(context)) LiMaterial.THICK else LiMaterial.REGULAR
 
+    /** Nebeneinander nur bei voller Schriftgröße (17 sp); verkleinert wird erst in gestapelten Kapseln. */
     private fun fitsHalf(label: CharSequence): Boolean {
         val paint = TextPaint().apply {
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP, context.resources.displayMetrics)
@@ -221,6 +226,7 @@ class CupertinoAlert(private val context: Context) {
         typeface = semiboldTypeface()
         minHeight = dp(BUTTON_HEIGHT_DP).toInt()
         setPadding(dp(BUTTON_SIDE_DP).toInt(), 0, dp(BUTTON_SIDE_DP).toInt(), 0)
+        fitCapsuleLabel(BUTTON_SP)
         background = capsuleButtonBackground(
             context,
             if (action === preferred) R.color.lilaunch_alert_preferred_fill else R.color.lilaunch_alert_button_fill,
@@ -362,6 +368,50 @@ internal fun capsuleButtonBackground(
     }.apply { setColor(context.getColor(fill)) }
     return RippleDrawable(ColorStateList.valueOf(context.getColor(R.color.lilaunch_alert_button_pressed)), capsule, null)
 }
+
+/**
+ * Beschriftung einer Kapsel wie UIKit adjustsFontSizeToFitWidth (b3a754d4, Michelle 0.2.133: „Vom
+ * Home-Bildschirm entfernen“ brach in der Kapsel um): einzeilig, gleichmäßig verkleinert von [maxSp]
+ * bis [CAPSULE_MIN_SP] (Annahme, minimumScaleFactor ist nicht belegt), darunter „…“.
+ */
+internal fun TextView.fitCapsuleLabel(maxSp: Float) {
+    maxLines = 1
+    ellipsize = TextUtils.TruncateAt.END
+    setAutoSizeTextTypeUniformWithConfiguration(CAPSULE_MIN_SP, maxSp.toInt(), 1, TypedValue.COMPLEX_UNIT_SP)
+}
+
+private const val CAPSULE_MIN_SP = 12
+
+/**
+ * Schatten unter dem Glas nach Kit 27 (Liquid Glass Regular: y 8, Blur 48, #000 25 % hell / 45 %
+ * dunkel), für Hinweisbox und Popover (b3a754d4). Weg: Fenster-Elevation. Window.setElevation legt
+ * Surface-Insets an, der Schatten fällt also neben die Box, ohne das Fenster zu vergrößern. Ein
+ * eigener Schattenrand bräuchte ein größeres Fenster, und die Fensterunschärfe deckt immer das ganze
+ * Fenster (LiMaterialEffekt, LiBoard bea5d6cf) – um die Box läge ein unscharfer Saum. FLAG_DIM_BEHIND
+ * dunkelt unter dem Fenster samt Schatten ab, das passt. Den Umriss gibt ein eigener Provider vor:
+ * der durchsichtige Fenstergrund meldet Deckkraft 0 und würfe keinen Schatten. Android rechnet mit
+ * einer Lichtquelle statt Versatz und Blur – Höhe und Farben sind eine Annäherung (Annahme).
+ */
+internal fun glassShadow(window: Window, cornerPx: Float, dunkel: Boolean) {
+    val decor = window.decorView
+    decor.outlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            outline.setRoundRect(0, 0, view.width, view.height, cornerPx)
+            outline.alpha = 1f
+        }
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // Das System begrenzt mit spotShadowAlpha; hell deshalb anteilig 25/45 des dunklen Werts
+        val color = if (dunkel) Color.BLACK else Color.argb(SHADOW_LIGHT_ALPHA, 0, 0, 0)
+        decor.outlineSpotShadowColor = color
+        decor.outlineAmbientShadowColor = color
+    }
+    window.setElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, SHADOW_ELEVATION_DP, decor.resources.displayMetrics))
+}
+
+// Blur 48 ≈ halbe Höhe der Lichtquelle (Annahme); 142 = 25/45 von 255
+private const val SHADOW_ELEVATION_DP = 24f
+private const val SHADOW_LIGHT_ALPHA = 142
 
 /** Semibold (600) wie das Kit iOS 27 für Aktionen; vor Android 9 gibt es kein Gewicht, dann Medium. */
 internal fun semiboldTypeface(): Typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {

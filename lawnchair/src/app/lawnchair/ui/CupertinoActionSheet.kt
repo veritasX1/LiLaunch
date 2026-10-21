@@ -123,7 +123,7 @@ class CupertinoActionSheet(private val context: Context) {
 
     /**
      * Popover am Auslöser ([anchor] in Bildschirmkoordinaten). Annahmen (nicht im Kit): kein
-     * Abdunkeln, 8 dp Abstand zum Auslöser, Titel in secondaryLabel, kein Schatten unter dem Glas.
+     * Abdunkeln, 8 dp Abstand zum Auslöser. Schatten wie die Hinweisbox ([glassShadow]).
      */
     private fun showPopover(title: CharSequence?, actions: List<CupertinoAlert.Action>, anchor: Rect) {
         // Durchscheinendes Theme: nur dann zeigt das System die Fensterunschärfe (wie CupertinoAlert)
@@ -141,8 +141,10 @@ class CupertinoActionSheet(private val context: Context) {
         }
         if (title != null) {
             card.addView(
-                text(title, POPOVER_TITLE_SP, color = context.getColor(R.color.lilaunch_alert_secondary_text)).apply {
+                // Kit 27: Titel wie in der Hinweisbox, Semibold 17/22 in Textfarbe (Michelle 21.10.)
+                text(title, POPOVER_TITLE_SP, color = context.getColor(R.color.lilaunch_jiggle_text)).apply {
                     gravity = Gravity.START
+                    typeface = semiboldTypeface()
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) lineHeight = dp(POPOVER_LINE_DP).toInt()
                     val side = dp(POPOVER_TITLE_SIDE_DP).toInt()
                     setPadding(side, dp(POPOVER_TITLE_TOP_DP).toInt(), side, dp(POPOVER_TITLE_BOTTOM_DP).toInt())
@@ -190,6 +192,7 @@ class CupertinoActionSheet(private val context: Context) {
                 it.y = y
             }
             LiMaterialEffekt.fensterUnschaerfe(this, stufe.aufloesen(context))
+            glassShadow(this, dp(CORNER_DP), LiMaterial.istDunkel(context))
         }
         dialog.show()
     }
@@ -235,6 +238,7 @@ class CupertinoActionSheet(private val context: Context) {
         minHeight = dp(BUTTON_HEIGHT_DP).toInt()
         val pad = dp(BUTTON_SIDE_DP).toInt()
         setPadding(pad, 0, pad, 0)
+        fitCapsuleLabel(BUTTON_SP)
         background = capsuleButtonBackground(context)
         setOnClickListener {
             dialog.dismiss()
