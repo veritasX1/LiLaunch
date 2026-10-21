@@ -106,7 +106,16 @@ class BackdropPainter {
         // RuntimeShader nur auf Hardware-Leinwand: drawToBitmap (Menü-Bild des Ordners) zeichnet in
         // Software und stürzte sonst ab (Michelle 0.2.128) – dann wie ohne Glas
         val useGlass = glas != null && glasFlaeche != null && LiGlas.moeglich() && glasCanvas?.isHardwareAccelerated == true
-        val bitmap = (if (useGlass) LiWallpaper.glassBitmap() else null) ?: LiWallpaper.surfaceBitmap()
+        // Glas: Fassung nach Frost-Stufe des Kits; ist sie (noch) nicht da, z. B. kurz nach dem Start,
+        // null = deckende Platte statt der weichen Material-Fassung (Michelle 0.2.152: ≈ 3 s Streifen)
+        val bitmap = if (useGlass) {
+            LiWallpaper.glassBitmap(glas!!.frostDp) ?: run {
+                drawnValid = false
+                return null
+            }
+        } else {
+            LiWallpaper.surfaceBitmap()
+        }
         val screen = LiWallpaper.screen
         if (bitmap == null || screen.x == 0 || screen.y == 0 || (!inLauncher(host) && previewRoot == null)) {
             drawnValid = false

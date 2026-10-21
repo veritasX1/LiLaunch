@@ -60,6 +60,11 @@ object LiWallpaper {
     // ohne das Hintergrundbild zu lesen (das darf LiLaunch nicht)
     private const val SOURCE_PREFIX = "lilaunch-wallpaper-src-"
 
+    // Quelle der Glas-Fassungen in halber Auflösung (5bcd0bf6, Olaf 21.10. „frosted glass, nicht liquid
+    // glass“): Das Kit-Glas ist fast scharf (Frost Dock 3), die Achtel-Quelle wäre selbst schon zu weich
+    private const val GLASS_SOURCE_PREFIX = "lilaunch-wallpaper-glas-"
+    private const val GLASS_SCALE = 2
+
     // Die unscharfe Fassung wird so stark verkleinert; beim Zeichnen wird sie wieder aufgezogen
     private const val SCALE = 8
 
@@ -74,20 +79,22 @@ object LiWallpaper {
     @Volatile
     private var surfaceSigmaDp = SURFACE_SIGMA_DP
 
-    // Fassung unter Liquid Glass (5bcd0bf6): schwächer unscharf als die Materialien, sonst verschiebt
-    // die Linse nur gleichförmige Fläche (Michelle 0.2.122). Das Kit nennt den Wert nicht; 20 dp sieht
-    // am ehesten aus wie iOS 26.5 Regular, 6 dp war fast klar (Michelle 0.2.126, --ef glassigma)
-    private const val GLASS_SIGMA_DP = 20f
+    // Fassungen unter Liquid Glass (5bcd0bf6) je Frost-Stufe des Kits (C.1, Figma-Effekt GLASS: Dock 3,
+    // Small/Clear 6, Medium/Large 16). Figma-Unschärfe v entspricht CSS blur(v/2) → σ = Frost / 2.
+    // Bis 0.2.153 σ 20 dp für alle – Milchglas wie iOS 18, die Linse verschob nur gleichförmige Fläche
+    // (Michelle 0.2.152: 24 statt 124 Stufen Restkontrast, Olaf „frosted glass, nicht liquid glass“)
+    val GLASS_FROSTS = floatArrayOf(3f, 6f, 16f)
+
+    // Messschalter (DEBUG_FOLDER --ef glassigma <dp>): ein σ für alle Stufen, 0 = Kit
+    @Volatile
+    private var glassSigmaOverrideDp = 0f
+
+    // Glas-Fassungen je Frost, aus derselben Quelle, gehören immer zu [cached]
+    @Volatile
+    private var cachedGlass: Map<Float, Bitmap>? = null
 
     @Volatile
-    private var glassSigmaDp = GLASS_SIGMA_DP
-
-    // Dritte Fassung für die Glasflächen, aus derselben Quelle, gehört immer zu [cached]
-    @Volatile
-    private var cachedGlass: Bitmap? = null
-
-    @Volatile
-    private var glassSurface: Bitmap? = null
+    private var glassSurface: Map<Float, Bitmap>? = null
 
     // Zweite Fassung für die Schnellaktionen (LiMaterial.Hintergrund, Vorlage Radius 15), aus
     // derselben Quelle, ≈ 160 KB; gehört immer zu [cached]
@@ -245,8 +252,24 @@ object LiWallpaper {
     /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
     fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else surface
 
-    /** Leicht unscharfe Fassung unter Liquid Glass, null = keine (dann [surfaceBitmap]). */
-    fun glassBitmap(): Bitmap? = if (debugSurfacesOff) null else glassSurface
+    /** Fassung unter Liquid Glass für die Frost-Stufe [frost] (Kit-Wert), null = keine (dann deckend). */
+    fun glassBitmap(frost: Float): Bitmap? = if (debugSurfacesOff) null else glassSurface?.get(frost)
+
+    /**
+     * Glas-Fassungen aus der Quelle in halber Auflösung [half] oder – Bild vor 0.2.154 gesetzt, nur die
+     * Achtel-Quelle [small] vorhanden – aus dieser (dann gröber; Bild einmal neu über LiLaunch setzen).
+     */
+    private fun glassFrom(half: Bitmap?, small: Bitmap?, density: Float): Map<Float, Bitmap>? {
+        val (source, scale) = when {
+            half != null -> half to GLASS_SCALE
+            small != null -> small to SCALE
+            else -> return null
+        }
+        return GLASS_FROSTS.associateWith { frost ->
+            val sigma = if (glassSigmaOverrideDp > 0f) glassSigmaOverrideDp else frost / 2f
+            blur(source.copy(Bitmap.Config.ARGB_8888, true), density, sigma, scale)
+        }
+    }
 
     /**
      * Abgleich mit dem aktuellen Hintergrundbild (Start, onResume, Bildwechsel): lädt die Fassung
@@ -318,11 +341,16 @@ object LiWallpaper {
         val bitmap = home
         val id = manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
         val source = downscale(bitmap)
+        val glassSource = downscale(bitmap, GLASS_SCALE)
         bitmap.recycle()
         val blurred = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, surfaceSigmaDp)
         val menu = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, LiMaterial.Hintergrund.SCHNELLAKTIONEN_RADIUS_DP)
-        val glass = blur(source.copy(Bitmap.Config.ARGB_8888, true), density, glassSigmaDp)
+        val glass = glassFrom(glassSource, source, density)
         deleteFiles(context)
+        File(context.noBackupFilesDir, "$GLASS_SOURCE_PREFIX$id$SUFFIX").outputStream().use {
+            glassSource.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+        glassSource.recycle()
         File(context.noBackupFilesDir, "$SOURCE_PREFIX$id$SUFFIX").outputStream().use {
             source.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
@@ -380,7 +408,10 @@ object LiWallpaper {
         val fromSource = small?.copy(Bitmap.Config.ARGB_8888, true)?.let { blur(it, density, surfaceSigmaDp) }
         cachedMenu = small?.copy(Bitmap.Config.ARGB_8888, true)
             ?.let { blur(it, density, LiMaterial.Hintergrund.SCHNELLAKTIONEN_RADIUS_DP) }
-        cachedGlass = small?.copy(Bitmap.Config.ARGB_8888, true)?.let { blur(it, density, glassSigmaDp) }
+        val glassSource = File(context.noBackupFilesDir, "$GLASS_SOURCE_PREFIX$id$SUFFIX")
+        val half = if (glassSource.exists()) BitmapFactory.decodeFile(glassSource.path) else null
+        cachedGlass = glassFrom(half, small, density)
+        half?.recycle()
         small?.recycle()
         (fromSource ?: BitmapFactory.decodeFile(file.path))?.let { cached = id to it }
     }
@@ -399,7 +430,7 @@ object LiWallpaper {
     /** Wie [debugSetSigma], für die Glas-Fassung (DEBUG_FOLDER --ef glassigma <dp>). */
     @WorkerThread
     fun debugSetGlassSigma(context: Context, sigmaDp: Float): Boolean {
-        glassSigmaDp = if (sigmaDp > 0f) sigmaDp else GLASS_SIGMA_DP
+        glassSigmaOverrideDp = sigmaDp.coerceAtLeast(0f)
         return debugRecompute(context)
     }
 
@@ -421,8 +452,9 @@ object LiWallpaper {
         context.noBackupFilesDir.listFiles { _, name -> name.startsWith(PREFIX) }?.firstOrNull()
 
     private fun deleteFiles(context: Context) {
-        context.noBackupFilesDir.listFiles { _, name -> name.startsWith(PREFIX) || name.startsWith(SOURCE_PREFIX) }
-            ?.forEach { it.delete() }
+        context.noBackupFilesDir.listFiles { _, name ->
+            name.startsWith(PREFIX) || name.startsWith(SOURCE_PREFIX) || name.startsWith(GLASS_SOURCE_PREFIX)
+        }?.forEach { it.delete() }
     }
 
     /** Bildschirmgröße im Hochformat, mit Statusleiste und Navigationsleiste. */
@@ -468,17 +500,17 @@ object LiWallpaper {
     /** Weichgezeichnete Vorschau für „Weichzeichnen“ (gleiches Verfahren wie beim Setzen). */
     fun softenedPreview(bitmap: Bitmap, density: Float): Bitmap = blur(downscale(bitmap), density, SOFTEN_SIGMA_DP)
 
-    /** Auf 1/[SCALE] verkleinert, veränderbar (Grundlage für [blur]). */
-    private fun downscale(bitmap: Bitmap): Bitmap = Bitmap.createScaledBitmap(
-        bitmap, max(1, bitmap.width / SCALE), max(1, bitmap.height / SCALE), true,
+    /** Auf 1/[scale] verkleinert, veränderbar (Grundlage für [blur]). */
+    private fun downscale(bitmap: Bitmap, scale: Int = SCALE): Bitmap = Bitmap.createScaledBitmap(
+        bitmap, max(1, bitmap.width / scale), max(1, bitmap.height / scale), true,
     ).copy(Bitmap.Config.ARGB_8888, true)
 
     /**
      * Weichzeichnen einer mit [downscale] verkleinerten, veränderbaren Fassung an Ort und Stelle
-     * (dreimal Kastenfilter ≈ Gauß), [sigmaDp] bezogen auf die volle Bildgröße.
+     * (dreimal Kastenfilter ≈ Gauß), [sigmaDp] bezogen auf die volle Bildgröße, [scale] = Verkleinerung.
      */
-    private fun blur(small: Bitmap, density: Float, sigmaDp: Float): Bitmap {
-        val sigma = sigmaDp * density / SCALE
+    private fun blur(small: Bitmap, density: Float, sigmaDp: Float, scale: Int = SCALE): Bitmap {
+        val sigma = sigmaDp * density / scale
         // Drei Kastenfilter der Breite 2r+1 haben zusammen die Varianz r(r+1)
         val radius = max(1, ((sqrt(1f + 4f * sigma * sigma) - 1f) / 2f).roundToInt())
         val w = small.width
