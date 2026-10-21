@@ -44,6 +44,8 @@ import li.material.LiMaterialRegel
  * über dem Glas statt Füllung/Schichten (Clear-Glas mit Abdunklung, z. B. Widget-Platte), 0 = keine.
  * [textContrast]: Die Tönung wird stärker, wenn weiße Schrift über der hellsten Stelle des Ausschnitts
  * sonst unter 4,5:1 fiele (HIG/WCAG für kleine Schrift); [glassTint] ist dann die Mindest-Abdunklung.
+ * [rimOutside]: Fläche um [RIM_INSET_DP] eingerückt, Randlinie und Seitenkanten wie im Kit außen
+ * (innen auf der dunklen Platte war die Linie unsichtbar, Michelle 0.2.155).
  */
 class MaterialPlateDrawable @JvmOverloads constructor(
     private val host: View,
@@ -55,6 +57,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     private val fallback: Int = 0,
     private val glassTint: Int = 0,
     private val textContrast: Boolean = false,
+    private val rimOutside: Boolean = false,
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
@@ -68,6 +71,10 @@ class MaterialPlateDrawable @JvmOverloads constructor(
 
     override fun onBoundsChange(bounds: Rect) {
         rect.set(bounds)
+        if (rimOutside) {
+            val inset = RIM_INSET_DP * host.resources.displayMetrics.density
+            rect.inset(inset, inset)
+        }
         path.reset()
         corner = if (capsule) rect.height() / 2f else cornerPx
         val c = corner
@@ -161,7 +168,11 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         val glas = glas ?: return
         backdrop.glasKante(canvas, host, glas, rect, corner, 1f)?.let { canvas.drawPath(path, it) }
         backdrop.glasBurn(canvas, host, glas, rect, corner, 1f)?.let { canvas.drawPath(path, it) }
-        backdrop.glasRand(host, glas, 1f)?.let { canvas.drawPath(path, it) }
+        if (rimOutside) {
+            backdrop.glasRandZeichnen(canvas, host, glas, path, rect, 1f)
+        } else {
+            backdrop.glasRand(host, glas, 1f)?.let { canvas.drawPath(path, it) }
+        }
     }
 
     override fun getOutline(outline: Outline) {
@@ -174,4 +185,9 @@ class MaterialPlateDrawable @JvmOverloads constructor(
 
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    private companion object {
+        // Platz für Randlinie (0,5) und Seitenkanten (höchstens 0,5) außen
+        const val RIM_INSET_DP = 1f
+    }
 }
