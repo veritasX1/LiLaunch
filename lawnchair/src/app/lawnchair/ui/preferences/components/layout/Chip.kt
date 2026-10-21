@@ -5,7 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +71,8 @@ fun Chip(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(32.dp)
+            // LiLaunch (ad026645): mindestens 32, mit 200 % Schrift höher statt abgeschnitten
+            .heightIn(min = 32.dp)
             .clip(shape)
             .background(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = selectedProgress))
             .border(width = 1.dp, color = borderColor, shape = shape)
