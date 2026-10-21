@@ -45,7 +45,9 @@ import li.material.LiMaterialRegel
  * [textContrast]: Die Tönung wird stärker, wenn weiße Schrift über der hellsten Stelle des Ausschnitts
  * sonst unter 4,5:1 fiele (HIG/WCAG für kleine Schrift); [glassTint] ist dann die Mindest-Abdunklung.
  * [rimOutside]: Fläche um [RIM_INSET_DP] eingerückt, Randlinie und Seitenkanten wie im Kit außen
- * (innen auf der dunklen Platte war die Linie unsichtbar, Michelle 0.2.155).
+ * (innen auf der dunklen Platte war die Linie unsichtbar, Michelle 0.2.155). [shadow]: Schatten des
+ * Glases (Kit: y 8, Radius nach Stufe) vor der Fläche, nur außerhalb – der Aufrufer sorgt für Platz
+ * (Eltern mit clipChildren = false).
  */
 class MaterialPlateDrawable @JvmOverloads constructor(
     private val host: View,
@@ -58,6 +60,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     private val glassTint: Int = 0,
     private val textContrast: Boolean = false,
     private val rimOutside: Boolean = false,
+    private val shadow: Boolean = false,
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
@@ -99,6 +102,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         } else {
             null
         }
+        if (shadow && glas != null) backdrop.glasSchattenZeichnen(canvas, host, glas, path, rect, corner, 1f)
         if (paint == null) {
             fill.color = if (fallback != 0) fallback else stufe.ersatz(context)
             canvas.drawPath(path, fill)

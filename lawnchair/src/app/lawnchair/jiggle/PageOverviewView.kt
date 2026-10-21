@@ -103,7 +103,8 @@ class PageOverviewView(private val launcher: LawnchairLauncher) : AbstractFloati
             },
         )
 
-        val done = launcher.jiggleMode.pillButton(R.string.lilaunch_jiggle_done) { close(true) }
+        // ad026645: „Fertig“ getönt wie im Wackelmodus (Kit Small Prominent)
+        val done = launcher.jiggleMode.pillButton(R.string.lilaunch_jiggle_done, prominent = true) { close(true) }
         val bars = dragLayer.rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())
         content.addView(
             done,

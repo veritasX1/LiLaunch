@@ -18,6 +18,7 @@
 package app.lawnchair.jiggle
 
 import android.animation.ValueAnimator
+import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
@@ -507,11 +508,14 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     private fun showBar() {
         val container = FrameLayout(launcher)
         val edit = pillButton(R.string.lilaunch_jiggle_edit) { showEditMenu(it) }
-        val done = pillButton(R.string.lilaunch_jiggle_done) { exit() }
+        val done = pillButton(R.string.lilaunch_jiggle_done, prominent = true) { exit() }
         container.addView(edit, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.START or Gravity.CENTER_VERTICAL))
         container.addView(done, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END or Gravity.CENTER_VERTICAL))
         val side = dp(BAR_SIDE_MARGIN_DP).toInt()
         container.setPadding(side, 0, side, 0)
+        // Schatten und Seitenkanten von „Fertig“ (GETOENT) reichen über die Knöpfe hinaus
+        container.clipChildren = false
+        container.clipToPadding = false
 
         val lp = BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.gravity = Gravity.TOP
@@ -546,28 +550,38 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         container.translationY = top - visualInset
     }
 
-    /** Kapsel-Knopf wie „Bearbeiten“/„Fertig“, auch für die Seitenübersicht. */
-    fun pillButton(labelRes: Int, onClick: (View) -> Unit): TextView {
+    /**
+     * Kapsel-Knopf wie „Bearbeiten“/„Fertig“, auch für die Seitenübersicht. [prominent]: getönt wie
+     * iOS 27 „Fertig“ (Kit „Regular – Small, Prominent=True“, LiGlas.GETOENT, Schrift weiß).
+     */
+    fun pillButton(labelRes: Int, prominent: Boolean = false, onClick: (View) -> Unit): TextView {
         return TextView(launcher).apply {
             setText(labelRes)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(launcher.getColor(R.color.lilaunch_jiggle_text))
+            setTextColor(if (prominent) Color.WHITE else launcher.getColor(R.color.lilaunch_jiggle_text))
             minHeight = dp(MIN_TOUCH_DP).toInt()
             gravity = Gravity.CENTER
             // Tippfläche 44 dp (HIG Standard, ad026645; vorher 34), sichtbar nur eine flachere Kapsel
             val visualInset = ((dp(MIN_TOUCH_DP) - dp(PILL_HEIGHT_DP)) / 2f).toInt()
             // Kleines Liquid Glass wie iOS 26/27 (5bcd0bf6, Michelle 0.2.130: bisher deckend); ohne
             // Fassung die bisherige Kapselfarbe. 1c1dbf2f: Radius immer halbe Höhe (200 % Schrift)
-            val pillColor = ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA)
+            val pillColor = if (prominent) {
+                prominentFallback()
+            } else {
+                ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA)
+            }
             background = InsetDrawable(
                 app.lawnchair.wallpaper.MaterialPlateDrawable(
                     this,
                     li.material.LiMaterial.ULTRA_THIN,
                     0f,
-                    glas = li.material.LiGlas.KLEIN,
+                    glas = if (prominent) li.material.LiGlas.GETOENT else li.material.LiGlas.KLEIN,
                     capsule = true,
                     fallback = pillColor,
+                    // Kit Prominent: kein Spread-0,5-Rand, aber Seitenkanten außen und Schatten wie Active
+                    rimOutside = prominent,
+                    shadow = prominent,
                 ),
                 0,
                 visualInset,
@@ -591,6 +605,17 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                 },
             )
         }
+    }
+
+    /**
+     * Deckende Fläche von „Fertig“ ohne Fassung/Unschärfe: der Akzent (#0088FF / #0091FF, Weiß 3,5 : 1
+     * bzw. 3,2 : 1 wie bei Apple). Bei „Kontrast erhöhen“ das dunklere Blau #0040DD (iOS „Accessible“
+     * systemBlue, Weiß 7,6 : 1; für Kit 27 nicht belegt – Annahme).
+     */
+    private fun prominentFallback(): Int = when {
+        li.material.LiMaterialRegel.kontrastErhoeht(launcher) -> PROMINENT_CONTRAST
+        li.material.LiMaterial.istDunkel(launcher) -> PROMINENT_DARK
+        else -> PROMINENT_LIGHT
     }
 
     /** „Bearbeiten“: dasselbe iOS-Menü wie beim langen Drücken (Michelle 0.2.57, S2). */
@@ -637,6 +662,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val MIN_TOUCH_DP = 44f
         private const val PILL_HEIGHT_DP = 27f
         private const val PILL_PADDING_DP = 20f
+        private const val PROMINENT_LIGHT = 0xFF0088FF.toInt()
+        private const val PROMINENT_DARK = 0xFF0091FF.toInt()
+        private const val PROMINENT_CONTRAST = 0xFF0040DD.toInt()
 
         private const val BAR_TOP_DP = 16f
         private const val BAR_GAP_DP = 2f
