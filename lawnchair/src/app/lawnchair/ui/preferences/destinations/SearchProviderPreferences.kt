@@ -58,7 +58,7 @@ fun SearchProviderPreferences(
                         selected = selected,
                         onClick = { adapter.onChange(newValue = qsbSearchProvider) },
                         onDownloadClick = { qsbSearchProvider.launchOnAppMarket(context = context) },
-                        onSponsorDisclaimerClick = {
+                        onSponsorDisclaimerClick = fun() {
                             // LiLaunch (c9d8ee28 A1): Hinweis wie iOS mit „OK“ statt Material-Blatt
                             CupertinoAlert(context).show(
                                 title,
