@@ -452,7 +452,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         private const val SCREEN_MARGIN_DP = 16f
         // iPhone: ≈ 22 % dunkler (Gold 221 → 171)
         private const val SCRIM_ALPHA = 0x38
-        private const val MENU_TINT_LIGHT = 0xD9F2F2F7.toInt()
+        // Michelle 0.2.172: 85 % #F2F2F7 ergab (225,224,233), iPhone 230–240
+        private const val MENU_TINT_LIGHT = 0xE6F7F7FA.toInt()
         private const val MENU_TINT_DARK = 0xD92C2C2E.toInt()
         private const val SHADOW_SCALE = 0.2f
         private const val START_SCALE = 0.85f
