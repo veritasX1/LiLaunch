@@ -387,6 +387,9 @@ fun LawnQsbUi(
                 ),
                 contentDescription = state.startIcon.contentDescription,
                 modifier = Modifier.size(24.dp),
+                // LiLaunch (f5290c23): auch die Lupe hell auf dem Spotlight-Grund (Michelle 0.2.173: 1,34:1)
+                colorFilter = LocalQsbIconTint.current.takeIf { it != ComposeColor.Unspecified }
+                    ?.let { androidx.compose.ui.graphics.ColorFilter.tint(it) },
             )
         }
 
