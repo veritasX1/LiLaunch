@@ -12,7 +12,7 @@ Stand 16-dev 6b426467a0 vom 18.10.2026:
   Copyright (c) 2024, Lawnchair
   Lizenz: Apache License 2.0, siehe LICENSE.txt
   Einzelne Lawnchair-Dateien stehen unter der GNU General Public License
-  Version 3 oder später (u. a. Flowerpot, FontCache, GoogleFontsListing,
+  Version 3 oder später (u. a. Flowerpot, FontCache,
   Symbolformen von paphonb@xda); ihre Köpfe nennen die Lizenz.
 
 Lawnchair beruht auf Launcher3 aus dem Android Open Source Project:

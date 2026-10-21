@@ -8,8 +8,8 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
-import app.lawnchair.LawnchairLauncher
 import app.lawnchair.launcher
+import app.lawnchair.ui.popup.CupertinoMenuView
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Smartspace
 import com.android.launcher3.CheckLongPressHelper
@@ -48,7 +48,8 @@ class SmartspaceViewContainer @JvmOverloads constructor(
         val launcher = context.launcher
         val pos = Rect()
         launcher.dragLayer.getDescendantRectRelativeToSelf(smartspaceView, pos)
-        OptionsPopupView.show<LawnchairLauncher>(launcher, RectF(pos), listOf(getCustomizeOption()), true)
+        // LiLaunch (36df8ebd): iOS-Menü statt OptionsPopupView
+        CupertinoMenuView.showOptions(launcher, RectF(pos), listOf(getCustomizeOption()))
     }
 
     private fun getCustomizeOption() = OptionsPopupView.OptionItem(

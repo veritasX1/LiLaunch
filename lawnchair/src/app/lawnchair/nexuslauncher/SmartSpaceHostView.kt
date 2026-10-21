@@ -9,7 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.View.OnLongClickListener
 import android.view.ViewGroup
-import app.lawnchair.LawnchairLauncher
+import app.lawnchair.ui.popup.CupertinoMenuView
 import app.lawnchair.util.unsafeLazy
 import com.android.launcher3.CheckLongPressHelper
 import com.android.launcher3.Launcher
@@ -18,7 +18,6 @@ import com.android.launcher3.logging.StatsLogManager.EventEnum
 import com.android.launcher3.qsb.QsbWidgetHostView
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.android.launcher3.views.BaseDragLayer.TouchCompleteListener
-import com.android.launcher3.views.OptionsPopupView
 import com.android.launcher3.views.OptionsPopupView.OptionItem
 import com.google.android.msdl.data.model.MSDLToken
 
@@ -56,7 +55,8 @@ sealed class SmartSpaceHostView(context: Context) :
             R.drawable.ic_smartspace_preferences,
             NexusLauncherEnum.SMARTSPACE_TAP_OR_LONGPRESS,
         ) { v: View -> openSettings(v) }
-        OptionsPopupView.show<LawnchairLauncher>(mLauncher, centerPos, listOf(item), true)
+        // LiLaunch (36df8ebd): iOS-Menü statt OptionsPopupView
+        CupertinoMenuView.showOptions(mLauncher, centerPos, listOf(item))
         return true
     }
 

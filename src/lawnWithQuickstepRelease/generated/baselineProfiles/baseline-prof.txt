@@ -412,10 +412,6 @@ Landroidx/compose/ui/text/font/SystemFontFamily;
 SPLandroidx/compose/ui/text/font/SystemFontFamily;-><clinit>()V
 SPLandroidx/compose/ui/text/font/SystemFontFamily;-><init>()V
 SPLandroidx/compose/ui/text/font/SystemFontFamily;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-Landroidx/compose/ui/text/googlefonts/GoogleFont$Provider;
-SPLandroidx/compose/ui/text/googlefonts/GoogleFont$Provider;-><clinit>()V
-SPLandroidx/compose/ui/text/googlefonts/GoogleFont$Provider;-><init>(Ljava/lang/String;Ljava/lang/String;I)V
-SPLandroidx/compose/ui/text/googlefonts/GoogleFont$Provider;-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/util/List;I)V
 Landroidx/concurrent/futures/AbstractResolvableFuture$SafeAtomicHelper$$ExternalSyntheticBackportWithForwarding0;
 SPLandroidx/concurrent/futures/AbstractResolvableFuture$SafeAtomicHelper$$ExternalSyntheticBackportWithForwarding0;->m(Ljava/util/concurrent/atomic/AtomicReferenceFieldUpdater;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
 Landroidx/constraintlayout/core/ArrayLinkedVariables;
@@ -4046,10 +4042,6 @@ Lapp/lawnchair/font/FontCache;
 SPLapp/lawnchair/font/FontCache;-><clinit>()V
 SPLapp/lawnchair/font/FontCache;-><init>(Landroid/content/Context;)V
 SPLapp/lawnchair/font/FontCache;->getTypeface(Lapp/lawnchair/font/FontCache$Font;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-SPLapp/lawnchair/font/FontCache;->getUiMedium()Lapp/lawnchair/font/FontCache$ResourceFont;
-SPLapp/lawnchair/font/FontCache;->getUiRegular()Lapp/lawnchair/font/FontCache$ResourceFont;
-SPLapp/lawnchair/font/FontCache;->getUiText()Lapp/lawnchair/font/FontCache$ResourceFont;
-SPLapp/lawnchair/font/FontCache;->getUiTextMedium()Lapp/lawnchair/font/FontCache$ResourceFont;
 SPLapp/lawnchair/font/FontCache;->loadFontAsync(Lapp/lawnchair/font/FontCache$Font;)Lkotlinx/coroutines/Deferred;
 Lapp/lawnchair/font/FontCache$$ExternalSyntheticLambda0;
 SPLapp/lawnchair/font/FontCache$$ExternalSyntheticLambda0;-><init>()V
@@ -4069,15 +4061,6 @@ Lapp/lawnchair/font/FontCache$LoadedFont;
 SPLapp/lawnchair/font/FontCache$LoadedFont;-><clinit>()V
 SPLapp/lawnchair/font/FontCache$LoadedFont;-><init>(Landroid/graphics/Typeface;)V
 SPLapp/lawnchair/font/FontCache$LoadedFont;->getTypeface()Landroid/graphics/Typeface;
-Lapp/lawnchair/font/FontCache$ResourceFont;
-SPLapp/lawnchair/font/FontCache$ResourceFont;-><clinit>()V
-SPLapp/lawnchair/font/FontCache$ResourceFont;-><init>(Landroid/content/Context;ILjava/lang/String;Ljava/util/Map;)V
-SPLapp/lawnchair/font/FontCache$ResourceFont;->hashCode()I
-Lapp/lawnchair/font/FontCache$ResourceFont$Companion;
-SPLapp/lawnchair/font/FontCache$ResourceFont$Companion;-><init>()V
-SPLapp/lawnchair/font/FontCache$ResourceFont$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-SPLapp/lawnchair/font/FontCache$ResourceFont$Companion;->access$createTypeface(Lapp/lawnchair/font/FontCache$ResourceFont$Companion;Landroid/content/Context;ILjava/util/Map;)Landroid/graphics/Typeface;
-SPLapp/lawnchair/font/FontCache$ResourceFont$Companion;->createTypeface(Landroid/content/Context;ILjava/util/Map;)Landroid/graphics/Typeface;
 Lapp/lawnchair/font/FontCache$TTFFont;
 SPLapp/lawnchair/font/FontCache$TTFFont;-><clinit>()V
 Lapp/lawnchair/font/FontCache$TTFFont$Companion;
@@ -4143,9 +4126,6 @@ SPLapp/lawnchair/font/FontManager_Factory;->create(Ldagger/internal/Provider;)La
 SPLapp/lawnchair/font/FontManager_Factory;->get()Lapp/lawnchair/font/FontManager;
 SPLapp/lawnchair/font/FontManager_Factory;->get()Ljava/lang/Object;
 SPLapp/lawnchair/font/FontManager_Factory;->newInstance(Landroid/content/Context;)Lapp/lawnchair/font/FontManager;
-Lapp/lawnchair/font/googlefonts/GoogleFontsListing_Factory;
-SPLapp/lawnchair/font/googlefonts/GoogleFontsListing_Factory;-><init>(Ldagger/internal/Provider;)V
-SPLapp/lawnchair/font/googlefonts/GoogleFontsListing_Factory;->create(Ldagger/internal/Provider;)Lapp/lawnchair/font/googlefonts/GoogleFontsListing_Factory;
 Lapp/lawnchair/gestures/GestureController;
 SPLapp/lawnchair/gestures/GestureController;-><clinit>()V
 SPLapp/lawnchair/gestures/GestureController;-><init>(Lapp/lawnchair/LawnchairLauncher;)V
