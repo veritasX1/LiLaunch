@@ -17,24 +17,33 @@
 package app.lawnchair.ui.preferences.components.layout
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
 import app.lawnchair.ui.preferences.components.LiCupertino
 import com.android.launcher3.R
-import li.ui.LiNavigationState
 import li.ui.LiNavigationLayout as LiUiNavigationLayout
+import li.ui.LiNavigationState
 
 /**
  * LiLaunch (c9d8ee28 A3, HIG Toolbars Regel 9): Kopfzeile wie iOS 26/27 statt Materials deckender
@@ -107,4 +116,32 @@ private object PageTitles {
         val i = keys.indexOf(id)
         return if (i > 0) titles[keys[i - 1]] else null
     }
+}
+
+/**
+ * LiLaunch (c9d8ee28, Michelle 0.2.143): Textknopf in der Kopfzeile wie iOS 27 („Fertig“ oben
+ * rechts statt Materials „Anwenden“ unten) – Akzentfarbe, Semibold 17, 44 hoch, steht in der
+ * Glaskapsel der Aktionen (LiGlasGruppe legt sie um den Text). Gesperrt in tertiärer Textfarbe.
+ */
+@Composable
+fun BarTextAction(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    Text(
+        text = text,
+        fontSize = 17.sp,
+        lineHeight = 22.sp,
+        letterSpacing = (-0.43).sp,
+        fontWeight = FontWeight.SemiBold,
+        color = if (enabled) LiCupertino.tint() else LiCupertino.tertiaryLabel(),
+        maxLines = 1,
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .wrapContentHeight()
+            .padding(horizontal = 16.dp),
+    )
 }

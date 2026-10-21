@@ -2,7 +2,6 @@ package app.lawnchair.ui.preferences.destinations
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +37,7 @@ import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.GridOverridesPreview
 import app.lawnchair.ui.preferences.components.controls.SliderPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.components.layout.BarTextAction
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import com.android.launcher3.InvariantDeviceProfile
@@ -51,39 +49,65 @@ fun HomeScreenGridPreferences(
 ) {
     val isExpandedScreen = LocalIsExpandedScreen.current
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+    // LiLaunch (c9d8ee28, Michelle 0.2.143): Zustand vor der Seite, damit „Fertig“ in der Kopfzeile
+    // ihn kennt (statt Materials „Anwenden“ unter den Reglern)
+    val prefs = preferenceManager()
+    val columnsAdapter = prefs.workspaceColumns.getAdapter()
+    val rowsAdapter = prefs.workspaceRows.getAdapter()
+    val hotseatColumnsAdapter = prefs.hotseatColumns.getAdapter()
+    val hotseatColumnsUnfoldedAdapter = prefs.hotseatColumnsUnfolded.getAdapter()
+    val increaseMaxGridSize = prefs.workspaceIncreaseMaxGridSize.getAdapter()
+    val isFoldable = InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_MULTI_DISPLAY
+
+    val originalColumns = remember { columnsAdapter.state.value }
+    val originalRows = remember { rowsAdapter.state.value }
+    val originalHotseatColumns = remember { hotseatColumnsAdapter.state.value }
+    val originalHotseatColumnsUnfolded = remember { hotseatColumnsUnfoldedAdapter.state.value }
+
+    val columns = rememberSaveable { mutableIntStateOf(originalColumns) }
+    val rows = rememberSaveable { mutableIntStateOf(originalRows) }
+    val hotseatColumns = rememberSaveable { mutableIntStateOf(originalHotseatColumns) }
+    val hotseatColumnsUnfolded = rememberSaveable {
+        mutableIntStateOf(originalHotseatColumnsUnfolded.coerceAtLeast(originalHotseatColumns))
+    }
+
+    LaunchedEffect(hotseatColumns.intValue) {
+        if (hotseatColumnsUnfolded.intValue < hotseatColumns.intValue) {
+            hotseatColumnsUnfolded.intValue = hotseatColumns.intValue
+        }
+    }
+
+    val navController = LocalNavController.current
+    val context = LocalContext.current
+    val applyOverrides = {
+        prefs.batchEdit {
+            columnsAdapter.onChange(columns.intValue)
+            rowsAdapter.onChange(rows.intValue)
+            hotseatColumnsAdapter.onChange(hotseatColumns.intValue)
+            hotseatColumnsUnfoldedAdapter.onChange(hotseatColumnsUnfolded.intValue)
+        }
+        InvariantDeviceProfile.INSTANCE.get(context).onPreferencesChanged(context)
+        navController.popBackStack()
+    }
+    val isChanged = columns.intValue != originalColumns ||
+        rows.intValue != originalRows ||
+        hotseatColumns.intValue != originalHotseatColumns ||
+        hotseatColumnsUnfolded.intValue != originalHotseatColumnsUnfolded
+
     PreferenceLayout(
         label = stringResource(id = R.string.home_screen_grid),
         modifier = modifier,
         isExpandedScreen = true,
         scrollState = null,
+        actions = {
+            BarTextAction(
+                text = stringResource(id = R.string.lilaunch_jiggle_done),
+                enabled = isChanged,
+                onClick = { applyOverrides() },
+            )
+        },
     ) {
         val controlsScrollState = rememberScrollState()
-        val prefs = preferenceManager()
-        val columnsAdapter = prefs.workspaceColumns.getAdapter()
-        val rowsAdapter = prefs.workspaceRows.getAdapter()
-        val hotseatColumnsAdapter = prefs.hotseatColumns.getAdapter()
-        val hotseatColumnsUnfoldedAdapter = prefs.hotseatColumnsUnfolded.getAdapter()
-        val increaseMaxGridSize = prefs.workspaceIncreaseMaxGridSize.getAdapter()
-        val isFoldable = InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_MULTI_DISPLAY
-
-        val originalColumns = remember { columnsAdapter.state.value }
-        val originalRows = remember { rowsAdapter.state.value }
-        val originalHotseatColumns = remember { hotseatColumnsAdapter.state.value }
-        val originalHotseatColumnsUnfolded = remember { hotseatColumnsUnfoldedAdapter.state.value }
-
-        val columns = rememberSaveable { mutableIntStateOf(originalColumns) }
-        val rows = rememberSaveable { mutableIntStateOf(originalRows) }
-        val hotseatColumns = rememberSaveable { mutableIntStateOf(originalHotseatColumns) }
-        val hotseatColumnsUnfolded = rememberSaveable {
-            mutableIntStateOf(originalHotseatColumnsUnfolded.coerceAtLeast(originalHotseatColumns))
-        }
-
-        LaunchedEffect(hotseatColumns.intValue) {
-            if (hotseatColumnsUnfolded.intValue < hotseatColumns.intValue) {
-                hotseatColumnsUnfolded.intValue = hotseatColumns.intValue
-            }
-        }
-
         val maxGridSize = if (increaseMaxGridSize.state.value) 20 else 10
 
         BoxWithConstraints(
@@ -207,42 +231,6 @@ fun HomeScreenGridPreferences(
                                     valueRange = 3..maxGridSize,
                                 )
                             }
-                        }
-                    }
-
-                    val navController = LocalNavController.current
-                    val context = LocalContext.current
-                    val applyOverrides = {
-                        prefs.batchEdit {
-                            columnsAdapter.onChange(columns.intValue)
-                            rowsAdapter.onChange(rows.intValue)
-                            hotseatColumnsAdapter.onChange(hotseatColumns.intValue)
-                            hotseatColumnsUnfoldedAdapter.onChange(hotseatColumnsUnfolded.intValue)
-                        }
-                        InvariantDeviceProfile.INSTANCE.get(context).onPreferencesChanged(context)
-                        navController.popBackStack()
-                    }
-
-                    val isChanged = columns.intValue != originalColumns ||
-                        rows.intValue != originalRows ||
-                        hotseatColumns.intValue != originalHotseatColumns ||
-                        hotseatColumnsUnfolded.intValue != originalHotseatColumnsUnfolded
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp)
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        Button(
-                            onClick = { applyOverrides() },
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxWidth(),
-                            enabled = isChanged,
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(text = stringResource(id = R.string.action_apply))
                         }
                     }
                 }

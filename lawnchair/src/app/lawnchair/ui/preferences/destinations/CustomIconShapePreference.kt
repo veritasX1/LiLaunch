@@ -5,7 +5,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +38,8 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.controls.getSteps
 import app.lawnchair.ui.preferences.components.controls.snapSliderValue
-import app.lawnchair.ui.preferences.components.layout.BottomSpacer
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.components.layout.BarTextAction
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
@@ -90,31 +87,20 @@ fun CustomIconShapePreference(
         label = label,
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        bottomBar = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.End,
-            ) {
-                Button(
-                    enabled = !selectedIconShapeApplied.value,
-                    onClick = {
-                        customIconShapeAdapter.onChange(newValue = selectedIconShape.value)
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(all = 16.dp),
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(
-                        text = if (appliedIconShape != null) {
-                            stringResource(id = R.string.action_apply)
-                        } else {
-                            stringResource(id = R.string.action_create)
-                        },
-                    )
-                }
-                BottomSpacer()
-            }
+        // LiLaunch (c9d8ee28, Michelle 0.2.143): „Anwenden“/„Erstellen“ oben rechts in der Kopfzeile
+        // wie iOS statt Materials Knopf unten
+        actions = {
+            BarTextAction(
+                text = if (appliedIconShape != null) {
+                    stringResource(id = R.string.action_apply)
+                } else {
+                    stringResource(id = R.string.action_create)
+                },
+                enabled = !selectedIconShapeApplied.value,
+                onClick = {
+                    customIconShapeAdapter.onChange(newValue = selectedIconShape.value)
+                },
+            )
         },
     ) {
         IconShapePreview(

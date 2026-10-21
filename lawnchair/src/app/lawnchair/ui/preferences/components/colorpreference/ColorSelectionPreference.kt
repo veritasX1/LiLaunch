@@ -4,13 +4,9 @@ import android.content.Context
 import android.graphics.Color
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,7 +24,7 @@ import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.colorpreference.pickers.CustomColorPicker
 import app.lawnchair.ui.preferences.components.colorpreference.pickers.PresetsList
 import app.lawnchair.ui.preferences.components.colorpreference.pickers.SwatchGrid
-import app.lawnchair.ui.preferences.components.layout.BottomSpacer
+import app.lawnchair.ui.preferences.components.layout.BarTextAction
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
@@ -74,29 +70,18 @@ fun ColorSelection(
     PreferenceLayout(
         label = label,
         modifier = modifier,
-        bottomBar = {
-            if (pagerState.currentPage == 0) {
-                BottomSpacer()
-                return@PreferenceLayout
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.End,
-            ) {
-                Button(
+        // LiLaunch (c9d8ee28, Michelle 0.2.143): „Fertig“ oben rechts wie iOS statt Materials
+        // „Anwenden“ unten – nur bei „Benutzerdefiniert“, Voreinstellungen gelten beim Antippen
+        actions = {
+            if (pagerState.currentPage == 1) {
+                BarTextAction(
+                    text = stringResource(id = R.string.lilaunch_jiggle_done),
                     enabled = !selectedColorApplied.value,
                     onClick = {
                         adapter.onChange(newValue = ColorOption.CustomColor(selectedColor.intValue))
                         navController.popBackStack()
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(all = 16.dp),
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(text = stringResource(id = R.string.action_apply))
-                }
-                BottomSpacer()
+                )
             }
         },
     ) {
