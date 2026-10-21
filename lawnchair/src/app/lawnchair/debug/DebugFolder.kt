@@ -103,7 +103,7 @@ class DebugFolder(private val launcher: Launcher) {
                 com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
                     val done = LiWallpaper.debugSetGlassSigma(appContext, sigma)
                     launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces() }
-                    Log.d(TAG, "Glas-Fassung Sigma ${if (sigma > 0f) sigma else 6f} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
+                    Log.d(TAG, "Glas-Fassung Sigma ${if (sigma > 0f) sigma else 20f} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
                 }
             }
             if (intent.hasExtra(EXTRA_GLAS)) {

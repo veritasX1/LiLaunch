@@ -74,9 +74,10 @@ object LiWallpaper {
     @Volatile
     private var surfaceSigmaDp = SURFACE_SIGMA_DP
 
-    // Fassung unter Liquid Glass (5bcd0bf6): nur leicht unscharf, sonst verschiebt die Linse nur
-    // gleichförmige Fläche (Michelle 0.2.122). Erstwert, das Kit nennt die Unschärfe des Glases nicht
-    private const val GLASS_SIGMA_DP = 6f
+    // Fassung unter Liquid Glass (5bcd0bf6): schwächer unscharf als die Materialien, sonst verschiebt
+    // die Linse nur gleichförmige Fläche (Michelle 0.2.122). Das Kit nennt den Wert nicht; 20 dp sieht
+    // am ehesten aus wie iOS 26.5 Regular, 6 dp war fast klar (Michelle 0.2.126, --ef glassigma)
+    private const val GLASS_SIGMA_DP = 20f
 
     @Volatile
     private var glassSigmaDp = GLASS_SIGMA_DP

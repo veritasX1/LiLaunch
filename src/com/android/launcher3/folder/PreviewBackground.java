@@ -122,6 +122,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
     private final android.graphics.RectF mGlassBounds = new android.graphics.RectF();
     /** Eckenradius der Ordnerform im Verhältnis zum halben Durchmesser (iOS-Symbolform ≈ 22,5 % der Seite). */
     private static final float GLASS_CORNER_FACTOR = 0.45f;
+    /** Deckkraft der Rückfall-Platte bei fremdem Bild, wie die Dock-Platte (#99 = 60 %). */
+    private static final int FALLBACK_TRANSLUCENT_ALPHA = 0x99;
     private final int[] mTempCellPoint = new int[2];
 
     // When the PreviewBackground is drawn under an icon (for creating a folder) the
@@ -363,9 +365,15 @@ public class PreviewBackground extends DelegatedCellDrawing {
         if (paint == null) {
             if (mUseBackdrop) {
                 mPaint.setStyle(Paint.Style.FILL);
-                mPaint.setColor(isInDock() && mDockBackdropTint != null
+                int plate = isInDock() && mDockBackdropTint != null
                         ? ColorUtils.compositeColors(mDockBackdropTint, mFallbackPlateColor)
-                        : mFallbackPlateColor);
+                        : mFallbackPlateColor;
+                // Ohne Fassung (fremdes Bild) durchscheinend wie die Rückfall-Platte des Docks (#99…,
+                // Michelle 0.2.126); deckend nur, wenn das System die Unschärfe abschaltet
+                if (LiMaterialRegel.unschaerfeMoeglich(host.getContext())) {
+                    plate = ColorUtils.setAlphaComponent(plate, FALLBACK_TRANSLUCENT_ALPHA);
+                }
+                mPaint.setColor(plate);
                 getShape().drawShape(canvas, offsetX, offsetY, radius, mPaint);
                 drawGlassEdges(canvas, backdrop, host, offsetX, offsetY, radius, corner);
                 drawShadow(canvas);

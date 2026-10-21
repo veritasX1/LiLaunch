@@ -616,7 +616,12 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
             sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
-            canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mCapsulePaint);
+            // Kapsel im Wackelmodus ebenfalls kleines Glas (Michelle 0.2.126: bisher flach)
+            if (!mSearchPillBackdropWatched) {
+                mSearchPillBackdropWatched = true;
+                mSearchPillBackdrop.watch(this);
+            }
+            drawGlassCapsule(canvas, halfH, mCapsulePaint);
             if (mNumPages < 2) {
                 canvas.drawCircle(cx, cy, mDotRadius, mPaginationPaint);
                 return;
@@ -913,32 +918,7 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         float cy = getHeight() / 2f;
         int alpha = (int) (255 * progress);
         sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
-        li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.ULTRA_THIN.rezept(getContext());
-        // Liquid Glass klein (5bcd0bf6, Kit iOS 27 „Regular – Small“): Linse über dem Ausschnitt,
-        // Füllung des Kits statt der ULTRA_THIN-Schichten, Lichtkante und Randlinie
-        li.material.LiGlas glas = li.material.LiGlas.KLEIN;
-        boolean dark = li.material.LiMaterial.Companion.istDunkel(getContext());
-        Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
-                ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
-                        rezept.getSaettigung(), rezept.getHelligkeit(), glas, sCapsuleRect, halfH)
-                : null;
-        mSearchPillPath.reset();
-        mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
-        Paint edge = mSearchPillBackdrop.glasKante(this, glas, sCapsuleRect, halfH, 1f);
-        if (backdrop != null) {
-            canvas.drawPath(mSearchPillPath, backdrop);
-            if (edge != null) {
-                mSearchPillBackdrop.tint.setColor(glas.fuellung(dark));
-                canvas.drawPath(mSearchPillPath, mSearchPillBackdrop.tint);
-            } else {
-                rezept.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
-            }
-        } else {
-            canvas.drawRoundRect(sCapsuleRect, halfH, halfH, mSearchPillPaint);
-        }
-        if (edge != null) canvas.drawPath(mSearchPillPath, edge);
-        Paint rim = mSearchPillBackdrop.glasRand(this, glas, 1f);
-        if (rim != null) canvas.drawPath(mSearchPillPath, rim);
+        drawGlassCapsule(canvas, halfH, mSearchPillPaint);
         if (progress < 1f) {
             // Runde Punkte wie iOS: aktiver Punkt heller, nicht gedehnt
             int color = mSearchPillText.getColor();
@@ -968,5 +948,37 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         canvas.drawText(mSearchPillLabel, 0, mSearchPillLabel.length(), x,
                 cy - (fm.ascent + fm.descent) / 2, mSearchPillText);
         mSearchPillText.setAlpha(textAlpha);
+    }
+
+    /**
+     * LiLaunch: Kapsel in {@link #sCapsuleRect} als kleines Liquid Glass (5bcd0bf6, Kit iOS 27
+     * „Regular – Small“): Linse über dem Ausschnitt der Fassung, Füllung des Kits, Lichtkante und
+     * Randlinie; ohne Fassung {@code fallback}, darüber Kante und Rand.
+     */
+    private void drawGlassCapsule(Canvas canvas, float halfH, Paint fallback) {
+        li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.ULTRA_THIN.rezept(getContext());
+        li.material.LiGlas glas = li.material.LiGlas.KLEIN;
+        boolean dark = li.material.LiMaterial.Companion.istDunkel(getContext());
+        Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
+                ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
+                        rezept.getSaettigung(), rezept.getHelligkeit(), glas, sCapsuleRect, halfH)
+                : null;
+        mSearchPillPath.reset();
+        mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
+        Paint edge = mSearchPillBackdrop.glasKante(this, glas, sCapsuleRect, halfH, 1f);
+        if (backdrop != null) {
+            canvas.drawPath(mSearchPillPath, backdrop);
+            if (edge != null) {
+                mSearchPillBackdrop.tint.setColor(glas.fuellung(dark));
+                canvas.drawPath(mSearchPillPath, mSearchPillBackdrop.tint);
+            } else {
+                rezept.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
+            }
+        } else {
+            canvas.drawRoundRect(sCapsuleRect, halfH, halfH, fallback);
+        }
+        if (edge != null) canvas.drawPath(mSearchPillPath, edge);
+        Paint rim = mSearchPillBackdrop.glasRand(this, glas, 1f);
+        if (rim != null) canvas.drawPath(mSearchPillPath, rim);
     }
 }

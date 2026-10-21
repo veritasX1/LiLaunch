@@ -110,6 +110,9 @@ class BackdropPainter {
             shader!!
         } else {
             BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
+                // Als Kind der Glas-Linse gilt FILTER_BITMAP_FLAG des Pinsels nicht (Jean-Marie B2):
+                // ohne eigenen Filter würde die kleine Fassung blockig abgetastet
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) it.filterMode = BitmapShader.FILTER_MODE_LINEAR
                 shader = it
                 shaderBitmap = bitmap
                 paint.shader = it
