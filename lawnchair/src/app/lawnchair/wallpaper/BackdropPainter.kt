@@ -154,6 +154,12 @@ class BackdropPainter {
         return pinsel(glas).kante(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
     }
 
+    /** Randlinie des Glases (Kit: Spread 0,5), als Strich um den Umriss; null ohne Glas. */
+    fun glasRand(host: View, glas: LiGlas, alpha: Float): Paint? {
+        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        return pinsel(glas).rand(host.context, alpha, LiMaterial.istDunkel(host.context))
+    }
+
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun pinsel(glas: LiGlas): LiGlas.Pinsel {
         val current = glasPinsel as LiGlas.Pinsel?

@@ -875,6 +875,8 @@ public class Hotseat extends FrameLayout implements Insettable {
             rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
             Paint edge = mDockBackdrop.glasKante(this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
             if (edge != null) canvas.drawPath(mFloatingDockPath, edge);
+            Paint rim = mDockBackdrop.glasRand(this, LiGlas.REGULAR, alpha);
+            if (rim != null) canvas.drawPath(mFloatingDockPath, rim);
             return;
         }
         int color = mFloatingDockBackground.getColor() != null
