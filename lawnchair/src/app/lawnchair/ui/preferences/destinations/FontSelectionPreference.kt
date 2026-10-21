@@ -47,7 +47,7 @@ import app.lawnchair.preferences.BasePreferenceManager
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.ui.AndroidText
-import app.lawnchair.ui.OverflowMenu
+import app.lawnchair.ui.LiOverflowMenu
 import app.lawnchair.ui.preferences.components.controls.CheckmarkPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
@@ -58,6 +58,7 @@ import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
+import li.ui.LiMenueEintrag
 
 private enum class ContentType {
     ADD_BUTTON,
@@ -123,18 +124,15 @@ fun FontSelection(
             )
         },
         actions = {
-            OverflowMenu {
-                DropdownMenuItem(
-                    onClick = {
+            // LiLaunch (c9d8ee28 A3): Pull-down wie iOS statt Material-Menü
+            LiOverflowMenu(
+                listOf(
+                    LiMenueEintrag(stringResource(id = R.string.action_reset)) {
                         mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
                         fontPref.set(fontPref.defaultValue)
-                        hideMenu()
                     },
-                    text = {
-                        Text(text = stringResource(id = R.string.action_reset))
-                    },
-                )
-            }
+                ),
+            )
         },
     ) { padding ->
         PreferenceLazyColumn(padding) {

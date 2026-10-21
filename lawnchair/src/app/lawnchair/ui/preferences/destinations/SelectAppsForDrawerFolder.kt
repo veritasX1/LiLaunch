@@ -6,11 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,6 +32,7 @@ import app.lawnchair.ui.preferences.components.reorderable.rememberPositionalLis
 import app.lawnchair.util.App
 import app.lawnchair.util.appsState
 import com.android.launcher3.R
+import li.ui.LiMenueEintrag
 
 @Composable
 fun SelectAppsForDrawerFolder(
@@ -122,18 +118,13 @@ fun SelectAppsForDrawerFolder(
             if (!loading) {
                 PositionalListOverflowMenu(
                     state = state,
-                ) { hideMenu ->
-                    DropdownMenuItem(
-                        onClick = {
-                            filterNonUniqueItems = !filterNonUniqueItems
-                            hideMenu()
-                        },
-                        trailingIcon = {
-                            if (filterNonUniqueItems) Icon(Icons.Rounded.Check, null)
-                        },
-                        text = { Text(stringResource(R.string.folders_filter_duplicates)) },
-                    )
-                }
+                    extraEintraege = listOf(
+                        LiMenueEintrag(
+                            stringResource(R.string.folders_filter_duplicates),
+                            gewaehlt = filterNonUniqueItems,
+                        ) { filterNonUniqueItems = !filterNonUniqueItems },
+                    ),
+                )
             }
         },
         isExpandedScreen = LocalIsExpandedScreen.current,

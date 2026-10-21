@@ -18,14 +18,9 @@ package app.lawnchair.ui.preferences.destinations
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,7 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
-import app.lawnchair.ui.OverflowMenuGrouped
+import app.lawnchair.ui.LiOverflowMenu
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
@@ -49,6 +44,7 @@ import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
 import java.util.Comparator.comparing
+import li.ui.LiMenueEintrag
 
 @Composable
 fun HiddenAppsPreferences(
@@ -136,68 +132,26 @@ private fun ListSortingOptions(
     modifier: Modifier = Modifier,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
-    OverflowMenuGrouped(modifier) {
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(0, 2),
-        ) {
-            DropdownMenuItem(
-                onClick = {
-                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    val inverseSelection = originalList
-                        .map { it.key.toString() }
-                        .filter { !filteredList.contains(it) }
-                        .toSet()
-                    onUpdateList(inverseSelection)
-                    hideMenu()
-                },
-                text = {
-                    Text(stringResource(R.string.inverse_selection))
-                },
-            )
-            val originalKeys = originalList
-                .map { it.key.toString() }
-                .toSet()
-            val selectedAll = originalKeys == filteredList
-            DropdownMenuItem(
-                onClick = {
-                    onUpdateList(
-                        if (selectedAll) {
-                            emptySet()
-                        } else {
-                            originalList
-                                .map { it.key.toString() }
-                                .toSet()
-                        },
-                    )
-                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    hideMenu()
-                },
-                text = {
-                    Text(
-                        stringResource(if (selectedAll) R.string.deselect_all else R.string.select_all),
-                    )
-                },
-            )
-        }
-
-        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
-
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(1, 2),
-        ) {
-            DropdownMenuItem(
-                onClick = {
-                    mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
-                    onUpdateList(
-                        emptySet(),
-                    )
-                },
-                text = {
-                    Text(stringResource(R.string.action_reset))
-                },
-            )
-        }
-    }
+    val originalKeys = originalList.map { it.key.toString() }.toSet()
+    val selectedAll = originalKeys == filteredList
+    // LiLaunch (c9d8ee28 A3): Pull-down wie iOS statt Material-Menü, „Zurücksetzen“ eigene Gruppe
+    LiOverflowMenu(
+        listOf(
+            LiMenueEintrag(stringResource(R.string.inverse_selection)) {
+                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                onUpdateList(originalKeys.filter { !filteredList.contains(it) }.toSet())
+            },
+            LiMenueEintrag(stringResource(if (selectedAll) R.string.deselect_all else R.string.select_all)) {
+                onUpdateList(if (selectedAll) emptySet() else originalKeys)
+                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+            },
+            LiMenueEintrag(stringResource(R.string.action_reset), gruppe = 1) {
+                mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
+                onUpdateList(emptySet())
+            },
+        ),
+        modifier = modifier,
+    )
 }
 
 @Composable

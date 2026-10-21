@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,8 +34,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.lawnchair.ui.OverflowMenu
-import app.lawnchair.ui.OverflowMenuScope
+import app.lawnchair.ui.LiOverflowMenu
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
@@ -45,6 +43,7 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
+import li.ui.LiMenueEintrag
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -542,50 +541,22 @@ private fun <T, K : Any> ReorderableCollectionItemScope.ReorderableItemContainer
     }
 }
 
+/** LiLaunch (c9d8ee28 A3): Pull-down wie iOS (LiMenue); „Zurücksetzen“ in eigener Gruppe. */
 @Composable
 fun <T, K : Any> PositionalListOverflowMenu(
     state: PositionalListState<T, K>,
     modifier: Modifier = Modifier,
-    extraItems: @Composable OverflowMenuScope.(hideMenu: () -> Unit) -> Unit = {},
+    extraEintraege: List<LiMenueEintrag> = emptyList(),
 ) {
-    OverflowMenu(modifier) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.inverse_selection)) },
-            onClick = {
-                state.swapCategories()
-                hideMenu()
-            },
-        )
-
-        val allSelected = state.activeCount == state.items.size
-        DropdownMenuItem(
-            text = {
-                Text(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all))
-            },
-            onClick = {
+    val allSelected = state.activeCount == state.items.size
+    LiOverflowMenu(
+        listOf(
+            LiMenueEintrag(stringResource(R.string.inverse_selection)) { state.swapCategories() },
+            LiMenueEintrag(stringResource(if (allSelected) R.string.deselect_all else R.string.select_all)) {
                 state.toggleSelectAll()
-                hideMenu()
             },
-        )
-
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.sort_active_items_action)) },
-            onClick = {
-                state.sortActiveItems()
-                hideMenu()
-            },
-        )
-
-        extraItems(::hideMenu)
-
-        PreferenceDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.action_reset)) },
-            onClick = {
-                state.reset()
-                hideMenu()
-            },
-        )
-    }
+            LiMenueEintrag(stringResource(R.string.sort_active_items_action)) { state.sortActiveItems() },
+        ) + extraEintraege + LiMenueEintrag(stringResource(R.string.action_reset), gruppe = 1) { state.reset() },
+        modifier = modifier,
+    )
 }

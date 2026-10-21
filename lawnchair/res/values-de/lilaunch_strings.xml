@@ -125,6 +125,7 @@
     <string name="lilaunch_widget_edit">Widget bearbeiten</string>
     <string name="lilaunch_widget_remove">Widget entfernen</string>
     <string name="lilaunch_back">Zurück</string>
+    <string name="lilaunch_more">Mehr</string>
     <string name="lilaunch_search_pill_label">Auf Home-Bildschirm anzeigen</string>
     <string name="lilaunch_models_label">KI-Modelle</string>
     <string name="lilaunch_models_description">Selbst geladen, nur auf diesem Gerät</string>

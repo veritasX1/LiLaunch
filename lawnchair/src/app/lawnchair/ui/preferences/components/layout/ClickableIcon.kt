@@ -26,6 +26,9 @@ fun ClickableIcon(
     tint: Color = LocalContentColor.current,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    // LiLaunch (c9d8ee28 A3): In der Glasgruppe der Kopfzeile ohne eigene Fläche (HIG Toolbars:
+    // die Gruppe ist der Behälter)
+    val plain = LocalInToolbarGroup.current
     FilledTonalIconButton(
         onClick = {
             mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
@@ -35,7 +38,8 @@ fun ClickableIcon(
         enabled = enabled,
         shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            containerColor = if (plain) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
+            disabledContainerColor = if (plain) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
         ),
     ) {
         val contentAlpha = if (enabled) tint.alpha else 0.38f

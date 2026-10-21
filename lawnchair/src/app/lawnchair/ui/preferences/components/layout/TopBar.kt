@@ -54,9 +54,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -108,9 +112,10 @@ fun TopBar(
                 )
             },
             actions = {
-                Row(modifier = Modifier.padding(horizontal = buttonPadding)) {
-                    actions()
-                }
+                ToolbarGlassGroup(
+                    modifier = Modifier.padding(end = BAR_MARGIN - buttonPadding),
+                    content = actions,
+                )
             },
             navigationIcon = {
                 if (backArrowVisible) {
@@ -123,8 +128,9 @@ fun TopBar(
             colors = TopAppBarDefaults.topAppBarColors().copy(
                 containerColor = LiCupertino.groupedBackground(),
                 scrolledContainerColor = LiCupertino.groupedBackground(),
-                navigationIconContentColor = LiCupertino.tint(),
-                actionIconContentColor = LiCupertino.tint(),
+                navigationIconContentColor = LiCupertino.label(),
+                // Kit 27: Symbole auf Glas in Textfarbe, nicht getönt (HIG Toolbars)
+                actionIconContentColor = LiCupertino.label(),
             ),
         )
     } else {
@@ -158,9 +164,10 @@ fun TopBar(
                 }
             },
             actions = {
-                Row(modifier = Modifier.padding(horizontal = buttonPadding)) {
-                    actions()
-                }
+                ToolbarGlassGroup(
+                    modifier = Modifier.padding(end = BAR_MARGIN - buttonPadding),
+                    content = actions,
+                )
             },
             navigationIcon = {
                 if (backArrowVisible) {
@@ -173,8 +180,9 @@ fun TopBar(
             colors = TopAppBarDefaults.topAppBarColors().copy(
                 containerColor = LiCupertino.groupedBackground(),
                 scrolledContainerColor = LiCupertino.groupedBackground(),
-                navigationIconContentColor = LiCupertino.tint(),
-                actionIconContentColor = LiCupertino.tint(),
+                navigationIconContentColor = LiCupertino.label(),
+                // Kit 27: Symbole auf Glas in Textfarbe, nicht getönt (HIG Toolbars)
+                actionIconContentColor = LiCupertino.label(),
             ),
         )
         // Eingeklappter Titel mittig über der Kopfzeile (54 hoch, unter der Statusleiste)
@@ -259,3 +267,48 @@ private fun CupertinoBack(previousTitle: String?, onClick: () -> Unit) {
         }
     }
 }
+
+/** true innerhalb von [ToolbarGlassGroup]: Knöpfe zeichnen dort keine eigene Fläche. */
+val LocalInToolbarGroup = staticCompositionLocalOf { false }
+
+/**
+ * Aktionen rechts in der Kopfzeile als eine Glas-Kapsel um die Gruppe (c9d8ee28 A3, HIG Toolbars
+ * 27, Kit C.4): 44 hoch, Glas wie der Zurück-Knopf, Symbole ohne eigenen Rahmen. Ein einzelnes
+ * Symbol steht in einem runden 44er-Knopf. Ohne Inhalt (bedingte Aktionen) bleibt nichts sichtbar.
+ */
+@Composable
+private fun ToolbarGlassGroup(
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val dark = LiCupertino.isDark()
+    SubcomposeLayout(modifier) { constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val row = subcompose("row") {
+            CompositionLocalProvider(LocalInToolbarGroup provides true) {
+                Row(verticalAlignment = Alignment.CenterVertically, content = content)
+            }
+        }.map { it.measure(loose) }
+        val rowW = row.maxOfOrNull { it.width } ?: 0
+        val rowH = row.maxOfOrNull { it.height } ?: 0
+        if (rowW == 0) return@SubcomposeLayout layout(0, 0) {}
+        val h = GLASS_BUTTON.roundToPx()
+        // Einzelnes Symbol (Material-Knopf 48) → Kreis 44, sonst Kapsel um die Gruppe
+        val w = if (rowW <= SINGLE_MAX.roundToPx()) h else rowW
+        val glass = subcompose("glass") {
+            Box(
+                Modifier
+                    .size(w.toDp(), h.toDp())
+                    .liMaterial(LiMaterial.REGULAR, RoundedCornerShape(percent = 50), dunkel = dark, glas = LiGlas.KLEIN),
+            )
+        }.map { it.measure(loose) }
+        val height = maxOf(h, rowH)
+        layout(w, height) {
+            glass.forEach { it.placeRelative(0, (height - h) / 2) }
+            row.forEach { it.placeRelative((w - it.width) / 2, (height - it.height) / 2) }
+        }
+    }
+}
+
+// Breiter als ein Material-Knopf (48) heißt: mehr als ein Symbol
+private val SINGLE_MAX = 56.dp

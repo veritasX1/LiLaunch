@@ -7,10 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.predictions.LawnchairPredictionManager
 import app.lawnchair.predictions.PredictionAppKey
-import app.lawnchair.ui.OverflowMenuGrouped
+import app.lawnchair.ui.LiOverflowMenu
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
@@ -36,6 +32,7 @@ import com.android.launcher3.R
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.util.ComponentKey
 import java.util.Comparator.comparing
+import li.ui.LiMenueEintrag
 
 @Composable
 fun DismissedPredictionAppsPreferences(
@@ -131,21 +128,11 @@ private fun ResetDismissedAppsAction(
     onReset: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OverflowMenuGrouped(modifier) {
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(0, 1),
-        ) {
-            DropdownMenuItem(
-                onClick = {
-                    onReset()
-                    hideMenu()
-                },
-                text = {
-                    Text(stringResource(R.string.action_reset))
-                },
-            )
-        }
-    }
+    // LiLaunch (c9d8ee28 A3): Pull-down wie iOS statt Material-Menü
+    LiOverflowMenu(
+        listOf(LiMenueEintrag(stringResource(R.string.action_reset), onClick = onReset)),
+        modifier = modifier,
+    )
 }
 
 @Composable

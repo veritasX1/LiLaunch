@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +38,7 @@ import app.lawnchair.icons.iconpack.IconPack
 import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.icons.picker.IconPickerItem
 import app.lawnchair.icons.picker.filter
-import app.lawnchair.ui.OverflowMenu
+import app.lawnchair.ui.LiOverflowMenu
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupDescription
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceSearchScaffold
@@ -52,6 +51,7 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import li.ui.LiMenueEintrag
 
 @Composable
 fun IconPickerPreference(
@@ -98,17 +98,17 @@ fun IconPickerPreference(
         },
         actions = {
             if (pickerComponent != null) {
-                OverflowMenu {
-                    DropdownMenuItem(onClick = {
-                        val intent = Intent("com.novalauncher.THEME")
-                            .addCategory("com.novalauncher.category.CUSTOM_ICON_PICKER")
-                            .setComponent(pickerComponent)
-                        pickerLauncher.launch(intent)
-                        hideMenu()
-                    }, text = {
-                        Text(text = stringResource(id = R.string.icon_pack_external_picker))
-                    })
-                }
+                // LiLaunch (c9d8ee28 A3): Pull-down wie iOS statt Material-Menü
+                LiOverflowMenu(
+                    listOf(
+                        LiMenueEintrag(stringResource(id = R.string.icon_pack_external_picker)) {
+                            val intent = Intent("com.novalauncher.THEME")
+                                .addCategory("com.novalauncher.category.CUSTOM_ICON_PICKER")
+                                .setComponent(pickerComponent)
+                            pickerLauncher.launch(intent)
+                        },
+                    ),
+                )
             }
         },
     ) {

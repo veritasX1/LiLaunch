@@ -129,6 +129,7 @@
     <string name="lilaunch_widget_edit">Edit Widget</string>
     <string name="lilaunch_widget_remove">Remove Widget</string>
     <string name="lilaunch_back">Back</string>
+    <string name="lilaunch_more">More</string>
     <string name="lilaunch_search_pill_label">Show on Home Screen</string>
     <string name="lilaunch_models_label">AI Models</string>
     <string name="lilaunch_models_description">Added by you, on this device only</string>
