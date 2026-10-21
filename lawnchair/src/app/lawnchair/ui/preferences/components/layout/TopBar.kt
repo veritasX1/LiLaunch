@@ -28,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,6 +42,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
+import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.LiCupertino
 import com.android.launcher3.R
 import li.ui.LiNavigationLayout as LiUiNavigationLayout
@@ -79,7 +82,15 @@ fun LiNavigationLayout(
         entry.lifecycle.addObserver(observer)
         onDispose { entry.lifecycle.removeObserver(observer) }
     }
-    val backLabel = entry?.let { PageTitles.previous(it.id) }
+    // Vorige Seite aus dem echten Navigationsstapel (Michelle 0.2.152: „Wiederherstellen“ nannte
+    // „Sicherung erstellen“ – eine längst verlassene Seite, deren Titel nie entfernt wurde)
+    // Nur innerhalb der Navigation fragen: ohne NavHost fehlt LocalNavController (wirft)
+    val backLabel = if (entry != null) {
+        val backStack by LocalNavController.current.currentBackStack.collectAsState()
+        PageTitles.previous(entry.id, backStack.map { it.id })
+    } else {
+        null
+    }
     val back = stringResource(R.string.lilaunch_back)
     val labelColor = LiCupertino.label()
     // Typ ausdrücklich, damit das Lambda () -> Unit ist und nicht () -> Unit? (onBackPressed über ?.)
@@ -108,13 +119,20 @@ fun LiNavigationLayout(
 
 /** Titel der Seiten im Stapel (Eintrags-Id → Titel), damit die Zurück-Taste die vorige Seite nennen kann. */
 private object PageTitles {
-    val titles = LinkedHashMap<String, String>()
+    val titles = HashMap<String, String>()
 
-    /** Titel der Seite unter [id] im Stapel (Einfügereihenfolge = Stapelreihenfolge). */
-    fun previous(id: String): String? {
-        val keys = titles.keys.toList()
-        val i = keys.indexOf(id)
-        return if (i > 0) titles[keys[i - 1]] else null
+    /**
+     * Titel der nächsten Seite unter [id] im Navigationsstapel [stack] (unten → oben). Die
+     * Einfügereihenfolge taugt nicht: Der DESTROYED-Beobachter ist beim Verlassen oft schon in
+     * onDispose abgemeldet, dann bleibt der Titel stehen und galt als „vorige Seite“. Darum zählt
+     * der Stapel, und Titel von Einträgen außerhalb des Stapels fliegen hier raus.
+     */
+    fun previous(id: String, stack: List<String>): String? {
+        val i = stack.indexOf(id)
+        if (i < 0) return null
+        titles.keys.retainAll(stack.toSet())
+        // Unter der Seite können Einträge ohne Titel liegen (Navigationsgraph), die überspringen
+        return stack.subList(0, i).asReversed().firstNotNullOfOrNull { titles[it] }
     }
 }
 
