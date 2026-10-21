@@ -1640,6 +1640,28 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mScrimView = scrimView;
     }
 
+    // LiLaunch (f5290c23): Blatt hinter Suche und App-Übersicht wie die App-Mediathek – unscharfe
+    // Fassung des Hintergrundbilds (am Bildschirm fest, das Blatt gleitet darüber) mit derselben
+    // Tönung, statt der Lawnchair-Fläche. Die Deckkraft-Einstellung gilt weiter.
+    private final app.lawnchair.wallpaper.BackdropPainter mSheetBackdrop =
+            new app.lawnchair.wallpaper.BackdropPainter();
+    private final Paint mSheetTint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    private boolean drawSheetBackdrop(Canvas canvas, float alpha) {
+        if (mScrimView == null
+                || !li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())) {
+            return false;
+        }
+        Paint backdrop = mSheetBackdrop.paint(mScrimView, 0f, 0f, alpha);
+        if (backdrop == null) return false;
+        canvas.drawPath(mTmpPath, backdrop);
+        int tint = getContext().getColor(R.color.lilaunch_folder_plate_tint);
+        mSheetTint.setColor(tint);
+        mSheetTint.setAlpha((int) (Color.alpha(tint) * alpha));
+        canvas.drawPath(mTmpPath, mSheetTint);
+        return true;
+    }
+
     @Override
     public void drawOnScrimWithScaleAndBottomOffset(
             Canvas canvas, float scale, @Px int bottomOffsetPx) {
@@ -1672,7 +1694,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     bottomWithOffset);
             mTmpPath.reset();
             mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
-            canvas.drawPath(mTmpPath, mHeaderPaint);
+            if (!drawSheetBackdrop(canvas, bottomSheetBackgroundAlpha)) {
+                canvas.drawPath(mTmpPath, mHeaderPaint);
+            }
 
             // When the background panel is blurred (or fallback), we don't add header protection.
             // TODO (b/414671116): Apply header protection whenever search bar is focused.
