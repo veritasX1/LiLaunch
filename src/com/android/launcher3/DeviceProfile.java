@@ -189,10 +189,11 @@ public class DeviceProfile {
      * ad026645 (Kit 27, Richard 21.10.): Symbole 64, erste Reihe 28 pt unter der Statusleiste (× 1,255 =
      * 35,1 dp → Oberkante 85,5), letzte Beschriftung → Kapsel 29,35 pt (≈ 36,8 dp). Gerechnet mit dem
      * DeviceProfile-Dump 0.2.152 (Zellen füllen die Rasterhöhe): Teilung 116,4, oben 12,7, unten 31,4
-     * (Jean-Marie, symbol64-plan.md).
+     * (Jean-Marie, symbol64-plan.md; 0.2.156 gemessen ✔). Dock 2 dp tiefer (ICON_SHIFT 26) nimmt die
+     * Kapsel mit; unten 2,4 weniger hält Beschriftung → Kapsel (1 dp unten ≈ 0,83 dp Abstand).
      */
     private static final float LILAUNCH_EXTRA_WORKSPACE_TOP_DP = 12.7f;
-    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 31.4f;
+    private static final float LILAUNCH_EXTRA_WORKSPACE_BOTTOM_DP = 29.0f;
     /**
      * LiLaunch (ad026645, Kit 27): App-Symbole 64 statt 60 sichtbar. Das Symbolrechteck ist 0,92-mal
      * so groß wie die sichtbare Form (65,2 → 60 am g84), daher derselbe Faktor auf das Rechteck.
