@@ -326,8 +326,9 @@ class WidgetGallery(
             val h = dp(if (sy == 2) SMALL_DP else LARGE_H_DP).toInt()
             val preview = previewView(info)
             // iOS zeigt die Vorschau auf einer Fläche wie am Home-Bildschirm (Michelle 0.2.105: weiße
-            // Uhrzeit auf hellgrauer Kachel kaum lesbar) – Ausschnitt der unscharfen Fassung, sonst dunkel
-            preview.background = WallpaperTileDrawable(LiWallpaper.currentBlurred(), dp(21f))
+            // Uhrzeit auf hellgrauer Kachel kaum lesbar) – Ausschnitt der unscharfen Fassung, sonst dunkel;
+            // Ecke wie am Home-Bildschirm (Kit 27 r28, c9d8ee28 Punkt 9)
+            preview.background = WallpaperTileDrawable(LiWallpaper.currentBlurred(), dp(28f))
             preview.clipToOutline = true
             preview.contentDescription = info.loadLabel(launcher.packageManager)
             preview.setOnClickListener { pager.smoothScrollTo(center(index), 0) }

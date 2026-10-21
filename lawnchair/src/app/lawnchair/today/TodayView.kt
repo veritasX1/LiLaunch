@@ -486,7 +486,7 @@ class TodayView(private val launcher: LawnchairLauncher, private val page: Today
         const val GAP_PT = 23.6f
         const val SMALL_PT = 158f
         const val LARGE_H_PT = 354f
-        const val WIDGET_RADIUS_PT = 21f
+        const val WIDGET_RADIUS_PT = 28f // Kit 27 Widgets r28 (0:8901 ff., c9d8ee28 Punkt 9)
         const val TOP_PT = 23f // wie die Mediathek (Michelle 0.2.82: 8 zu knapp)
         const val SEARCH_H_PT = 46.7f
         const val SEARCH_RADIUS_PT = 12f
