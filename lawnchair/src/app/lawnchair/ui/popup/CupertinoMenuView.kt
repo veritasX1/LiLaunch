@@ -92,14 +92,14 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         background = MaterialPlateDrawable(this, LiMaterial.REGULAR, dp(CORNER_DP), glas = li.material.LiGlas.GROSS)
         clipToOutline = true
         setPadding(0, dp(CARD_TOP_DP).toInt(), 0, dp(CARD_BOTTOM_DP).toInt())
-        // Kit: Schatten y 8, Blur 48, #000 25 % / 45 % – Annäherung wie glassShadow (b3a754d4)
-        elevation = dp(ELEVATION_DP)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            val shadow = Color.BLACK
-            outlineSpotShadowColor = shadow
-            outlineAmbientShadowColor = shadow
-        }
+        // Kit-Schatten (y 8, Blur 48, #000 25 % / 45 %) zeichnet seit glas-schatten die Menü-View selbst
+        // (dispatchDraw) statt Materials elevation – die Menü-View ist bildschirmgroß, Platz ist genug
     }
+
+    // Kit-Schatten der Stufe GROSS um die Karte (glas-schatten-notiz.md, Schritt 1)
+    private val shadowPainter = app.lawnchair.wallpaper.BackdropPainter()
+    private val shadowPath = android.graphics.Path()
+    private val shadowRect = RectF()
 
     init {
         orientation = LinearLayout.VERTICAL
@@ -197,7 +197,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         card.scaleY = START_SCALE
         alpha = 0f
         animate().alpha(1f).setDuration(OPEN_MS).start()
-        card.animate().scaleX(1f).scaleY(1f).setDuration(OPEN_MS).start()
+        // Der Schatten (dispatchDraw dieser View) folgt der Skalierung der Karte
+        card.animate().scaleX(1f).scaleY(1f).setDuration(OPEN_MS).setUpdateListener { invalidate() }.start()
         animateBackdrop(1f, OPEN_MS)
     }
 
@@ -222,7 +223,24 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             canvas.drawBitmap(it, null, liftedRect, null)
             canvas.restore()
         }
+        drawCardShadow(canvas)
         super.dispatchDraw(canvas)
+    }
+
+    /** Schatten unter der Karte, mit ihrer Skalierung beim Öffnen (wächst aus dem Symbol). */
+    private fun drawCardShadow(canvas: Canvas) {
+        if (card.width == 0 || card.height == 0 || card.alpha <= 0f) return
+        val sx = card.scaleX
+        val sy = card.scaleY
+        val l = card.left + card.pivotX * (1 - sx)
+        val t = card.top + card.pivotY * (1 - sy)
+        shadowRect.set(l, t, l + card.width * sx, t + card.height * sy)
+        val corner = dp(CORNER_DP) * minOf(sx, sy)
+        shadowPath.reset()
+        li.material.LiEcke.rechteck(shadowPath, shadowRect, corner)
+        shadowPainter.glasSchattenZeichnen(
+            canvas, this, li.material.LiGlas.GROSS, shadowPath, shadowRect, corner, card.alpha,
+        )
     }
 
     private fun row(item: Item): View {
@@ -434,7 +452,6 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         private const val CORNER_DP = 30f
         private const val GAP_DP = 8f
         private const val SCREEN_MARGIN_DP = 16f
-        private const val ELEVATION_DP = 24f
         private const val SCRIM_ALPHA = 0x33
         private const val START_SCALE = 0.85f
         private const val OPEN_MS = 200L
