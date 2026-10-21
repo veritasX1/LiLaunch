@@ -27,6 +27,7 @@ class SearchItemDecorator(private val appsView: ActivityAllAppsContainerView<*>)
     override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
         val adapterItems = appsView.mSearchRecyclerView.mApps.adapterItems
         val searchAdapterProvider = appsView.mainAdapterProvider
+        drawIconPlatters(c, parent, adapterItems)
         parent.children.forEach { child ->
             val adapterPosition = parent.getChildAdapterPosition(child)
             if (adapterPosition >= 0 && adapterPosition < adapterItems.size) {
@@ -39,6 +40,34 @@ class SearchItemDecorator(private val appsView: ActivityAllAppsContainerView<*>)
                     background.draw(c, child, isFocused)
                 }
             }
+        }
+    }
+
+    // LiLaunch (f5290c23): eine Glasplatte je Reihe App-Vorschläge (iOS „Siri-Vorschläge“) statt
+    // einzelner Flächen je Symbol – Reihe = Symbole mit gleicher Oberkante
+    private val platterRows = HashMap<Int, android.graphics.RectF>()
+
+    private fun drawIconPlatters(c: Canvas, parent: RecyclerView, adapterItems: List<*>) {
+        platterRows.clear()
+        var background: SearchItemBackground? = null
+        parent.children.forEach { child ->
+            if (child !is SearchResultIcon) return@forEach
+            val position = parent.getChildAdapterPosition(child)
+            val item = adapterItems.getOrNull(position) as? SearchAdapterItem ?: return@forEach
+            background = background ?: item.background
+            val top = (child.top + child.translationY).toInt()
+            val rect = platterRows.getOrPut(top) {
+                android.graphics.RectF(child.left.toFloat(), top.toFloat(), child.right.toFloat(), top + child.height.toFloat())
+            }
+            rect.union(child.left.toFloat(), top.toFloat(), child.right.toFloat(), top + child.height.toFloat())
+        }
+        val bg = background ?: return
+        // Platte über die volle Breite der Liste wie bei iOS, nicht nur über die belegten Zellen
+        val side = searchDecorationPadding.toFloat()
+        for (rect in platterRows.values) {
+            rect.left = parent.paddingLeft + side
+            rect.right = parent.width - parent.paddingRight - side
+            if (!bg.drawIconPlatter(c, parent, rect)) return
         }
     }
 }

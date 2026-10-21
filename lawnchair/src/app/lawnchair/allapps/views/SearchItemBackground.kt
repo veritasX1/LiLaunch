@@ -19,7 +19,7 @@ class SearchItemBackground(
     context: Context,
     showBackground: Boolean,
     roundTop: Boolean,
-    roundBottom: Boolean,
+    private val roundBottom: Boolean,
 ) {
     private val resources = context.resources
 
@@ -97,42 +97,60 @@ class SearchItemBackground(
         tmpPath.reset()
         tmpPath.addRoundRect(tmpRect, cornerRadii, Path.Direction.CW)
 
-        if (groupHighlight != 0 && drawGlass(c, child)) {
-            // Glas statt Gruppenfläche; die Fokuszeile liegt als Tönung darüber
+        if (groupHighlight != 0 && iosStyle(child.context)) {
+            // iOS 26.5 (Michelle 21.10.): Ergebniszeilen ohne Platte direkt auf dem Grund, Trennlinie
+            // ab dem Texteinzug; die markierte Zeile behält ihre Tönung
             if (isFocused) c.drawPath(tmpPath, paint)
+            if (!roundBottom) {
+                val inset = SEPARATOR_INSET_DP * resources.displayMetrics.density
+                c.drawRect(tmpRect.left + inset, tmpRect.bottom - separatorPx, tmpRect.right, tmpRect.bottom, separatorPaint)
+            }
             return
         }
         c.drawPath(tmpPath, paint)
     }
 
-    // LiLaunch (f5290c23): Ergebnisgruppen als Liquid Glass wie die Plattformen der Suche in iOS 27 –
-    // Linse über der Fassung des Hintergrundbilds, Füllung, Innenglanz und Rand von LiGlas.REGULAR.
-    // Ein Pinsel je Zeile, weil jeder seinen Ausschnitt für seine Fläche hält. Ohne Fassung oder
-    // Systemunschärfe false → bisherige Farbe.
-    private val glassPainters = java.util.WeakHashMap<View, BackdropPainter>()
-    private val glassLayers = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val separatorPx = maxOf(1f, 0.5f * resources.displayMetrics.density)
+    private val separatorPaint = Paint().apply { color = SEPARATOR_COLOR }
+
+    private fun iosStyle(context: Context) =
+        LiGlas.moeglich() && LiMaterialRegel.unschaerfeMoeglich(context)
+
+    // LiLaunch (f5290c23): Platte unter der Reihe der App-Vorschläge wie „Siri-Vorschläge“ in iOS –
+    // Glas (Linse über der Fassung) mit heller Tönung, ohne Lichtrand (Michelle 21.10.: +25, kein Rand).
+    // Rechteck in Koordinaten von [host]. false = kein Glas möglich, dann keine Platte wie bisher.
+    private val platterPainters = java.util.WeakHashMap<View, BackdropPainter>()
+    private val platterPath = Path()
+    private val platterTint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PLATTER_TINT }
     private var watchedHost: View? = null
 
-    private fun drawGlass(c: Canvas, child: View): Boolean {
-        val host = child.parent as? View ?: return false
+    fun drawIconPlatter(c: Canvas, host: View, rect: RectF): Boolean {
         val context = host.context
-        if (!LiGlas.moeglich() || !c.isHardwareAccelerated || !LiMaterialRegel.unschaerfeMoeglich(context)) return false
+        if (!iosStyle(context) || !c.isHardwareAccelerated) return false
         val rezept = LiMaterial.REGULAR.rezept(context)
-        val painter = glassPainters.getOrPut(child) { BackdropPainter() }
-        val corner = cornerRadii[0].coerceAtLeast(cornerRadii[4])
+        val painter = platterPainters.getOrPut(host) { BackdropPainter() }
+        val corner = resources.getDimensionPixelSize(R.dimen.search_group_radius).toFloat()
         val plate = painter.paint(
-            host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), child.alpha, rezept.saettigung,
-            rezept.helligkeit, LiGlas.REGULAR, tmpRect, corner, c,
+            host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung,
+            rezept.helligkeit, LiGlas.REGULAR, rect, corner, c,
         ) ?: return false
         // Liste neu zeichnen, wenn sich das Blatt bewegt (Öffnen-Animation), sonst steht der Ausschnitt still
         if (watchedHost !== host) {
             painter.watch(host)
             watchedHost = host
         }
-        c.drawPath(tmpPath, plate)
-        LiGlas.REGULAR.schichten(LiMaterial.istDunkel(context))?.zeichnen(c, tmpPath, glassLayers, child.alpha)
-        painter.glasKante(c, host, LiGlas.REGULAR, tmpRect, corner, child.alpha)?.let { c.drawPath(tmpPath, it) }
-        painter.glasRand(host, LiGlas.REGULAR, child.alpha)?.let { c.drawPath(tmpPath, it) }
+        platterPath.reset()
+        li.material.LiEcke.rechteck(platterPath, rect, corner)
+        c.drawPath(platterPath, plate)
+        c.drawPath(platterPath, platterTint)
         return true
+    }
+
+    private companion object {
+        const val SEPARATOR_INSET_DP = 56f
+        // Trennlinie (120,116,134) über dem Grund (80,78,98) ≈ Weiß 23 %
+        const val SEPARATOR_COLOR = 0x3BFFFFFF
+        // Platte +25 je Kanal über dem Grund ≈ Weiß 14 %
+        const val PLATTER_TINT = 0x24FFFFFF
     }
 }

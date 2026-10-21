@@ -62,6 +62,26 @@ class LawnchairSearchAdapterProvider(
         if (itemView.isQuickLaunch) {
             quickLaunchItem = itemView
         }
+        whiteOnDarkGround(holder.itemView)
+    }
+
+    // LiLaunch (f5290c23): Ergebnisse stehen wie in iOS auf dem dunklen Grau-Violett ohne Platte
+    // (Michelle 21.10.: dunkle Schrift 2,57:1) – graue Theme-Schrift wird weiß mit ihrer Deckkraft,
+    // farbige (Akzent) bleibt. Ohne Unschärfe bleibt die Lawnchair-Fläche und damit die Theme-Farbe.
+    private fun whiteOnDarkGround(view: android.view.View) {
+        if (!li.material.LiMaterialRegel.unschaerfeMoeglich(view.context)) return
+        if (view is android.widget.TextView) {
+            val c = view.currentTextColor
+            val r = android.graphics.Color.red(c)
+            val g = android.graphics.Color.green(c)
+            val b = android.graphics.Color.blue(c)
+            if (maxOf(r, g, b) - minOf(r, g, b) < 24) {
+                val alpha = maxOf(android.graphics.Color.alpha(c), 0x99)
+                view.setTextColor(android.graphics.Color.argb(alpha, 255, 255, 255))
+            }
+        } else if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) whiteOnDarkGround(view.getChildAt(i))
+        }
     }
 
     override fun onCreateViewHolder(
