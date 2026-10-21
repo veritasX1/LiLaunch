@@ -12,16 +12,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +45,7 @@ import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.DummyLauncherBox
 import app.lawnchair.ui.preferences.components.controls.FlagSwitchPreference
+import app.lawnchair.ui.preferences.components.layout.BarTextAction
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.navigation.RestoreBackup
@@ -82,15 +81,31 @@ fun RestoreBackupScreen(
     val isPortrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     val scrollState = rememberScrollState()
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
+    // LiLaunch (c9d8ee28): „Wiederherstellen“ oben rechts wie iOS statt Materials Knopf unten – die
+    // Optionen melden, ob und wie wiederhergestellt werden kann
+    var restoreAction by remember { mutableStateOf<Pair<Boolean, () -> Unit>?>(null) }
 
     PreferenceLayout(
         label = stringResource(id = R.string.restore_backup),
         modifier = modifier,
         backArrowVisible = !LocalIsExpandedScreen.current,
         scrollState = if (isPortrait) null else scrollState,
+        actions = {
+            restoreAction?.let { (enabled, restore) ->
+                BarTextAction(
+                    text = stringResource(id = R.string.action_restore),
+                    enabled = enabled,
+                    onClick = restore,
+                )
+            }
+        },
     ) {
         when (uiState) {
-            is RestoreBackupUiState.Success -> RestoreBackupOptions(isPortrait, uiState.backup)
+            is RestoreBackupUiState.Success -> RestoreBackupOptions(
+                isPortrait,
+                uiState.backup,
+                onRestoreAction = { enabled, restore -> restoreAction = enabled to restore },
+            )
 
             is RestoreBackupUiState.Loading -> {
                 Box(modifier = Modifier.fillMaxSize()) {
@@ -115,6 +130,7 @@ fun RestoreBackupScreen(
 fun ColumnScope.RestoreBackupOptions(
     isPortrait: Boolean,
     backup: LawnchairBackup,
+    onRestoreAction: (enabled: Boolean, restore: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RestoreBackupViewModel = viewModel(),
 ) {
@@ -143,6 +159,9 @@ fun ColumnScope.RestoreBackupOptions(
             restoringBackup = false
         }
     }
+
+    val canRestore = contents != 0 && !restoringBackup
+    SideEffect { onRestoreAction(canRestore, ::restoreBackup) }
 
     if (isPortrait) {
         DummyLauncherBox(
@@ -192,23 +211,6 @@ fun ColumnScope.RestoreBackupOptions(
             label = stringResource(id = R.string.backup_content_wallpaper),
             enabled = backupContents.hasFlag(LawnchairBackup.INCLUDE_WALLPAPER),
         )
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
-            .padding(horizontal = 16.dp),
-    ) {
-        Button(
-            onClick = { restoreBackup() },
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxWidth(),
-            enabled = contents != 0 && !restoringBackup,
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            Text(text = stringResource(id = R.string.action_restore))
-        }
     }
 }
 
