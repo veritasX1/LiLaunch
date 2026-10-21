@@ -19,15 +19,16 @@ package app.lawnchair.ui
 
 import android.app.Dialog
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.widget.LinearLayout
@@ -39,10 +40,11 @@ import li.material.LiMaterialEffekt
 import li.material.LiMaterialRegel
 
 /**
- * LiLaunch: Hinweisbox wie iOS 18 (UIAlertController, Stil „alert“): 270 pt breit und mittig,
- * Titel 17 pt fett, Text 13 pt, darunter die Aktionen mit Trennlinien (Michelle 19.10. zu 0.2.24,
- * Karte 15101fb6). Nach HIG „Alerts“: Eine Aktion steht neben „Abbrechen“ (Abbrechen vorn), mehrere
- * stehen untereinander mit „Abbrechen“ unten; „Abbrechen“ ist fett.
+ * LiLaunch: Hinweisbox wie iOS 26/27 (UIAlertController, Stil „alert“): 270 pt breit und mittig,
+ * Titel 17 pt fett, Text 13 pt, darunter die Aktionen als graue Kapseln ohne Trennlinien (Karte
+ * b3a754d4, Michelle 0.2.131; vorher iOS 18 mit Trennlinien, 15101fb6). Nach HIG „Alerts“: Eine
+ * Aktion steht neben „Abbrechen“ (Abbrechen vorn), mehrere stehen untereinander mit „Abbrechen“
+ * unten. Kit iOS 27: Knöpfe Semibold (vorher Medium), „Abbrechen“ nicht mehr fetter als der Rest.
  */
 class CupertinoAlert(private val context: Context) {
 
@@ -85,22 +87,33 @@ class CupertinoAlert(private val context: Context) {
 
         // Ohne weitere Aktion wird „Abbrechen“ zum einzigen Knopf, z. B. „OK“ bei einer Meldung
         val cancel = Action(cancelLabel, onClick = onCancel)
-        box.addView(separator(horizontal = true))
-        // Nebeneinander nur, wenn beide Beschriftungen in eine Hälfte passen (Michelle 0.2.27:
-        // „Vom Home-Bildschirm entfernen“ brach dreizeilig um), sonst gestapelt
-        if (actions.size == 1 && fitsHalf(cancel.label, bold = true) && fitsHalf(actions[0].label, bold = false)) {
-            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(button(dialog, cancel, bold = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(separator(horizontal = false))
-            row.addView(button(dialog, actions[0], bold = false), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            box.addView(row)
-        } else {
-            for (action in actions) {
-                box.addView(button(dialog, action, bold = false))
-                box.addView(separator(horizontal = true))
-            }
-            box.addView(button(dialog, cancel, bold = true))
+        val inset = dp(BUTTON_INSET_DP).toInt()
+        val gap = dp(BUTTON_GAP_DP).toInt()
+        val buttons = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(inset, 0, inset, inset)
         }
+        // Nebeneinander nur, wenn beide Beschriftungen in eine Kapsel passen (Michelle 0.2.27:
+        // „Vom Home-Bildschirm entfernen“ brach dreizeilig um), sonst gestapelt
+        if (actions.size == 1 && fitsHalf(cancel.label) && fitsHalf(actions[0].label)) {
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(button(dialog, cancel, isCancel = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(
+                button(dialog, actions[0], isCancel = false),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = gap },
+            )
+            buttons.addView(row)
+        } else {
+            for ((index, action) in (actions + cancel).withIndex()) {
+                buttons.addView(
+                    button(dialog, action, isCancel = action === cancel),
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        if (index > 0) topMargin = gap
+                    },
+                )
+            }
+        }
+        box.addView(buttons)
 
         dialog.setContentView(box)
         dialog.window?.apply {
@@ -123,29 +136,57 @@ class CupertinoAlert(private val context: Context) {
 
     private fun stufe() = if (LiMaterial.istDunkel(context)) LiMaterial.THICK else LiMaterial.REGULAR
 
-    private fun fitsHalf(label: CharSequence, bold: Boolean): Boolean {
+    private fun fitsHalf(label: CharSequence): Boolean {
         val paint = TextPaint().apply {
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP, context.resources.displayMetrics)
-            typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+            typeface = semibold()
         }
-        return paint.measureText(label.toString()) <= dp(WIDTH_DP) / 2 - 2 * dp(BUTTON_SIDE_DP) - 1
+        val half = (dp(WIDTH_DP) - 2 * dp(BUTTON_INSET_DP) - dp(BUTTON_GAP_DP)) / 2
+        return paint.measureText(label.toString()) <= half - 2 * dp(BUTTON_SIDE_DP) - 1
     }
 
-    private fun button(dialog: Dialog, action: Action, bold: Boolean) = text(
+    /**
+     * Kapsel wie iOS 26/27: graue Füllung (tertiarySystemFill) statt Glas – Glas auf Glas meidet die
+     * HIG. „Abbrechen“ in Textfarbe, Aktionen blau, destruktive rot (Werte nicht belegt, Michelle misst).
+     */
+    private fun button(dialog: Dialog, action: Action, isCancel: Boolean) = text(
         action.label,
         BUTTON_SP,
-        bold = bold,
-        color = context.getColor(if (action.destructive) R.color.lilaunch_dialog_destructive else R.color.lilaunch_dialog_action),
+        bold = false,
+        color = context.getColor(
+            when {
+                action.destructive -> R.color.lilaunch_dialog_destructive
+                isCancel -> R.color.lilaunch_jiggle_text
+                else -> R.color.lilaunch_dialog_action
+            },
+        ),
     ).apply {
+        typeface = semibold()
         minHeight = dp(BUTTON_HEIGHT_DP).toInt()
         setPadding(dp(BUTTON_SIDE_DP).toInt(), 0, dp(BUTTON_SIDE_DP).toInt(), 0)
-        val ripple = TypedValue()
-        context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
-        setBackgroundResource(ripple.resourceId)
+        // 1c1dbf2f: Radius immer halbe Höhe – bei 200 % Schrift wird die Kapsel höher
+        val capsule = object : GradientDrawable() {
+            override fun onBoundsChange(r: android.graphics.Rect) {
+                super.onBoundsChange(r)
+                cornerRadius = r.height() / 2f
+            }
+        }.apply { setColor(context.getColor(R.color.lilaunch_alert_button_fill)) }
+        background = RippleDrawable(
+            ColorStateList.valueOf(context.getColor(R.color.lilaunch_alert_button_pressed)),
+            capsule,
+            null,
+        )
         setOnClickListener {
             dialog.dismiss()
             action.onClick()
         }
+    }
+
+    /** Semibold (600) wie das Kit iOS 27; vor Android 9 gibt es kein Gewicht, dann Medium. */
+    private fun semibold(): Typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), SEMIBOLD, false)
+    } else {
+        Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
     private fun text(value: CharSequence, sizeSp: Float, bold: Boolean, color: Int) = TextView(context).apply {
@@ -157,28 +198,25 @@ class CupertinoAlert(private val context: Context) {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
-    /** 0,33 pt bei iOS = eine Gerätezeile. */
-    private fun separator(horizontal: Boolean) = View(context).apply {
-        setBackgroundColor(context.getColor(R.color.lilaunch_alert_separator))
-        layoutParams = if (horizontal) {
-            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
-        } else {
-            LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT)
-        }
-    }
-
     private fun dp(value: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, context.resources.displayMetrics)
 
     private companion object {
         const val WIDTH_DP = 270f
-        const val CORNER_DP = 14f
+
+        // Konzentrisch zu den Kapseln: halbe Knopfhöhe + Abstand zum Rand (HIG „Layout“, Maße nicht belegt)
+        const val CORNER_DP = 22f + 14f
         const val TEXT_SIDE_DP = 16f
         const val TITLE_TOP_DP = 19f
         const val MESSAGE_TOP_DP = 2f
         const val TEXT_BOTTOM_DP = 19f
+
+        // Kapseln: Höhe, Rand zur Box und Abstand untereinander – Annahmen, bis Michelle am iPhone misst
         const val BUTTON_HEIGHT_DP = 44f
+        const val BUTTON_INSET_DP = 14f
+        const val BUTTON_GAP_DP = 8f
         const val BUTTON_SIDE_DP = 8f
+        const val SEMIBOLD = 600
         const val TITLE_SP = 17f
         const val MESSAGE_SP = 13f
         const val BUTTON_SP = 17f

@@ -17,6 +17,9 @@
     <!-- iOS secondaryLabel -->
     <color name="lilaunch_alert_secondary_text">#993C3C43</color>
     <color name="lilaunch_alert_separator">#4A3C3C43</color>
+    <!-- Hinweisbox wie iOS 26/27 (b3a754d4): Kapsel-Knöpfe in tertiarySystemFill, gedrückt etwas dunkler/heller (nicht belegt) -->
+    <color name="lilaunch_alert_button_fill">#1F767680</color>
+    <color name="lilaunch_alert_button_pressed">#1F000000</color>
     <!-- Geöffneter Ordner: durchscheinendes Material über dem unscharfen Startbildschirm -->
     <color name="lilaunch_folder_material">#99F2F2F7</color>
     <!-- Tönung über dem Ausschnitt der unscharfen Fassung (Dock, Ordnerplatte), wie iOS 18 -->
