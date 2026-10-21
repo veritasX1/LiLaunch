@@ -871,6 +871,9 @@ public class Hotseat extends FrameLayout implements Insettable {
                         rezept.getHelligkeit(), LiGlas.REGULAR, mFloatingDockGlassBounds, corner, canvas)
                 : null;
         if (backdrop != null) {
+            // Kit-Schatten (y 8, Radius 48) vor der Fläche, nur außerhalb (Olaf 21.10. „echt nach HIG“)
+            mDockBackdrop.glasSchattenZeichnen(canvas, this, LiGlas.REGULAR, mFloatingDockPath,
+                    mFloatingDockGlassBounds, corner, alpha);
             canvas.drawPath(mFloatingDockPath, backdrop);
             Paint edge = mDockBackdrop.glasKante(canvas, this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
             if (edge != null) {
@@ -883,8 +886,9 @@ public class Hotseat extends FrameLayout implements Insettable {
             } else {
                 rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
             }
-            Paint rim = mDockBackdrop.glasRand(this, LiGlas.REGULAR, alpha);
-            if (rim != null) canvas.drawPath(mFloatingDockPath, rim);
+            // Randlinie 0,5 außen plus seitliche Kanten ±1,25 wie im Kit
+            mDockBackdrop.glasRandZeichnen(canvas, this, LiGlas.REGULAR, mFloatingDockPath,
+                    mFloatingDockGlassBounds, alpha);
             return;
         }
         int color = mFloatingDockBackground.getColor() != null
@@ -903,14 +907,18 @@ public class Hotseat extends FrameLayout implements Insettable {
         }
         mFloatingDockPaint.setColor(color);
         mFloatingDockPaint.setAlpha(Math.round(Color.alpha(color) * mIconsContainer.getAlpha()));
+        if (mFloatingDockMaterial) {
+            mDockBackdrop.glasSchattenZeichnen(canvas, this, LiGlas.REGULAR, mFloatingDockPath,
+                    mFloatingDockGlassBounds, corner, alpha);
+        }
         canvas.drawPath(mFloatingDockPath, mFloatingDockPaint);
         // Ohne Fassung (fremdes Hintergrundbild, ab Android 13 nicht lesbar) keine Brechung, aber
         // Innenglanz, Lichtkante und Randlinie wie das Glas (5bcd0bf6, Michelle 0.2.122)
         if (mFloatingDockMaterial) {
             Paint edge = mDockBackdrop.glasKante(canvas, this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
             if (edge != null) canvas.drawPath(mFloatingDockPath, edge);
-            Paint rim = mDockBackdrop.glasRand(this, LiGlas.REGULAR, alpha);
-            if (rim != null) canvas.drawPath(mFloatingDockPath, rim);
+            mDockBackdrop.glasRandZeichnen(canvas, this, LiGlas.REGULAR, mFloatingDockPath,
+                    mFloatingDockGlassBounds, alpha);
         }
     }
 

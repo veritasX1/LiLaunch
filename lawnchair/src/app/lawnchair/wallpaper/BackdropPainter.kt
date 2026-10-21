@@ -27,6 +27,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.os.Build
@@ -34,6 +35,7 @@ import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
+import app.lawnchair.ui.glassShadowOff
 import com.android.launcher3.Launcher
 import kotlin.math.roundToInt
 import li.material.LiGlas
@@ -167,6 +169,23 @@ class BackdropPainter {
     fun glasRand(host: View, glas: LiGlas, alpha: Float): Paint? {
         if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         return pinsel(glas).rand(host.context, alpha, LiMaterial.istDunkel(host.context))
+    }
+
+    /**
+     * Randlinie und seitliche Randkanten des Kits (5bcd0bf6, Olaf 21.10. „echt nach HIG“) außen um
+     * [pfad]; nur für Flächen, um die herum Platz ist (Dock). false ohne Glas.
+     */
+    fun glasRandZeichnen(canvas: Canvas, host: View, glas: LiGlas, pfad: Path, flaeche: RectF, alpha: Float): Boolean {
+        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        pinsel(glas).randZeichnen(canvas, host.context, pfad, flaeche, alpha, LiMaterial.istDunkel(host.context))
+        return true
+    }
+
+    /** Schatten des Kits (y 8, Radius 48, 25 %/45 %) unter [pfad], vor der Fläche zeichnen. */
+    fun glasSchattenZeichnen(canvas: Canvas, host: View, glas: LiGlas, pfad: Path, flaeche: RectF, ecke: Float, alpha: Float) {
+        // Messschalter wie bei Hinweisbox/Popover: DEBUG_FOLDER --ez schatten false
+        if (glassShadowOff || !LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        pinsel(glas).schattenZeichnen(canvas, host.context, pfad, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
