@@ -7,12 +7,10 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
 import app.lawnchair.theme.color.tokens.ColorTokens
-import app.lawnchair.wallpaper.BackdropPainter
 import com.android.launcher3.R
 import com.android.systemui.shared.system.BlurUtils
 import com.android.systemui.util.dpToPx
 import li.material.LiGlas
-import li.material.LiMaterial
 import li.material.LiMaterialRegel
 
 class SearchItemBackground(
@@ -117,31 +115,16 @@ class SearchItemBackground(
         LiGlas.moeglich() && LiMaterialRegel.unschaerfeMoeglich(context)
 
     // LiLaunch (f5290c23): Platte unter der Reihe der App-Vorschläge wie „Siri-Vorschläge“ in iOS –
-    // Glas (Linse über der Fassung) mit heller Tönung, ohne Lichtrand (Michelle 21.10.: +25, kein Rand).
-    // Rechteck in Koordinaten von [host]. false = kein Glas möglich, dann keine Platte wie bisher.
-    private val platterPainters = java.util.WeakHashMap<View, BackdropPainter>()
+    // der dunkle Grund ≈ +25 heller, ohne Lichtrand (Michelle 21.10.). Kein Glas: über der Tapete war
+    // sie scharf und Weiß über Gold hatte 1,57:1 (0.2.169). Rechteck in Koordinaten von [host].
     private val platterPath = Path()
     private val platterTint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PLATTER_TINT }
-    private var watchedHost: View? = null
 
     fun drawIconPlatter(c: Canvas, host: View, rect: RectF): Boolean {
-        val context = host.context
-        if (!iosStyle(context) || !c.isHardwareAccelerated) return false
-        val rezept = LiMaterial.REGULAR.rezept(context)
-        val painter = platterPainters.getOrPut(host) { BackdropPainter() }
+        if (!iosStyle(host.context)) return false
         val corner = resources.getDimensionPixelSize(R.dimen.search_group_radius).toFloat()
-        val plate = painter.paint(
-            host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung,
-            rezept.helligkeit, LiGlas.REGULAR, rect, corner, c,
-        ) ?: return false
-        // Liste neu zeichnen, wenn sich das Blatt bewegt (Öffnen-Animation), sonst steht der Ausschnitt still
-        if (watchedHost !== host) {
-            painter.watch(host)
-            watchedHost = host
-        }
         platterPath.reset()
         li.material.LiEcke.rechteck(platterPath, rect, corner)
-        c.drawPath(platterPath, plate)
         c.drawPath(platterPath, platterTint)
         return true
     }
