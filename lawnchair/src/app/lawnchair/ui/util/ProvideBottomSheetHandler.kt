@@ -70,7 +70,10 @@ fun ProvideBottomSheetHandler(
 ) {
     val coroutineScope = rememberCoroutineScope()
     var onDismiss by remember { mutableStateOf({}) }
+    // LiLaunch (Michelle 0.2.147): ganz öffnen – halb geöffnet klebte das Ordner-Blatt unten und
+    // schnitt Rand und Zeilen ab
     val bottomSheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
         confirmValueChange = {
             if (it == SheetValue.Hidden) onDismiss()
             true

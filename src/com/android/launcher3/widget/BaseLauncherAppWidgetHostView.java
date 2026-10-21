@@ -283,7 +283,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     }
 
     @androidx.annotation.Nullable private Drawable mLiLaunchPlate;
-    private static final int LILAUNCH_PLATE_COLOR = 0x4D000000;
+    private static final int LILAUNCH_PLATE_COLOR = 0x66000000; // Schwarz 40 % (Michelle 0.2.147: 30 % gab über hellem Grund nur 3,62:1)
     // Fokusrahmen von LauncherAppWidgetHostView, kommt zurück, wenn die Platte wegfällt
     @androidx.annotation.Nullable private Drawable mBackgroundBeforePlate;
 
@@ -292,7 +292,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
         if (show == (mLiLaunchPlate != null)) return;
         if (show) {
             mBackgroundBeforePlate = getBackground();
-            // Dunkle, durchscheinende Platte (Schwarz 30 %): Fremde Widgets ohne eigene Fläche tragen
+            // Dunkle, durchscheinende Platte (Schwarz 40 %): Fremde Widgets ohne eigene Fläche tragen
             // fast immer weiße Schrift (Digitaluhr). Das helle THIN-Material bzw. seine deckende
             // Ersatzfläche #EDEDF0 machte die Uhrzeit unlesbar (Michelle 0.2.145, Olafs Startbildschirm)
             android.graphics.drawable.GradientDrawable plate = new android.graphics.drawable.GradientDrawable();
