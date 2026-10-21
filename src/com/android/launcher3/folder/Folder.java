@@ -2180,8 +2180,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     /**
      * LiLaunch (Olaf 21.10. „ordner sollen auch liquid glass werden“): Ordnerfenster als Glasplatte
-     * wie iOS 26/27 – Linse über der unscharfen Fassung, auf der das Fenster liegt, darüber die Kit-
-     * Füllung von LiGlas.GROSS. Ohne Fassung/Glas die bisherige Fläche.
+     * wie iOS 26/27 – Linse über der Glas-Fassung (Frost 16), darüber die schwache Füllung von
+     * LiGlas.REGULAR, damit Farben und Formen des Hintergrunds durchkommen. 0.2.159 nahm die σ-50-
+     * Fassung und die fast deckende GROSS-Füllung: eine gleichmäßig helle Karte (Michelle). Ohne
+     * Fassung/Glas die bisherige Fläche.
      */
     private void drawGlassPlate(Canvas canvas) {
         if (isInAppDrawer() || mBackground.getBounds().isEmpty()) {
@@ -2194,9 +2196,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.REGULAR.rezept(getContext());
         Paint plate = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
                 ? mGlassPainter.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung(),
-                        rezept.getHelligkeit(), li.material.LiGlas.GROSS, mGlassRect, corner, canvas, true)
+                        rezept.getHelligkeit(), li.material.LiGlas.REGULAR, mGlassRect, corner, canvas, false)
                 : null;
-        li.material.LiMaterial.Rezept fill = li.material.LiGlas.GROSS.schichten(
+        li.material.LiMaterial.Rezept fill = li.material.LiGlas.REGULAR.schichten(
                 li.material.LiMaterial.Companion.istDunkel(getContext()));
         if (plate == null || fill == null) {
             mBackground.draw(canvas);
@@ -2208,18 +2210,18 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         fill.zeichnen(canvas, mGlassPath, mGlassFill, alpha);
     }
 
-    /** LiLaunch: Innenglanz, Lichtkante und Randlinie von LiGlas.GROSS über der Ordnerfläche. */
+    /** LiLaunch: Innenglanz, Lichtkante und Randlinie von LiGlas.REGULAR über der Ordnerfläche. */
     private void drawGlassEdges(Canvas canvas) {
         if (isInAppDrawer() || mBackground.getBounds().isEmpty()) return;
         float alpha = mBackground.getAlpha() / 255f;
         float corner = mBackground.getCornerRadius();
         mGlassRect.set(mBackground.getBounds());
-        Paint edge = mGlassPainter.glasKante(canvas, this, li.material.LiGlas.GROSS, mGlassRect, corner, alpha);
+        Paint edge = mGlassPainter.glasKante(canvas, this, li.material.LiGlas.REGULAR, mGlassRect, corner, alpha);
         if (edge == null) return;
         mGlassPath.reset();
         li.material.LiEcke.rechteck(mGlassPath, mGlassRect, corner);
         canvas.drawPath(mGlassPath, edge);
-        Paint rim = mGlassPainter.glasRand(this, li.material.LiGlas.GROSS, alpha);
+        Paint rim = mGlassPainter.glasRand(this, li.material.LiGlas.REGULAR, alpha);
         if (rim != null) canvas.drawPath(mGlassPath, rim);
     }
 
