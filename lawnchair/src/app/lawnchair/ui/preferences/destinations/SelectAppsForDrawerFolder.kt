@@ -163,8 +163,9 @@ private fun PositionalAppListPreference(
             AppItem(
                 app = app,
                 onClick = {},
-                widget = dragHandle,
-                endWidget = toggle,
+                // LiLaunch (c9d8ee28): Anordnung wie im iOS-Bearbeiten-Modus – „−“/„+“ vorn, Griff hinten
+                widget = toggle,
+                endWidget = dragHandle,
             )
         },
         contentPadding = contentPadding,

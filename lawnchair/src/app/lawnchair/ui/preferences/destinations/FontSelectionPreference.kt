@@ -6,10 +6,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,17 +15,9 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
@@ -40,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.lawnchair.font.FontCache
@@ -47,10 +38,11 @@ import app.lawnchair.font.label
 import app.lawnchair.preferences.BasePreferenceManager
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
-import app.lawnchair.ui.AndroidText
 import app.lawnchair.ui.LiOverflowMenu
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.controls.CheckmarkPreference
+import app.lawnchair.ui.preferences.components.layout.CupertinoPlainButton
 import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
@@ -60,6 +52,8 @@ import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
+import li.ui.LiAuswahlWert
+import li.ui.LiMenue
 import li.ui.LiMenueEintrag
 
 private enum class ContentType {
@@ -230,17 +224,18 @@ private fun FontSelectionItem(
 
             onDelete != null -> {
                 {
-                    IconButton(
+                    // LiLaunch (c9d8ee28): randloser Knopf statt Materials IconButton, Löschen rot wie iOS
+                    CupertinoPlainButton(
                         onClick = {
                             onDelete()
                             mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
                         },
-                        shapes = IconButtonDefaults.shapes(),
+                        contentDescription = stringResource(id = R.string.action_delete),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Delete,
-                            contentDescription = stringResource(id = R.string.action_delete),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            contentDescription = null,
+                            tint = LiCupertino.destructive(),
                         )
                     }
                 }
@@ -258,6 +253,11 @@ private fun removeFamilyPrefix(
     return fontName.removePrefix(familyName).trim().toString()
 }
 
+/**
+ * LiLaunch (c9d8ee28): Schnitt der gewählten Schrift als Pop-up-Knopf wie iOS (Wert + „⌃⌄“, Menü
+ * mit Häkchen, LiMenue) statt Materials TextButton mit DropdownMenu – wie die übrigen Auswahllisten
+ * (ListPreference). Die Menüzeilen stehen in der Systemschrift wie bei iOS.
+ */
 @Composable
 private fun VariantDropdown(
     adapter: PreferenceAdapter<FontCache.Font>,
@@ -265,58 +265,40 @@ private fun VariantDropdown(
     modifier: Modifier = Modifier,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
-    Row(
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
+    val selectedFont = adapter.state.value
+    var showVariants by remember { mutableStateOf(false) }
+    val dark = LiCupertino.isDark()
+
+    val context = LocalContext.current
+    DisposableEffect(family) {
+        val fontCache = FontCache.INSTANCE.get(context)
+        family.variants.forEach { fontCache.preloadFont(it.value) }
+        onDispose { }
+    }
+
+    Box(
         modifier = modifier
-            .wrapContentWidth(),
+            .wrapContentWidth()
+            .clickable(role = Role.Button) { showVariants = true },
     ) {
-        val selectedFont = adapter.state.value
-        var showVariants by remember { mutableStateOf(false) }
-
-        val context = LocalContext.current
-        DisposableEffect(family) {
-            val fontCache = FontCache.INSTANCE.get(context)
-            family.variants.forEach { fontCache.preloadFont(it.value) }
-            onDispose { }
-        }
-
-        TextButton(
-            onClick = { showVariants = true },
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-            shapes = ButtonDefaults.shapes(),
-        ) {
-            AndroidText(
-                modifier = Modifier.wrapContentWidth(),
-                update = {
-                    it.text = removeFamilyPrefix(family.displayName, selectedFont.displayName)
-                    it.setFont(selectedFont)
-                },
-            )
-            Icon(
-                imageVector = Icons.Rounded.ArrowDropDown,
-                contentDescription = null,
-            )
-        }
-        DropdownMenu(
-            expanded = showVariants,
-            onDismissRequest = { showVariants = false },
-        ) {
-            family.sortedVariants.forEach { font ->
-                DropdownMenuItem(
-                    onClick = {
+        LiAuswahlWert(
+            text = removeFamilyPrefix(family.displayName, selectedFont.displayName),
+            dunkel = dark,
+        )
+        if (showVariants) {
+            LiMenue(
+                eintraege = family.sortedVariants.map { font ->
+                    LiMenueEintrag(
+                        text = removeFamilyPrefix(family.displayName, font.displayName),
+                        gewaehlt = font == selectedFont,
+                    ) {
                         adapter.onChange(font)
-                        showVariants = false
                         mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                    },
-                    text = {
-                        Text(
-                            text = removeFamilyPrefix(family.displayName, font.displayName),
-                            fontFamily = font.composeFontFamily,
-                        )
-                    },
-                )
-            }
+                    }
+                },
+                onSchliessen = { showVariants = false },
+                dunkel = dark,
+            )
         }
     }
 }

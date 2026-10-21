@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -49,6 +48,7 @@ import app.lawnchair.qsb.providers.Google
 import app.lawnchair.qsb.providers.GoogleGo
 import app.lawnchair.qsb.providers.PixelSearch
 import app.lawnchair.qsb.providers.QsbSearchProvider
+import app.lawnchair.ui.preferences.components.layout.CupertinoHighlight
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.addIf
 import app.lawnchair.ui.util.preview.PreviewLawnchair
@@ -351,10 +351,8 @@ fun LawnQsbUi(
             onClick = actions.onQsbClick,
             onLongClick = actions.onQsbLongClick,
             interactionSource = remember { MutableInteractionSource() },
-            indication = ripple(
-                color = MaterialTheme.colorScheme.onSurface,
-                focusRingShape = shape,
-            ),
+            // LiLaunch (c9d8ee28): beim Drücken blasser wie iOS statt Materials Welle
+            indication = CupertinoHighlight,
         )
         .addIf(style.strokeWidthPx > 0f) {
             border(strokeWidth, ComposeColor(style.strokeColor), shape)
@@ -425,7 +423,7 @@ fun LawnQsbUi(
  * A composable representing an icon button within the Quick Search Bar (QSB).
  *
  * @param icon the state defining the icon's resource, theming, and accessibility description.
- * @param shape the shape used for clipping and the ripple indication.
+ * @param shape the shape used for clipping.
  * @param onClick the callback to be invoked when the icon is clicked.
  * @param modifier the [Modifier] to be applied to this icon container.
  */
@@ -443,7 +441,6 @@ fun QsbIcon(
             .clip(shape)
             .qsbClickable(
                 onClick = onClick,
-                shape = shape,
             )
             .padding(dimensionResource(R.dimen.qsb_icon_padding)),
         contentAlignment = Alignment.Center,
@@ -464,15 +461,12 @@ fun QsbIcon(
 @Composable
 private fun Modifier.qsbClickable(
     onClick: () -> Unit,
-    shape: Shape,
 ) = this.clickable(
     onClick = onClick,
     role = Role.Button,
     interactionSource = remember { MutableInteractionSource() },
-    indication = ripple(
-        color = MaterialTheme.colorScheme.onSurface,
-        focusRingShape = shape,
-    ),
+    // LiLaunch (c9d8ee28): beim Drücken blasser wie iOS statt Materials Welle
+    indication = CupertinoHighlight,
 )
 
 @PreviewLawnchair

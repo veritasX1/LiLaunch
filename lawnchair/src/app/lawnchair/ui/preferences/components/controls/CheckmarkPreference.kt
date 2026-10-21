@@ -17,8 +17,10 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,4 +74,22 @@ fun CheckmarkPreference(
     )
 }
 
+/**
+ * LiLaunch (c9d8ee28): Häkchen am Zeilenende für Mehrfachauswahl-Listen (statt Materials Checkbox),
+ * wenn die Zeile selbst schon klickbar ist (z. B. AppItem). Ohne Auswahl bleibt der Platz frei, damit
+ * die Titel nicht springen; die Zeile meldet „ausgewählt“ an die Bedienungshilfe.
+ */
+@Composable
+fun CheckmarkAccessory(checked: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(CHECK_SIZE)
+            .semantics { selected = checked },
+    ) {
+        if (checked) LiHaekchen(farbe = LiCupertino.tint())
+    }
+}
+
 private val CHECK_GAP = 12.dp
+private val CHECK_SIZE = 14.dp

@@ -18,7 +18,6 @@ package app.lawnchair.ui.preferences.components
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -47,9 +46,11 @@ fun AppItem(
     widget: (@Composable () -> Unit)? = null,
     endWidget: (@Composable () -> Unit)? = null,
 ) {
+    // LiLaunch (c9d8ee28): Tippen über PreferenceTemplate – graue Zellen-Hervorhebung wie iOS statt
+    // Materials Welle aus `clickable`
     AppItemLayout(
-        modifier = modifier
-            .clickable(onClick = onClick),
+        modifier = modifier,
+        onClick = onClick,
         widget = widget,
         endWidget = endWidget,
         icon = {
@@ -132,12 +133,14 @@ private fun AppItemLayout(
     icon: @Composable () -> Unit,
     title: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
     widget: (@Composable () -> Unit)? = null,
     endWidget: (@Composable () -> Unit)? = null,
 ) {
     PreferenceTemplate(
         title = title,
         modifier = modifier,
+        onClick = onClick,
         startWidget = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 widget?.let {

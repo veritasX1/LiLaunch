@@ -17,8 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +55,7 @@ import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
 import app.lawnchair.ui.preferences.components.controls.SwitchPreference
 import app.lawnchair.ui.preferences.components.layout.BarTextAction
+import app.lawnchair.ui.preferences.components.layout.CupertinoPlainButton
 import app.lawnchair.ui.preferences.components.layout.LoadingScreen
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
@@ -379,15 +378,16 @@ fun FolderItem(
         },
         endWidget = {
             Row {
-                IconButton(
+                // LiLaunch (c9d8ee28): randloser Knopf statt Materials IconButton (Welle, Formwechsel)
+                CupertinoPlainButton(
                     onClick = {
                         onItemDelete(folderEntry)
                     },
-                    shapes = IconButtonDefaults.shapes(),
+                    contentDescription = stringResource(R.string.action_delete),
                 ) {
                     Icon(
                         Icons.Rounded.Delete,
-                        contentDescription = stringResource(R.string.action_delete),
+                        contentDescription = null,
                         tint = colorResource(R.color.lilaunch_dialog_destructive),
                     )
                 }

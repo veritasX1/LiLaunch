@@ -1,30 +1,29 @@
 package app.lawnchair.ui.preferences.components.reorderable
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DragHandle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.LiCupertino
+import app.lawnchair.ui.preferences.components.layout.CupertinoReorderGrip
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
-import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
@@ -38,23 +37,14 @@ fun ReorderablePreferenceItem(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Card(
-        elevation = if (isDragging) {
-            CardDefaults.elevatedCardElevation()
-        } else {
-            CardDefaults.cardElevation(
-                0.dp,
-            )
-        },
-        colors = if (isDragging) {
-            CardDefaults.elevatedCardColors()
-        } else {
-            CardDefaults.cardColors(
-                containerColor = preferenceGroupColor(),
-            )
-        },
-        shape = if (isDragging) MaterialTheme.shapes.medium else MaterialTheme.shapes.extraSmall,
-        modifier = modifier,
+    // LiLaunch (c9d8ee28): wie eine iOS-Zelle beim Umsortieren – gleiche Zellenfarbe, beim Ziehen
+    // gehoben mit weichem Schatten statt Materials getönter ElevatedCard. Schatten 8, Ecke 12: Annahme
+    val shape = RoundedCornerShape(if (isDragging) 12.dp else 0.dp)
+    Box(
+        modifier = modifier
+            .shadow(if (isDragging) 8.dp else 0.dp, shape)
+            .clip(shape)
+            .background(LiCupertino.cell()),
     ) {
         content()
     }
@@ -83,7 +73,8 @@ fun ReorderableSwitchPreference(
                 wrappedOnCheckedChange(!checked)
             },
             interactionSource = interactionSource,
-            indication = ripple(),
+            // iOS hebt Zeilen mit Schalter beim Tippen nicht hervor (keine Welle)
+            indication = null,
         ),
         contentModifier = Modifier
             .fillMaxHeight(),
@@ -115,18 +106,14 @@ fun ReorderableDragHandle(
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     isDraggable: Boolean = true,
 ) {
-    IconButton(
-        modifier = modifier,
-        enabled = isDraggable,
-        onClick = {},
-        interactionSource = interactionSource,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.DragHandle,
-            contentDescription = stringResource(R.string.lilaunch_drag_handle),
-            modifier = Modifier.width(24.dp),
-        )
-    }
+    // LiLaunch (c9d8ee28): Griff wie in iOS-Tabellen (drei Linien) statt Materials IconButton;
+    // nicht verschiebbar → blass. Das Ziehen selbst hängt am Modifier (longPressDraggableHandle)
+    val description = stringResource(R.string.lilaunch_drag_handle)
+    CupertinoReorderGrip(
+        modifier = modifier
+            .alpha(if (isDraggable) 1f else 0.4f)
+            .semantics { contentDescription = description },
+    )
 }
 
 @Composable

@@ -20,6 +20,7 @@ import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
@@ -28,6 +29,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.expressiveLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +46,7 @@ import app.lawnchair.preferences2.preferenceManager2
 import app.lawnchair.theme.ThemeProvider
 import app.lawnchair.theme.toComposeColorScheme
 import app.lawnchair.ui.preferences.components.ThemeChoice
+import app.lawnchair.ui.preferences.components.layout.CupertinoHighlight
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.Utilities
 
@@ -56,10 +59,16 @@ fun LawnchairTheme(
     MaterialExpressiveTheme(
         colorScheme = colorScheme,
         typography = Typography,
-        content = content,
         shapes = Shapes,
         motionScheme = MotionScheme.expressive(),
-    )
+    ) {
+        // LiLaunch (c9d8ee28): Jedes `clickable` ohne eigene Angabe wird beim Drücken blasser wie ein
+        // iOS-Knopf statt Materials Welle (MaterialTheme setzt sonst ripple)
+        CompositionLocalProvider(
+            LocalIndication provides CupertinoHighlight,
+            content = content,
+        )
+    }
 }
 
 @Composable

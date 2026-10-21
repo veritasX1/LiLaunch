@@ -5,29 +5,25 @@ import android.net.Uri
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Launch
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -38,17 +34,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import app.lawnchair.preferences2.asState
+import app.lawnchair.ui.preferences.components.layout.CupertinoSwipeToDelete
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.preferences.data.liveinfo.liveInformationManager
@@ -143,58 +137,15 @@ private fun AnnouncementItemContent(
     modifier: Modifier = Modifier,
     onClose: () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
-
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = {
-            when (it) {
-                SwipeToDismissBoxValue.StartToEnd -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                    onClose()
-                }
-
-                SwipeToDismissBoxValue.EndToStart -> return@rememberSwipeToDismissBoxState false
-
-                SwipeToDismissBoxValue.Settled -> return@rememberSwipeToDismissBoxState false
-            }
-            return@rememberSwipeToDismissBoxState true
-        },
-    )
-
-    val alpha = if (state.targetValue == SwipeToDismissBoxValue.Settled) {
-        1f
-    } else {
-        calculateAlpha(state.progress)
-    }
-
-    SwipeToDismissBox(
-        state = state,
-        enableDismissFromEndToStart = false,
-        backgroundContent = {
-            Surface(
-                modifier = modifier
-                    .alpha(alpha)
-                    .fillMaxSize()
-                    .padding(16.dp, 0.dp, 16.dp, 0.dp),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp),
-            ) {
-                PreferenceTemplate(
-                    {},
-                    description = {
-                        Text(stringResource(R.string.accessibility_close))
-                    },
-                )
-            }
-        },
+    // LiLaunch (c9d8ee28): Wegwischen wie in iOS-Listen (nach links, rote Aktion „Löschen“) statt
+    // Materials SwipeToDismissBox nach rechts; Karte in Zellenfarbe mit Gruppenecke (Kit 27)
+    CupertinoSwipeToDelete(
+        deleteLabel = stringResource(R.string.action_delete),
+        onDelete = onClose,
+        shape = RoundedCornerShape(LiCupertino.GroupRadius),
+        modifier = modifier.padding(horizontal = LiCupertino.GroupInset),
     ) {
-        Surface(
-            modifier = modifier
-                .alpha(alpha)
-                .padding(16.dp, 0.dp, 16.dp, 0.dp),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-        ) {
+        Box(Modifier.background(LiCupertino.cell())) {
             AnnouncementPreferenceItemContent(
                 text = text,
                 url = url,
@@ -204,14 +155,6 @@ private fun AnnouncementItemContent(
     }
 }
 
-fun calculateAlpha(progress: Float): Float {
-    return when {
-        progress < 0.5f -> 1f
-
-        // Fully opaque until halfway
-        else -> 1f - (progress - 0.5f) * 2 // Fade out linearly from halfway to the end
-    }
-}
 
 @Composable
 private fun AnnouncementPreferenceItemContent(
@@ -238,8 +181,9 @@ private fun AnnouncementPreferenceItemContent(
         },
         title = {
             CompositionLocalProvider(
-                LocalContentColor provides MaterialTheme.colorScheme.primary,
-                LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+                LocalContentColor provides LiCupertino.tint(),
+                // iOS: Fließtext 17 (Body) statt Materials bodyMedium
+                LocalTextStyle provides LocalTextStyle.current.copy(fontSize = LiCupertino.TitleSize),
             ) {
                 Text(
                     modifier = Modifier.fillMaxWidth(),
@@ -251,7 +195,7 @@ private fun AnnouncementPreferenceItemContent(
         startWidget = {
             Icon(
                 imageVector = icon,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = LiCupertino.tint(),
                 contentDescription = null,
             )
         },
@@ -263,7 +207,7 @@ private fun AnnouncementPreferenceItemContent(
                 if (hasLink) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.Launch,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = LiCupertino.tint(),
                         contentDescription = null,
                     )
                 }

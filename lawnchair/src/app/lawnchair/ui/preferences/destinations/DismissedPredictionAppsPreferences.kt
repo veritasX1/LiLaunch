@@ -6,7 +6,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +21,7 @@ import app.lawnchair.ui.LiOverflowMenu
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.ui.preferences.components.AppItemPlaceholder
+import app.lawnchair.ui.preferences.components.controls.CheckmarkAccessory
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceScaffold
 import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
@@ -100,10 +100,8 @@ fun DismissedPredictionAppsPreferences(
                             app = app,
                             onClick = toggleDismissedApp,
                         ) {
-                            Checkbox(
-                                checked = app.key in dismissedComponentKeys,
-                                onCheckedChange = null,
-                            )
+                            // LiLaunch (c9d8ee28): Häkchen rechts wie in iOS-Listen statt Materials Checkbox
+                            CheckmarkAccessory(checked = app.key in dismissedComponentKeys)
                         }
                     }
                 }
@@ -114,7 +112,7 @@ fun DismissedPredictionAppsPreferences(
                         isFirstChild = true,
                     ) {
                         AppItemPlaceholder {
-                            Spacer(Modifier.width(24.dp))
+                            Spacer(Modifier.width(14.dp))
                         }
                     }
                 }

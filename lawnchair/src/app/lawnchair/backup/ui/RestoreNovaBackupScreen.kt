@@ -10,7 +10,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -31,6 +30,7 @@ import app.lawnchair.backup.ui.RestoreNovaBackupViewModel.Event
 import app.lawnchair.backup.ui.RestoreNovaBackupViewModel.State
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.LocalNavController
+import app.lawnchair.ui.preferences.components.layout.CupertinoActivityIndicator
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.BarTextAction
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
@@ -143,7 +143,8 @@ private fun BackupInfoStringPreference(@StringRes labelRes: Int, value: String?)
 @Composable
 private fun RestoreNovaBackupLoading() {
     Box(modifier = Modifier.fillMaxSize()) {
-        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        // LiLaunch (c9d8ee28): iOS-Aktivitätsanzeige statt Materials Kreisring
+        CupertinoActivityIndicator(modifier = Modifier.align(Alignment.Center))
     }
 }
 

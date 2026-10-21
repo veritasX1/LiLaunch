@@ -21,7 +21,6 @@ import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.RunnableList
 import com.android.launcher3.util.Themes
 import com.android.launcher3.widget.LauncherWidgetHolder
-import com.google.android.material.progressindicator.CircularProgressIndicator
 import kotlin.math.min
 
 @SuppressLint("ViewConstructor")
@@ -39,12 +38,11 @@ class LauncherPreviewView(
 
     private var rendererView: View? = null
 
-    private val spinner = CircularProgressIndicator(context).apply {
+    // LiLaunch (c9d8ee28): iOS-Aktivitätsanzeige statt Materials Kreisring, in der Textfarbe des
+    // Home-Bildschirms (über dem Hintergrundbild wie UIActivityIndicatorView mit heller Farbe)
+    private val spinner = CupertinoActivityIndicatorView(context).apply {
         val themedContext = ContextThemeWrapper(context, Themes.getActivityThemeRes(context))
-        val textColor = Themes.getAttrColor(themedContext, R.attr.workspaceTextColor)
-        isIndeterminate = true
-        setIndicatorColor(textColor)
-        trackCornerRadius = 1000
+        color = Themes.getAttrColor(themedContext, R.attr.workspaceTextColor)
         alpha = 0f
         animate()
             .alpha(1f)

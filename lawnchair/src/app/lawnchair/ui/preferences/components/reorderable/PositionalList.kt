@@ -7,12 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
@@ -35,13 +30,14 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.LiOverflowMenu
+import app.lawnchair.ui.preferences.components.LiCupertino
+import app.lawnchair.ui.preferences.components.layout.CupertinoEditControl
 import app.lawnchair.ui.preferences.components.layout.ExpandAndShrink
 import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
-import app.lawnchair.ui.theme.preferenceGroupColor
 import com.android.launcher3.R
 import li.ui.LiMenueEintrag
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -347,18 +343,17 @@ enum class ReorderableKey {
 }
 
 object PositionalListDefaults {
+    // LiLaunch (c9d8ee28): iOS-Zellenfarbe auch beim Ziehen (statt Materials getönter Flächen) – die
+    // gezogene Zeile hebt sich nur durch ihren Schatten ab; Gruppenecke wie die übrigen Listen (Kit 27)
     @Composable
-    fun containerColor(isSelfDragging: Boolean, isAnyDragging: Boolean): Color {
-        return when {
-            isSelfDragging -> MaterialTheme.colorScheme.surfaceContainer
-            isAnyDragging -> MaterialTheme.colorScheme.surface
-            else -> preferenceGroupColor()
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun containerColor(isSelfDragging: Boolean, isAnyDragging: Boolean): Color = LiCupertino.cell()
 
     fun containerShape(isFirst: Boolean, isLast: Boolean, isSelfDragging: Boolean): Shape {
-        val top = if (!isFirst) 0.dp else 12.dp
-        val bottom = if (!isLast) 0.dp else 12.dp
+        val r = LiCupertino.GroupRadius
+        val top = if (!isFirst) 0.dp else r
+        val bottom = if (!isLast) 0.dp else r
+        // gezogene Zeile 12 wie ReorderablePreferenceItem (Annahme)
         return if (isSelfDragging) RoundedCornerShape(12.dp) else RoundedCornerShape(top, top, bottom, bottom)
     }
 }
@@ -513,6 +508,8 @@ private fun <T, K : Any> ReorderableCollectionItemScope.ReorderableItemContainer
         color = color,
         modifier = modifier
             .padding(horizontal = 16.dp)
+            // gezogene Zeile schwebt wie in iOS über der Liste (Schatten 8: Annahme)
+            .shadow(if (isSelfDragging) 8.dp else 0.dp, shape)
             .clip(shape),
     ) {
         Column {
@@ -526,14 +523,13 @@ private fun <T, K : Any> ReorderableCollectionItemScope.ReorderableItemContainer
                     )
                 },
                 {
-                    IconButton(
+                    // LiLaunch (c9d8ee28): roter „−“- bzw. grüner „+“-Kreis wie im iOS-Bearbeiten-Modus
+                    // statt Materials IconButton
+                    CupertinoEditControl(
+                        insert = !active,
                         onClick = { onActiveChange(!active) },
-                    ) {
-                        Icon(
-                            imageVector = if (active) Icons.Rounded.Remove else Icons.Rounded.Add,
-                            contentDescription = stringResource(if (active) R.string.dialog_remove else R.string.add_label),
-                        )
-                    }
+                        contentDescription = stringResource(if (active) R.string.dialog_remove else R.string.add_label),
+                    )
                 },
             )
             if (!isSelfDragging && !isLast) PreferenceDivider(startIndent = 40.dp)
