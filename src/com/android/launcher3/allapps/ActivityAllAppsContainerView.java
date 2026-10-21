@@ -1640,12 +1640,15 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mScrimView = scrimView;
     }
 
-    // LiLaunch (f5290c23): Blatt hinter Suche und App-Übersicht wie die App-Mediathek – unscharfe
-    // Fassung des Hintergrundbilds (am Bildschirm fest, das Blatt gleitet darüber) mit derselben
-    // Tönung, statt der Lawnchair-Fläche. Die Deckkraft-Einstellung gilt weiter.
+    // LiLaunch (f5290c23): Blatt hinter Suche und App-Übersicht wie Spotlight in iOS – völlig
+    // unscharfe Fassung des Hintergrundbilds (σ 50, am Bildschirm fest, das Blatt gleitet darüber),
+    // stark abgedunkelt zum Grau-Violett (Michelle 21.10., iOS 26.5: (80,78,98)), statt der
+    // Lawnchair-Fläche. Die Deckkraft-Einstellung gilt weiter.
     private final app.lawnchair.wallpaper.BackdropPainter mSheetBackdrop =
             new app.lawnchair.wallpaper.BackdropPainter();
     private final Paint mSheetTint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // Streifen-Mittel ≈ (135,130,160) × 0,6 ≈ (81,78,96)
+    private static final int SHEET_DIM = 0x66000000;
 
     private boolean drawSheetBackdrop(Canvas canvas, float alpha) {
         if (mScrimView == null
@@ -1655,7 +1658,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         Paint backdrop = mSheetBackdrop.paint(mScrimView, 0f, 0f, alpha);
         if (backdrop == null) return false;
         canvas.drawPath(mTmpPath, backdrop);
-        int tint = getContext().getColor(R.color.lilaunch_folder_plate_tint);
+        int tint = SHEET_DIM;
         mSheetTint.setColor(tint);
         mSheetTint.setAlpha((int) (Color.alpha(tint) * alpha));
         canvas.drawPath(mTmpPath, mSheetTint);
