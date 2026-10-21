@@ -139,7 +139,7 @@ class CupertinoAlert(private val context: Context) {
     private fun fitsHalf(label: CharSequence): Boolean {
         val paint = TextPaint().apply {
             textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, BUTTON_SP, context.resources.displayMetrics)
-            typeface = semibold()
+            typeface = semiboldTypeface()
         }
         val half = (dp(WIDTH_DP) - 2 * dp(BUTTON_INSET_DP) - dp(BUTTON_GAP_DP)) / 2
         return paint.measureText(label.toString()) <= half - 2 * dp(BUTTON_SIDE_DP) - 1
@@ -161,32 +161,14 @@ class CupertinoAlert(private val context: Context) {
             },
         ),
     ).apply {
-        typeface = semibold()
+        typeface = semiboldTypeface()
         minHeight = dp(BUTTON_HEIGHT_DP).toInt()
         setPadding(dp(BUTTON_SIDE_DP).toInt(), 0, dp(BUTTON_SIDE_DP).toInt(), 0)
-        // 1c1dbf2f: Radius immer halbe Höhe – bei 200 % Schrift wird die Kapsel höher
-        val capsule = object : GradientDrawable() {
-            override fun onBoundsChange(r: android.graphics.Rect) {
-                super.onBoundsChange(r)
-                cornerRadius = r.height() / 2f
-            }
-        }.apply { setColor(context.getColor(R.color.lilaunch_alert_button_fill)) }
-        background = RippleDrawable(
-            ColorStateList.valueOf(context.getColor(R.color.lilaunch_alert_button_pressed)),
-            capsule,
-            null,
-        )
+        background = capsuleButtonBackground(context)
         setOnClickListener {
             dialog.dismiss()
             action.onClick()
         }
-    }
-
-    /** Semibold (600) wie das Kit iOS 27; vor Android 9 gibt es kein Gewicht, dann Medium. */
-    private fun semibold(): Typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), SEMIBOLD, false)
-    } else {
-        Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
 
     private fun text(value: CharSequence, sizeSp: Float, bold: Boolean, color: Int) = TextView(context).apply {
@@ -216,12 +198,33 @@ class CupertinoAlert(private val context: Context) {
         const val BUTTON_INSET_DP = 14f
         const val BUTTON_GAP_DP = 8f
         const val BUTTON_SIDE_DP = 8f
-        const val SEMIBOLD = 600
         const val TITLE_SP = 17f
         const val MESSAGE_SP = 13f
         const val BUTTON_SP = 17f
         const val DIM = 0.3f
     }
+}
+
+/**
+ * Grund einer Kapsel-Aktion in Hinweisbox und Aktionsblatt wie iOS 26/27 (b3a754d4): graue Füllung
+ * (tertiarySystemFill), gedrückt per Welle. 1c1dbf2f: Radius immer halbe Höhe – bei 200 % Schrift
+ * wird die Kapsel höher.
+ */
+internal fun capsuleButtonBackground(context: Context): android.graphics.drawable.Drawable {
+    val capsule = object : GradientDrawable() {
+        override fun onBoundsChange(r: android.graphics.Rect) {
+            super.onBoundsChange(r)
+            cornerRadius = r.height() / 2f
+        }
+    }.apply { setColor(context.getColor(R.color.lilaunch_alert_button_fill)) }
+    return RippleDrawable(ColorStateList.valueOf(context.getColor(R.color.lilaunch_alert_button_pressed)), capsule, null)
+}
+
+/** Semibold (600) wie das Kit iOS 27 für Aktionen; vor Android 9 gibt es kein Gewicht, dann Medium. */
+internal fun semiboldTypeface(): Typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+    Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 600, false)
+} else {
+    Typeface.create("sans-serif-medium", Typeface.NORMAL)
 }
 
 /**
