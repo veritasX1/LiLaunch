@@ -357,23 +357,49 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         // Mit „Animationen entfernen“ in Android wackelt nichts, der Modus bleibt bedienbar.
         if (!ValueAnimator.areAnimatorsEnabled()) return
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = WIGGLE_PERIOD_MS
+            duration = 1000L // nur Taktgeber, der Winkel kommt aus der verstrichenen Zeit
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
-            addUpdateListener { anim ->
+            val startMs = android.view.animation.AnimationUtils.currentAnimationTimeMillis()
+            val cell = launcher.deviceProfile.cellWidthPx.toFloat()
+            addUpdateListener { _ ->
                 // Neu sichtbare Seiten (Blättern) bekommen ihre Abzeichen beim nächsten Bild.
                 updateBadges()
-                val t = anim.animatedFraction
-                forEachItemView { view ->
-                    // Jedes Symbol mit eigener Phase und Richtung, damit es nicht im Gleichtakt wackelt.
-                    val seed = System.identityHashCode(view)
-                    val phase = (seed % 1000) / 1000f
-                    val direction = if (seed and 1 == 0) 1f else -1f
-                    view.rotation = direction * WIGGLE_DEGREES * sin(2 * PI * (t + phase)).toFloat()
-                }
+                val seconds = (android.view.animation.AnimationUtils.currentAnimationTimeMillis() - startMs) / 1000.0
+                forEachItemView { view -> view.rotation = wiggleAngle(view, seconds, cell) }
             }
             start()
         }
+    }
+
+    /**
+     * Winkel eines Symbols nach der iPhone-Messung (iOS 26.5, Michelle 21.10., 4ead6600): ±2,7° im
+     * Mittel, jedes Symbol mit eigener Periode (0,250–0,275 s) und Phase, sodass die Phase zwischen
+     * Nachbarn wandert; Ausschlag je Zyklus anders (0,35–1,55 × Mittel), gewechselt im Nulldurchgang;
+     * Kurve oben abgeflacht, damit das Symbol an den Umkehrpunkten kurz verweilt. Widgets kleiner,
+     * damit ihre Ecken nicht weiter ausschlagen als ein Symbol.
+     */
+    private fun wiggleAngle(view: View, seconds: Double, cell: Float): Float {
+        val seed = System.identityHashCode(view)
+        val period = (WIGGLE_PERIOD_MS - WIGGLE_PERIOD_SPREAD_MS / 2 + WIGGLE_PERIOD_SPREAD_MS * hash01(seed, -1)) / 1000.0
+        val u = seconds / period + hash01(seed, -2)
+        val cycle = kotlin.math.floor(u).toInt()
+        val x = 2 * PI * (u - cycle)
+        val shape = (sin(x) - WIGGLE_DWELL * sin(3 * x)) / (1 + WIGGLE_DWELL)
+        val amplitude = WIGGLE_DEGREES * (0.35 + 1.2 * hash01(seed, cycle))
+        val direction = if (seed and 1 == 0) 1f else -1f
+        val size = maxOf(view.width, view.height).toFloat()
+        val scale = if (size > cell && cell > 0f) (cell / size).coerceAtLeast(0.35f) else 1f
+        return direction * scale * (amplitude * shape).toFloat()
+    }
+
+    /** Gleichmäßig verteilte Pseudozufallszahl in [0, 1) aus Symbol und Zyklus, ohne Zuteilung. */
+    private fun hash01(seed: Int, n: Int): Double {
+        var h = seed * 0x9E3779B1.toInt() xor (n * 0x85EBCA77.toInt())
+        h = h xor (h ushr 15)
+        h *= 0x2C1B3C6D
+        h = h xor (h ushr 12)
+        return (h ushr 8) / 16777216.0
     }
 
     private inline fun forEachItemView(action: (View) -> Unit) {
@@ -658,8 +684,11 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     }
 
     companion object {
-        private const val WIGGLE_DEGREES = 1.6f
-        private const val WIGGLE_PERIOD_MS = 260L
+        private const val WIGGLE_DEGREES = 2.7
+        private const val WIGGLE_PERIOD_MS = 262.5
+        private const val WIGGLE_PERIOD_SPREAD_MS = 25.0
+        // Anteil der dritten Oberschwingung: flacht die Spitzen ab (Verweilen an den Umkehrpunkten)
+        private const val WIGGLE_DWELL = 0.12
         private const val BAR_SIDE_MARGIN_DP = 50f
         // HIG „Accessibility“: Tippfläche 44 × 44 (Minimum 28) – „Bearbeiten“/„Fertig“, „–“ und Bogen
         private const val MIN_TOUCH_DP = 44f
