@@ -48,6 +48,7 @@ import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.ui.AndroidText
 import app.lawnchair.ui.LiOverflowMenu
+import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.controls.CheckmarkPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
@@ -109,15 +110,13 @@ fun FontSelection(
     }
 
     PreferenceSearchScaffold(
+        // LiLaunch (c9d8ee28 A3): Titel wie iOS über dem Suchfeld
+        label = stringResource(id = R.string.lilaunch_font_title),
         value = searchQuery,
         onValueChange = { searchQuery = it },
+        isExpandedScreen = LocalIsExpandedScreen.current,
         modifier = modifier,
-        placeholder = {
-            Text(
-                text = stringResource(id = R.string.label_search),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
+        placeholder = { Text(text = stringResource(id = R.string.label_search)) },
         actions = {
             // LiLaunch (c9d8ee28 A3): Pull-down wie iOS statt Material-Menü
             LiOverflowMenu(

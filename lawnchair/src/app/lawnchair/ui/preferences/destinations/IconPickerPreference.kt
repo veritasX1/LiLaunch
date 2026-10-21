@@ -39,6 +39,7 @@ import app.lawnchair.icons.iconpack.IconPackProvider
 import app.lawnchair.icons.picker.IconPickerItem
 import app.lawnchair.icons.picker.filter
 import app.lawnchair.ui.LiOverflowMenu
+import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupDescription
 import app.lawnchair.ui.preferences.components.layout.PreferenceLazyColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceSearchScaffold
@@ -87,15 +88,13 @@ fun IconPickerPreference(
     }
 
     PreferenceSearchScaffold(
+        // LiLaunch (c9d8ee28 A3): Name des Symbolpakets als Titel, „Suchen“ im Feld wie iOS
+        label = iconPack.label,
         value = searchQuery,
         modifier = modifier,
         onValueChange = { searchQuery = it },
-        placeholder = {
-            Text(
-                text = iconPack.label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
+        isExpandedScreen = LocalIsExpandedScreen.current,
+        placeholder = { Text(text = stringResource(id = R.string.label_search)) },
         actions = {
             if (pickerComponent != null) {
                 // LiLaunch (c9d8ee28 A3): Pull-down wie iOS statt Material-Menü

@@ -101,6 +101,9 @@ class LiNavigationState {
     val nestedScrollConnection = object : NestedScrollConnection {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             scrolled = (scrolled - consumed.y).coerceAtLeast(0f)
+            // Zieht man weiter nach unten, obwohl der Inhalt nichts mehr nimmt, steht er oben: Zähler
+            // zurück auf 0. Fängt Abweichungen nach scrollTo oder gekürzten Listen (Suche) wieder ein
+            if (available.y > 0f && consumed.y == 0f) scrolled = 0f
             return Offset.Zero
         }
     }
@@ -117,6 +120,7 @@ fun rememberLiNavigationState() = remember { LiNavigationState() }
  * und scrollt mit weg; ist er unter der Leiste, erscheint der eingeklappte Titel mittig.
  * [content] bekommt den oberen Abstand (Statusleiste + Leiste + großer Titel), den der Inhalt als
  * Polster nehmen soll. Auf großen Bildschirmen (zwei Spalten) kein großer Titel.
+ * [header] (z. B. ein Suchfeld) steht unter dem großen Titel und scrollt mit ihm.
  * Annahmen (nicht im Kit): Höhe der Titelzeile 52, Verblassen 24 unten in der Kante, Deckkraft der
  * Seitenfarbe oben 70 % (ohne Unschärfe, unter Android 12: 90 %).
  */
@@ -128,6 +132,7 @@ fun LiNavigationLayout(
     state: LiNavigationState,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    header: (@Composable () -> Unit)? = null,
     content: @Composable (top: Dp) -> Unit,
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -149,7 +154,8 @@ fun LiNavigationLayout(
 
     val density = LocalDensity.current
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val titleArea = if (isExpandedScreen) 0.dp else LARGE_TITLE_AREA
+    val largeTitle = if (isExpandedScreen) 0.dp else LARGE_TITLE_AREA
+    val titleArea = largeTitle + if (header != null) HEADER_AREA else 0.dp
     val edge = statusBar + BAR_HEIGHT
     val background = LiCupertino.groupedBackground()
 
@@ -157,12 +163,24 @@ fun LiNavigationLayout(
         // Inhalt samt großem Titel, oben unter der Kante unscharf und verblassend
         Box(Modifier.fillMaxSize().scrollEdge(edge, background)) {
             content(edge + titleArea)
+            if (header != null) {
+                Box(
+                    contentAlignment = Alignment.TopCenter,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(HEADER_AREA)
+                        .offset { IntOffset(0, (edge.toPx() + largeTitle.toPx() - state.scrolled).roundToInt()) }
+                        .padding(horizontal = BAR_MARGIN),
+                ) {
+                    header()
+                }
+            }
             if (!isExpandedScreen) {
                 Box(
                     contentAlignment = Alignment.BottomStart,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(titleArea)
+                        .height(largeTitle)
                         .offset { IntOffset(0, (edge.toPx() - state.scrolled).roundToInt()) }
                         .padding(start = BAR_MARGIN, end = BAR_MARGIN, bottom = LARGE_TITLE_BOTTOM),
                 ) {
@@ -199,7 +217,7 @@ fun LiNavigationLayout(
                     1f
                 } else {
                     val scrolled = with(density) { state.scrolled.toDp() }
-                    ((scrolled - (titleArea - COLLAPSED_FADE)) / COLLAPSED_FADE).coerceIn(0f, 1f)
+                    ((scrolled - (largeTitle - COLLAPSED_FADE)) / COLLAPSED_FADE).coerceIn(0f, 1f)
                 }
                 Text(
                     text = label,
@@ -288,6 +306,9 @@ private val LARGE_TITLE_AREA = 52.dp
 private val LARGE_TITLE_BOTTOM = 8.dp
 private val COLLAPSED_FADE = 12.dp
 private val EDGE_FADE = 24.dp
+
+// Kopf unter dem Titel: Suchfeld 44 (Kit 27 C.4) + 8 Abstand zum Inhalt (Annahme)
+private val HEADER_AREA = 52.dp
 
 // Kit 27: Scroll Edge Effect Blur 10 (5661:26977); Deckkraft der Seitenfarbe Annahme
 private val EDGE_BLUR = 10.dp
