@@ -2,39 +2,13 @@ package app.lawnchair.ui.preferences.components
 
 import android.Manifest
 import android.os.Build
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.ui.CupertinoAlertDialog
 import app.lawnchair.ui.util.isPlayStoreFlavor
@@ -102,21 +76,16 @@ fun WallpaperAccessPermissionDialog(
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         if (isPlayStoreFlavor()) {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                modifier = modifier,
-                title = {
-                    Text(stringResource(R.string.manage_storage_access_denied_title))
-                },
-                text = {
-                    Text(stringResource(R.string.manage_storage_access_denied_description, stringResource(id = R.string.derived_app_name)))
-                },
-                confirmButton = {
-                    FilledTonalButton(
-                        onClick = onDismiss,
-                        shapes = ButtonDefaults.shapes(),
-                    ) { Text(stringResource(R.string.dismiss)) }
-                },
+            // LiLaunch (A1, c9d8ee28): Hinweis wie iOS statt Material-AlertDialog, nur „OK“
+            CupertinoAlertDialog(
+                title = stringResource(R.string.manage_storage_access_denied_title),
+                message = stringResource(
+                    R.string.manage_storage_access_denied_description,
+                    stringResource(id = R.string.derived_app_name),
+                ),
+                actions = emptyList(),
+                onDismiss = onDismiss,
+                cancelLabel = stringResource(android.R.string.ok),
             )
         } else {
             val latestOnDismiss by rememberUpdatedState(onDismiss)
@@ -126,45 +95,31 @@ fun WallpaperAccessPermissionDialog(
                     listOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO),
                 )
 
-                AlertDialog(
-                    onDismissRequest = onDismiss,
-                    modifier = modifier,
-                    title = {
-                        Text(stringResource(R.string.permission_desc_wallpaper_multiple))
-                    },
-                    text = {
-                        Column {
-                            Text(stringResource(R.string.permission_desc_wallpaper_multiple_desc, stringResource(id = R.string.derived_app_name)))
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            PermissionRow(
-                                isChecked = managedFilesChecked,
-                                onClick = {
-                                    onPermissionRequest()
-                                    context.requestManageAllFilesAccessPermission()
-                                },
-                                permissionName = stringResource(R.string.permission_label_manage_all_files),
-                            )
-                            PermissionRow(
-                                isChecked = mediaPermission.allPermissionsGranted,
-                                onClick = {
-                                    onPermissionRequest()
-                                    if (mediaPermission.shouldShowRationale) {
-                                        context.openAppPermissionSettings()
-                                    } else {
-                                        mediaPermission.launchMultiplePermissionRequest()
-                                    }
-                                },
-                                permissionName = stringResource(id = R.string.permission_label_read_photos_videos),
-                            )
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = onDismiss,
-                            shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(android.R.string.cancel)) }
-                    },
+                // LiLaunch (A1, c9d8ee28): Hinweis wie iOS statt AlertDialog mit zwei Haken-Zeilen.
+                // Er bietet den nächsten fehlenden Schritt an (erst „Alle Dateien“, dann „Fotos und
+                // Videos“); nach der Rückkehr aus den Systemeinstellungen fragt die Seite neu
+                val stepLabel = stringResource(
+                    if (!managedFilesChecked) R.string.permission_label_manage_all_files else R.string.permission_label_read_photos_videos,
+                )
+                CupertinoAlertDialog(
+                    title = stringResource(R.string.permission_desc_wallpaper_multiple),
+                    message = stringResource(
+                        R.string.permission_desc_wallpaper_multiple_desc,
+                        stringResource(id = R.string.derived_app_name),
+                    ),
+                    actions = listOf(
+                        CupertinoAlert.Action(stepLabel) {
+                            onPermissionRequest()
+                            if (!managedFilesChecked) {
+                                context.requestManageAllFilesAccessPermission()
+                            } else if (mediaPermission.shouldShowRationale) {
+                                context.openAppPermissionSettings()
+                            } else {
+                                mediaPermission.launchMultiplePermissionRequest()
+                            }
+                        },
+                    ),
+                    onDismiss = onDismiss,
                 )
 
                 LaunchedEffect(managedFilesChecked, mediaPermission.allPermissionsGranted) {
@@ -214,56 +169,5 @@ fun WallpaperAccessPermissionDialog(
             onDismiss = onDismiss,
             onGoToSettings = { context.openAppPermissionSettings() },
         )
-    }
-}
-
-@Composable
-fun PermissionRow(
-    isChecked: Boolean,
-    onClick: () -> Unit,
-    permissionName: String,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .clickable(onClick = onClick, enabled = !isChecked)
-            .fillMaxWidth()
-            .padding(vertical = 16.dp, horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val color = if (isChecked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer
-
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .background(
-                    color = color,
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (isChecked) Icons.Rounded.Check else Icons.Rounded.Close,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = contentColorFor(color),
-            )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-        Column {
-            Text(
-                permissionName,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            if (!isChecked) {
-                Text(
-                    stringResource(R.string.grant_requested_permissions_tap),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
     }
 }

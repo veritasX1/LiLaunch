@@ -129,13 +129,15 @@ fun BarTextAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    // Bestätigen betont (Semibold), „Abbrechen“ in Blättern Regular (HIG „Sheets“, Richard)
+    bold: Boolean = true,
 ) {
     Text(
         text = text,
         fontSize = 17.sp,
         lineHeight = 22.sp,
         letterSpacing = (-0.43).sp,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal,
         color = if (enabled) LiCupertino.tint() else LiCupertino.tertiaryLabel(),
         maxLines = 1,
         modifier = modifier

@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +47,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.preferences.components.LiCupertino
 import com.android.launcher3.R
 import com.android.systemui.shared.system.BlurUtils
 import kotlinx.coroutines.launch
@@ -141,6 +145,21 @@ fun ProvideBottomSheetHandler(
                         windowInsets
                     },
                     scrimColor = if (supportsBlur) Color.Transparent else BottomSheetDefaults.ScrimColor,
+                    // LiLaunch (A1, c9d8ee28): Blatt wie iOS 27 (Kit C.4, 10525:1640) – Ecke oben 38,
+                    // Seitenfarbe gruppierter Listen, Griff 60 × 4 #CCCCCC / #333333 statt Materials
+                    shape = RoundedCornerShape(topStart = SHEET_CORNER, topEnd = SHEET_CORNER),
+                    containerColor = LiCupertino.groupedBackground(),
+                    dragHandle = {
+                        Box(
+                            Modifier
+                                .padding(top = 6.dp, bottom = 4.dp)
+                                .size(width = 60.dp, height = 4.dp)
+                                .background(
+                                    if (LiCupertino.isDark()) Color(0xFF333333) else Color(0xFFCCCCCC),
+                                    RoundedCornerShape(2.dp),
+                                ),
+                        )
+                    },
                 ) {
                     bottomSheetContent.content()
                 }
@@ -154,3 +173,5 @@ class BottomSheetHandler(
     val hide: () -> Unit = {},
     val onDismiss: (() -> Unit) -> Unit = {},
 )
+
+private val SHEET_CORNER = 38.dp

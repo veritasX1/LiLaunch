@@ -16,22 +16,14 @@
 
 package app.lawnchair.ui.preferences.components.controls
 
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.CupertinoActionSheet
 import app.lawnchair.ui.CupertinoAlert
-import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.rememberScreenAnchor
 import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
@@ -79,39 +71,6 @@ fun ClickablePreference(
             }
         },
         colors = colors,
-    )
-}
-
-@Composable
-fun PreferenceClickConfirmation(
-    title: String,
-    text: String,
-    onConfirm: () -> Unit,
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    ModalBottomSheetContent(
-        title = { Text(text = title) },
-        text = { Text(text = text) },
-        buttons = {
-            OutlinedButton(
-                onClick = onDismissRequest,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(text = stringResource(id = android.R.string.cancel))
-            }
-            Spacer(modifier = Modifier.requiredWidth(8.dp))
-            Button(
-                onClick = {
-                    onDismissRequest()
-                    onConfirm()
-                },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(text = stringResource(id = android.R.string.ok))
-            }
-        },
-        modifier = modifier,
     )
 }
 
