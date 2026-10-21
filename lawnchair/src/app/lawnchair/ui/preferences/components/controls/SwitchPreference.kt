@@ -103,6 +103,8 @@ fun SwitchPreference(
                     modifier = Modifier.padding(start = if (onClick != null) 12.dp else 0.dp),
                     aktiv = enabled,
                     dunkel = LiCupertino.isDark(),
+                    // Schaltet die Zeile, zeigt der Knopf ihr Drücken als Glas (Kit 27, c9d8ee28 A2)
+                    interactionSource = if (onClick == null) interactionSource else null,
                 )
             }
         },

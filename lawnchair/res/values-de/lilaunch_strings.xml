@@ -145,4 +145,9 @@
     <string name="lilaunch_no_app_for_action">Keine App kann diese Aktion ausführen.</string>
     <!-- c9d8ee28 A5: auch für de-AT/de-CH (Bibliothek: „Tabelle schließen“) -->
     <string name="close_sheet">Blatt schließen</string>
+    <!-- c9d8ee28 A5: Material nennt Blätter „Ansicht am unteren Rand“; iOS sagt „Blatt“ -->
+    <string name="m3c_bottom_sheet_pane_title">Blatt</string>
+    <string name="m3c_bottom_sheet_dismiss_description">Blatt schließen</string>
+    <string name="m3c_bottom_sheet_collapse_description">Blatt verkleinern</string>
+    <string name="m3c_bottom_sheet_expand_description">Blatt vergrößern</string>
 </resources>

@@ -18,8 +18,6 @@
 package app.lawnchair.ui.preferences.components
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
@@ -128,19 +126,4 @@ object LiCupertino {
     @Composable
     @ReadOnlyComposable
     fun systemColor(color: SystemColor) = Color(if (isDark()) color.dark else color.light)
-
-    /** iOS-Schalter: grün an, hellgrau aus, weißer Knopf, ohne Rand und Symbol. */
-    @Composable
-    fun switchColors(): SwitchColors {
-        val green = if (isDark()) Color(0xFF30D158) else Color(0xFF34C759)
-        val off = if (isDark()) Color(0xFF39393D) else Color(0xFFE9E9EA)
-        return SwitchDefaults.colors(
-            checkedThumbColor = Color.White,
-            checkedTrackColor = green,
-            checkedBorderColor = Color.Transparent,
-            uncheckedThumbColor = Color.White,
-            uncheckedTrackColor = off,
-            uncheckedBorderColor = Color.Transparent,
-        )
-    }
 }
