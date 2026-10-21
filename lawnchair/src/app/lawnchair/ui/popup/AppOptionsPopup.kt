@@ -27,6 +27,7 @@ import app.lawnchair.LawnchairLauncher
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.DropTarget
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.model.data.ItemInfo
@@ -48,8 +49,16 @@ object AppOptionsPopup {
 
     @JvmStatic
     fun show(launcher: LawnchairLauncher, icon: BubbleTextView): DragOptions.PreDragCondition? {
-        if (AbstractFloatingView.getTopOpenView(launcher) != null) return null
+        // Ein offener Ordner darf darunter liegen (Apps im Ordner zeigen das Menü wie bei iOS)
+        val others = AbstractFloatingView.TYPE_ALL and AbstractFloatingView.TYPE_FOLDER.inv()
+        if (AbstractFloatingView.getTopOpenViewWithType(launcher, others) != null) return null
         val info = icon.tag as? ItemInfo ?: return null
+        // 36df8ebd: dasselbe Menü auch in App-Mediathek, Suche und Private Space; dort wie die iOS-
+        // App-Mediathek „App löschen“ statt „Home-Bildschirm bearbeiten“/„App entfernen“
+        val onHomeGrid = info.container == LauncherSettings.Favorites.CONTAINER_DESKTOP ||
+            info.container == LauncherSettings.Favorites.CONTAINER_HOTSEAT
+        // Ordner auf dem Home-Bildschirm haben ihre Nummer als Container (> 0)
+        val onHome = onHomeGrid || info.container > 0
 
         val items = ArrayList<CupertinoMenuView.Item>()
         // Gruppe 1: Kürzel der App (Metadaten sind schnell, Symbole kommen nach)
@@ -87,13 +96,35 @@ object AppOptionsPopup {
                 group = 1,
             ) { app.lawnchair.lock.AppLock.chooseLock(launcher, info) }
         }
+        // Im Store öffnen: nur bei Apps aus Play, Aurora, F-Droid, G-Droid, Droid-ify; öffnet die
+        // installierte Store-App auf dem Gerät (LiLaunch selbst sendet nichts, TRANSPARENZ.md)
+        LawnchairShortcut.OPEN_IN_STORE.getShortcut(launcher, info, icon)?.let { store ->
+            items += CupertinoMenuView.Item(
+                launcher.getText(R.string.open_in_store_drop_target_label),
+                ContextCompat.getDrawable(launcher, R.drawable.ic_open_in_store),
+                group = 1,
+            ) { store.onClick(icon) }
+        }
+        if (!onHome) {
+            // App-Mediathek wie iOS: „App löschen“ (Deinstallieren, mit Systemrückfrage), rot am Ende
+            LawnchairShortcut.UNINSTALL.getShortcut(launcher, info, icon)?.let { uninstall ->
+                items += CupertinoMenuView.Item(
+                    launcher.getText(R.string.lilaunch_remove_delete_app),
+                    ContextCompat.getDrawable(launcher, R.drawable.lilaunch_ic_minus_circle),
+                    destructive = true,
+                    group = 2,
+                ) { uninstall.onClick(icon) }
+            }
+        }
         // Gruppe 3 wie iOS: Bearbeiten und Entfernen (zerstörend am Ende, rot)
-        items += CupertinoMenuView.Item(
-            launcher.getText(R.string.lilaunch_edit_home_screen),
-            ContextCompat.getDrawable(launcher, R.drawable.ic_apps),
-            group = 2,
-        ) { launcher.jiggleMode.enter() }
-        if (info is WorkspaceItemInfo) {
+        if (onHome) {
+            items += CupertinoMenuView.Item(
+                launcher.getText(R.string.lilaunch_edit_home_screen),
+                ContextCompat.getDrawable(launcher, R.drawable.ic_apps),
+                group = 2,
+            ) { launcher.jiggleMode.enter() }
+        }
+        if (onHomeGrid && info is WorkspaceItemInfo) {
             items += CupertinoMenuView.Item(
                 launcher.getText(R.string.lilaunch_remove_app),
                 ContextCompat.getDrawable(launcher, R.drawable.lilaunch_ic_minus_circle),

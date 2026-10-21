@@ -254,7 +254,8 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             BubbleTextView btv = host instanceof BubbleTextView ? (BubbleTextView) host
                     : (host instanceof BubbleTextHolder
                             ? ((BubbleTextHolder) host).getBubbleText() : null);
-            return btv != null && PopupContainerWithArrow.showForIcon(btv) != null;
+            // LiLaunch (36df8ebd): iOS-Menü wie beim Langdruck
+            return btv != null && btv.startLongPressAction() != null;
         } else if (action == CLOSE) {
             if (host instanceof AppWidgetResizeFrame) {
                 AbstractFloatingView.closeOpenViews(mContext, /* animate= */ false,

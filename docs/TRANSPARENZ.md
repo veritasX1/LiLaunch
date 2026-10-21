@@ -42,6 +42,12 @@ Weiter vorhanden, aber ohne Netz durch LiLaunch:
   Browser mit dem Suchbegriff. Dann sieht der Suchanbieter den Begriff, LiLaunch selbst sendet nichts.
 - **Google-Feed links vom Home-Bildschirm** (ab Werk aus): funktioniert nur mit einer
   zusätzlich installierten Brücken-App. Wird in Phase 2 durch die Heute-Ansicht ersetzt.
+- **„Im Store öffnen“** (Menü beim langen Drücken auf eine App): erscheint nur, wenn Android als
+  Installationsquelle der App einen dieser Stores meldet: Google Play, Aurora Store, F-Droid,
+  G-Droid oder Droid-ify. LiLaunch öffnet dann genau diesen Store auf dem Gerät mit der
+  Paketkennung der App (`market://details?id=…`, bei F-Droid `https://f-droid.org/packages/…/`,
+  bei Droid-ify `droidify://details?id=…`, jeweils fest an die Store-App gebunden, nie im Browser).
+  Was der Store dann lädt, entscheidet der Store; LiLaunch selbst sendet nichts.
 
 Nur in Testfassungen (Debug-Build, nie in der Release-Fassung): zwei Empfänger für Befehle
 über `adb`. `DEBUG_BADGE` setzt Beispielzahlen an Symbolen. `DEBUG_FOLDER` schaltet Teile der

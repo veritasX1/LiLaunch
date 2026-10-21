@@ -1668,6 +1668,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * Starts a long press action and returns the corresponding pre-drag condition
      */
     public PreDragCondition startLongPressAction() {
+        // LiLaunch (36df8ebd): überall das iOS-Menü statt PopupContainerWithArrow – App-Mediathek,
+        // Suchergebnisse, Bedienungshilfe, Private Space (Startseite und Dock gehen schon direkt hin)
+        if (ActivityContext.lookupContext(getContext()) instanceof app.lawnchair.LawnchairLauncher lawnchair) {
+            return app.lawnchair.ui.popup.AppOptionsPopup.show(lawnchair, this);
+        }
         PopupContainerWithArrow popup = PopupContainerWithArrow.showForIcon(this);
         return popup != null ? popup.createPreDragCondition(true) : null;
     }
