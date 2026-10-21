@@ -47,6 +47,7 @@ import com.android.launcher3.R
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.util.Executors
 import com.android.launcher3.views.BaseDragLayer
+import com.android.launcher3.views.OptionsPopupView
 import li.material.LiMaterial
 
 /**
@@ -340,9 +341,22 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         root.postDelayed(action, delay)
     }
 
+    /** Bedienungshilfe-Fokus auf den ersten Eintrag (Menü aus einer Bedienungshilfe-Aktion). */
+    fun focusFirstItem() {
+        card.getChildAt(0)?.performAccessibilityAction(
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+            null,
+        )
+    }
+
+    /** Läuft einmal, wenn das Menü geschlossen ist (z. B. Fokus der Bedienungshilfe zurückgeben). */
+    private var onClose: Runnable? = null
+
     private fun removeFromParent() {
         (parent as? ViewGroup)?.removeView(this)
         restoreLiftedView()
+        onClose?.run()
+        onClose = null
     }
 
     /**
@@ -372,32 +386,58 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private fun dp(value: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics)
 
-    private companion object {
+    companion object {
+        /**
+         * LiLaunch (36df8ebd): Launcher3-Optionen (OptionsPopupView.OptionItem) als iOS-Menü statt
+         * der alten Material-Liste mit Pfeil – für Aufrufer, die ihre Optionen schon so bauen
+         * (Größe ändern per Bedienungshilfe, Ordner bearbeiten, Anpassen von Suchleiste/Smartspace).
+         * [anchor] in DragLayer-Koordinaten; [onClose] läuft nach dem Schließen.
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun showOptions(
+            launcher: Launcher,
+            anchor: RectF,
+            options: List<OptionsPopupView.OptionItem>,
+            onClose: Runnable? = null,
+        ): CupertinoMenuView {
+            val menu = CupertinoMenuView(launcher)
+            menu.onClose = onClose
+            menu.show(
+                launcher.dragLayer,
+                anchor,
+                options.map { option ->
+                    Item(option.label, option.icon) { option.clickListener?.onLongClick(menu) }
+                },
+            )
+            return menu
+        }
+
         // Kit 27, Schnellaktionen (2607:26472)
-        const val WIDTH_DP = 250f
-        const val ROW_HEIGHT_DP = 42f
-        const val ROW_PADDING_V_DP = 10f
-        const val LINE_SP = 22f
-        const val CARD_TOP_DP = 10f
-        const val CARD_BOTTOM_DP = 8f
-        const val TEXT_START_DP = 60f
+        private const val WIDTH_DP = 250f
+        private const val ROW_HEIGHT_DP = 42f
+        private const val ROW_PADDING_V_DP = 10f
+        private const val LINE_SP = 22f
+        private const val CARD_TOP_DP = 10f
+        private const val CARD_BOTTOM_DP = 8f
+        private const val TEXT_START_DP = 60f
 
         // Kontextmenü des Kits (125:58302), für die Schnellaktionen Annahme
-        const val DIVIDER_INSET_DP = 24f
-        const val DIVIDER_MARGIN_DP = 10f
+        private const val DIVIDER_INSET_DP = 24f
+        private const val DIVIDER_MARGIN_DP = 10f
 
         // Kern eines adaptiven Symbols ≈ 48 von 108 Einheiten → ≈ 2,25 auf die volle Fläche
-        const val ADAPTIVE_SCALE = 2.25f
-        const val ROW_SIDE_DP = 26f
-        const val ICON_DP = 20f
-        const val TEXT_SP = 17f
-        const val CORNER_DP = 30f
-        const val GAP_DP = 8f
-        const val SCREEN_MARGIN_DP = 16f
-        const val ELEVATION_DP = 24f
-        const val SCRIM_ALPHA = 0x33
-        const val START_SCALE = 0.85f
-        const val OPEN_MS = 200L
-        const val CLOSE_MS = 150L
+        private const val ADAPTIVE_SCALE = 2.25f
+        private const val ROW_SIDE_DP = 26f
+        private const val ICON_DP = 20f
+        private const val TEXT_SP = 17f
+        private const val CORNER_DP = 30f
+        private const val GAP_DP = 8f
+        private const val SCREEN_MARGIN_DP = 16f
+        private const val ELEVATION_DP = 24f
+        private const val SCRIM_ALPHA = 0x33
+        private const val START_SCALE = 0.85f
+        private const val OPEN_MS = 200L
+        private const val CLOSE_MS = 150L
     }
 }

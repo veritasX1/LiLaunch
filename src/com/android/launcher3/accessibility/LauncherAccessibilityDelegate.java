@@ -49,7 +49,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
-import com.android.launcher3.popup.ArrowPopup;
+import app.lawnchair.ui.popup.CupertinoMenuView;
 import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.shortcuts.DeepShortcutView;
 import com.android.launcher3.touch.ItemLongClickListener;
@@ -239,15 +239,16 @@ public class LauncherAccessibilityDelegate extends BaseAccessibilityDelegate<Lau
             List<OptionItem> actions = getSupportedResizeActions(itemView, info);
             Rect pos = new Rect();
             mContext.getDragLayer().getDescendantRectRelativeToSelf(itemView, pos);
-            ArrowPopup popup = OptionsPopupView.show(mContext, new RectF(pos), actions, false);
-            popup.requestFocus();
-            popup.addOnCloseCallback(() -> {
+            // LiLaunch (36df8ebd): iOS-Menü statt OptionsPopupView
+            CupertinoMenuView popup = CupertinoMenuView.showOptions(mContext, new RectF(pos), actions, () -> {
                 itemView.requestFocus();
                 itemView.sendAccessibilityEvent(TYPE_VIEW_FOCUSED);
                 itemView.performAccessibilityAction(ACTION_ACCESSIBILITY_FOCUS, null);
                 AbstractFloatingView.closeOpenViews(mContext, /* animate= */ false,
                         AbstractFloatingView.TYPE_WIDGET_RESIZE_FRAME);
             });
+            // Bildschirmleser springt ins Menü, wie zuvor popup.requestFocus()
+            popup.post(popup::focusFirstItem);
             return true;
         } else if (action == DEEP_SHORTCUTS) {
             BubbleTextView btv = host instanceof BubbleTextView ? (BubbleTextView) host

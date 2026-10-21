@@ -7,10 +7,10 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import androidx.viewpager.widget.ViewPager
-import app.lawnchair.LawnchairLauncher
 import app.lawnchair.launcher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.subscribeBlocking
+import app.lawnchair.ui.popup.CupertinoMenuView
 import app.lawnchair.ui.preferences.PreferenceActivity
 import app.lawnchair.ui.preferences.navigation.Smartspace
 import com.android.launcher3.R
@@ -59,8 +59,8 @@ class SmartspacerView(context: Context, attrs: AttributeSet?) : BcSmartspaceView
                     getFeedbackOption(launchIntent, feedbackIntent),
                     getDismissOption(target, dismissAction),
                 ).ifEmpty { listOf(getCustomizeOptionFallback()) }
-                val popup = OptionsPopupView
-                    .show<LawnchairLauncher>(launcher, RectF(pos), options, true)
+                // LiLaunch (36df8ebd): iOS-Menü statt OptionsPopupView
+                val popup = CupertinoMenuView.showOptions(launcher, RectF(pos), options)
                 return object : Popup {
                     override fun dismiss() {
                         popup.close(true)

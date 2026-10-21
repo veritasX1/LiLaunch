@@ -64,7 +64,8 @@ class LawnchairShortcut {
             //
             // In the future we should perhaps move this entire code to a dedicated file like
             // LawnchairFolderShortcut.kt
-            return OptionsPopupView.show<LawnchairLauncher>(
+            // LiLaunch (36df8ebd): iOS-Menü statt OptionsPopupView
+            CupertinoMenuView.showOptions(
                 launcher,
                 RectF(bounds),
                 listOf(
@@ -83,8 +84,8 @@ class LawnchairShortcut {
                         true
                     },
                 ),
-                true,
-            ) != null
+            )
+            return true
         }
 
         val CUSTOMIZE =

@@ -73,6 +73,12 @@ import com.android.quickstep.util.BaseDepthController
  * Löst im Wackelmodus die Bedienungshilfe-Aktion „Entfernen“ am Symbol mit diesem Namen aus, wie
  * ein Bildschirmleser es täte (Karte 926fb979); das Ergebnis steht im Logcat.
  *
+ *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --es a11yaction "<Name>|<Aktion>"
+ *
+ * Löst eine beliebige Bedienungshilfe-Aktion (Beschriftung wie TalkBack sie ansagt, z. B.
+ * „Größe ändern“) am ersten Element dieses Namens auf der sichtbaren Seite oder im Dock aus – ohne
+ * TalkBack (36df8ebd); Logcat nennt das Ergebnis oder die vorhandenen Elemente bzw. Aktionen.
+ *
  *     adb shell am broadcast -a io.github.veritasx1.lilaunch.DEBUG_FOLDER --es shuffle <lock|hourly|daily|off|next>
  *
  * Foto-Shuffle ohne Fotoauswähler prüfen (ec34e814, Michelle 0.2.86): Testbilder vorher mit
@@ -175,6 +181,9 @@ class DebugFolder(private val launcher: Launcher) {
                 val result = (launcher as? LawnchairLauncher)?.jiggleMode?.debugPerformRemoveAction(name)
                 Log.d(TAG, "Bedienungshilfe-Aktion: $result")
             }
+            intent.getStringExtra(EXTRA_A11Y_ACTION)?.let { spec ->
+                Log.d(TAG, "Bedienungshilfe-Aktion: ${performA11yAction(spec)}")
+            }
             if (intent.hasExtra(EXTRA_FOCUS_LOSS)) {
                 val delay = intent.getIntExtra(EXTRA_FOCUS_LOSS, 0).toLong().coerceAtLeast(0)
                 launcher.dragLayer.postDelayed({
@@ -191,6 +200,28 @@ class DebugFolder(private val launcher: Launcher) {
     }
 
     private var registered = false
+
+    /** „Name|Aktion“: Aktion mit dieser Beschriftung am ersten passenden Element (Seite, dann Dock). */
+    private fun performA11yAction(spec: String): String {
+        val name = spec.substringBefore('|').trim()
+        val actionName = spec.substringAfter('|', "").trim()
+        val workspace = launcher.workspace
+        val layouts = listOfNotNull(workspace.getPageAt(workspace.currentPage) as? CellLayout, launcher.hotseat)
+        val views = layouts.flatMap { layout ->
+            val children = layout.shortcutsAndWidgets
+            (0 until children.childCount).map { children.getChildAt(it) }
+        }
+        val view = views.firstOrNull { a11yLabel(it).equals(name, ignoreCase = true) }
+            ?: return "kein Element „$name“ (sichtbar: ${views.joinToString { "„${a11yLabel(it)}“" }})"
+        val info = view.createAccessibilityNodeInfo()
+        val action = info.actionList.firstOrNull { it.label?.toString().equals(actionName, ignoreCase = true) }
+            ?: return "keine Aktion „$actionName“ an „$name“ (vorhanden: ${info.actionList.mapNotNull { it.label }.joinToString { "„$it“" }})"
+        return "„$actionName“ an „$name“: ${view.performAccessibilityAction(action.id, null)}"
+    }
+
+    private fun a11yLabel(view: android.view.View): String =
+        ((view as? android.widget.TextView)?.text ?: view.contentDescription
+            ?: (view.tag as? com.android.launcher3.model.data.ItemInfo)?.title)?.toString().orEmpty()
 
     private fun moveFolderToBottomRow() {
         val workspace = launcher.workspace
@@ -244,6 +275,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_BOTTOM = "bottom"
         const val EXTRA_FOCUS_LOSS = "focusloss"
         const val EXTRA_A11Y_REMOVE = "a11yremove"
+        const val EXTRA_A11Y_ACTION = "a11yaction"
         const val EXTRA_SHUFFLE = "shuffle"
         const val EXTRA_SIGMA = "sigma"
         const val EXTRA_BACKDROP_LOG = "backdroplog"
