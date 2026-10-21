@@ -7,25 +7,11 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ResultReceiver
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.core.os.bundleOf
-import app.lawnchair.ui.theme.EdgeToEdge
-import app.lawnchair.ui.theme.LawnchairTheme
+import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.util.unsafeLazy
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -37,7 +23,6 @@ class BlankActivity : ComponentActivity() {
     private var firstResume = true
     private var targetStarted = false
 
-    @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -45,41 +30,13 @@ class BlankActivity : ComponentActivity() {
             startTargetActivity()
             return
         }
-        setContent {
-            LawnchairTheme {
-                EdgeToEdge()
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = BottomSheetDefaults.ScrimColor,
-                ) {
-                    AlertDialog(
-                        onDismissRequest = { if (!targetStarted) finish() },
-                        confirmButton = {
-                            Button(
-                                onClick = { startTargetActivity() },
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(text = intent.getStringExtra("positiveButton")!!)
-                            }
-                        },
-                        dismissButton = {
-                            OutlinedButton(
-                                onClick = { finish() },
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(text = stringResource(id = android.R.string.cancel))
-                            }
-                        },
-                        title = {
-                            Text(text = intent.getStringExtra("dialogTitle")!!)
-                        },
-                        text = {
-                            Text(text = intent.getStringExtra("dialogMessage")!!)
-                        },
-                    )
-                }
-            }
-        }
+        // LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt Material-AlertDialog, „Abbrechen“ vorn
+        CupertinoAlert(this).show(
+            intent.getStringExtra("dialogTitle")!!,
+            intent.getStringExtra("dialogMessage")!!,
+            listOf(CupertinoAlert.Action(intent.getStringExtra("positiveButton")!!) { startTargetActivity() }),
+            onCancel = { if (!targetStarted) finish() },
+        )
     }
 
     override fun onResume() {

@@ -1,25 +1,11 @@
 package app.lawnchair.gestures.handlers
 
+import android.content.Context
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.lawnchairApp
-import app.lawnchair.ui.ModalBottomSheetContent
-import app.lawnchair.views.ComposeBottomSheet
+import app.lawnchair.ui.CupertinoAlert
 import com.android.launcher3.R
 
 object GestureWithAccessibilityHandler {
@@ -29,60 +15,32 @@ object GestureWithAccessibilityHandler {
         if (!app.isAccessibilityServiceBound()) {
             val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            ComposeBottomSheet.show(launcher) {
-                ServiceWarningDialog(
-                    title = R.string.d2ts_recents_a11y_hint_title,
-                    action = stringAction,
-                    settingsIntent = intent,
-                ) { close(true) }
-            }
+            showServiceWarning(
+                launcher,
+                title = R.string.d2ts_recents_a11y_hint_title,
+                action = stringAction,
+                settingsIntent = intent,
+            )
             return
         }
         app.performGlobalAction(action)
     }
 }
 
-@Composable
-fun ServiceWarningDialog(
-    title: Int,
-    action: Int,
-    settingsIntent: Intent,
-    modifier: Modifier = Modifier,
-    handleClose: () -> Unit,
-) {
-    val context = LocalContext.current
-    ModalBottomSheetContent(
-        modifier = modifier.padding(top = 16.dp),
-        title = { Text(text = stringResource(id = title)) },
-        text = {
-            Column {
-                Text(
-                    text = stringResource(
-                        R.string.generic_a11y_hint,
-                        stringResource(action),
-                    ),
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(text = stringResource(R.string.generic_a11y_disclaimer))
-            }
-        },
-        buttons = {
-            OutlinedButton(
-                onClick = handleClose,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(text = stringResource(id = android.R.string.cancel))
-            }
-            Spacer(modifier = Modifier.requiredWidth(8.dp))
-            Button(
-                onClick = {
-                    context.startActivity(settingsIntent)
-                    handleClose()
-                },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(text = stringResource(id = R.string.open_permission_settings))
-            }
-        },
+/**
+ * LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt Material-Blatt – „Abbrechen“ vorn, daneben der Weg
+ * in die Einstellungen.
+ */
+fun showServiceWarning(context: Context, title: Int, action: Int, settingsIntent: Intent) {
+    val message = context.getString(R.string.generic_a11y_hint, context.getString(action)) +
+        "\n\n" + context.getString(R.string.generic_a11y_disclaimer)
+    CupertinoAlert(context).show(
+        context.getString(title),
+        message,
+        listOf(
+            CupertinoAlert.Action(context.getText(R.string.open_permission_settings)) {
+                context.startActivity(settingsIntent)
+            },
+        ),
     )
 }

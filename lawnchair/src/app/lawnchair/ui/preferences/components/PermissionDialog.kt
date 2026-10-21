@@ -18,7 +18,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -36,6 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.CupertinoAlert
+import app.lawnchair.ui.CupertinoAlertDialog
 import app.lawnchair.ui.util.isPlayStoreFlavor
 import app.lawnchair.util.openAppPermissionSettings
 import app.lawnchair.util.requestManageAllFilesAccessPermission
@@ -64,34 +65,21 @@ fun PermissionDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     onGoToSettings: () -> Unit,
-    modifier: Modifier = Modifier,
+    @Suppress("UNUSED_PARAMETER") modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = {
-            Button(
-                onClick = {
-                    if (isPermanentlyDenied) onGoToSettings() else onConfirm()
-                    onDismiss()
-                },
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(
-                    stringResource(
-                        if (isPermanentlyDenied) R.string.open_permission_settings else R.string.grant_requested_permissions,
-                    ),
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                shapes = ButtonDefaults.shapes(),
-            ) { Text(stringResource(android.R.string.cancel)) }
-        },
+    // LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt Material-AlertDialog, „Abbrechen“ vorn
+    val label = stringResource(
+        if (isPermanentlyDenied) R.string.open_permission_settings else R.string.grant_requested_permissions,
+    )
+    CupertinoAlertDialog(
+        title = title,
+        message = text,
+        actions = listOf(
+            CupertinoAlert.Action(label) {
+                if (isPermanentlyDenied) onGoToSettings() else onConfirm()
+            },
+        ),
+        onDismiss = onDismiss,
     )
 }
 

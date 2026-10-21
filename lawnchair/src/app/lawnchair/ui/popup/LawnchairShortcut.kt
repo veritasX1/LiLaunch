@@ -1,7 +1,6 @@
 package app.lawnchair.ui.popup
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.app.AppGlobals
 import android.content.ComponentName
 import android.content.Context
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.override.CustomizeAppDialog
+import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.ui.preferences.PreferenceActivity
@@ -226,32 +226,33 @@ class LawnchairShortcut {
                 mItemInfo.targetComponent?.packageName ?: "",
                 mItemInfo.user,
             ).toString()
-            AlertDialog.Builder(context)
-                .setIcon(R.drawable.ic_hourglass_top)
-                .setTitle(context.getString(R.string.pause_apps_dialog_title, appLabel))
-                .setMessage(context.getString(R.string.pause_apps_dialog_message, appLabel))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.pause) { _, _ ->
-                    try {
-                        AppGlobals.getPackageManager().setPackagesSuspendedAsUser(
-                            arrayOf(mItemInfo.targetComponent?.packageName ?: ""),
-                            true, null, null,
-                            SuspendDialogInfo.Builder()
-                                .setIcon(R.drawable.ic_hourglass_top)
-                                .setTitle(R.string.paused_apps_dialog_title)
-                                .setMessage(R.string.paused_apps_dialog_message)
-                                .setNeutralButtonAction(SuspendDialogInfo.BUTTON_ACTION_UNSUSPEND)
-                                .build(),
-                            0,
-                            context.opPackageName,
-                            context.userId,
-                            mItemInfo.user.identifier,
-                        )
-                    } catch (e: Throwable) {
-                        Log.e("LawnchairShortcut", "Failed to pause app", e)
-                    }
-                }
-                .show()
+            // LiLaunch (c9d8ee28 A1): Hinweis wie iOS statt Material-AlertDialog; iOS-Hinweise tragen kein Symbol
+            CupertinoAlert(context).show(
+                context.getString(R.string.pause_apps_dialog_title, appLabel),
+                context.getString(R.string.pause_apps_dialog_message, appLabel),
+                listOf(
+                    CupertinoAlert.Action(context.getText(R.string.pause)) {
+                        try {
+                            AppGlobals.getPackageManager().setPackagesSuspendedAsUser(
+                                arrayOf(mItemInfo.targetComponent?.packageName ?: ""),
+                                true, null, null,
+                                SuspendDialogInfo.Builder()
+                                    .setIcon(R.drawable.ic_hourglass_top)
+                                    .setTitle(R.string.paused_apps_dialog_title)
+                                    .setMessage(R.string.paused_apps_dialog_message)
+                                    .setNeutralButtonAction(SuspendDialogInfo.BUTTON_ACTION_UNSUSPEND)
+                                    .build(),
+                                0,
+                                context.opPackageName,
+                                context.userId,
+                                mItemInfo.user.identifier,
+                            )
+                        } catch (e: Throwable) {
+                            Log.e("LawnchairShortcut", "Failed to pause app", e)
+                        }
+                    },
+                ),
+            )
             AbstractFloatingView.closeAllOpenViews(mTarget)
         }
     }

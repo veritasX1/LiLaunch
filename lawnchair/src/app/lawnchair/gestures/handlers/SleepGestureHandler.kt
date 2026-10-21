@@ -27,7 +27,6 @@ import android.os.Build
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.util.requireSystemService
-import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import kotlinx.coroutines.flow.first
@@ -91,13 +90,12 @@ class SleepMethodDeviceAdmin(context: Context) : SleepGestureHandler.SleepMethod
                     DevicePolicyManager.EXTRA_ADD_EXPLANATION,
                     launcher.getString(R.string.dt2s_admin_hint),
                 )
-            ComposeBottomSheet.show(launcher) {
-                ServiceWarningDialog(
-                    title = R.string.dt2s_admin_hint_title,
-                    action = R.string.dt2s_admin_hint,
-                    settingsIntent = intent,
-                ) { close(true) }
-            }
+            showServiceWarning(
+                launcher,
+                title = R.string.dt2s_admin_hint_title,
+                action = R.string.dt2s_admin_hint,
+                settingsIntent = intent,
+            )
             return
         }
         devicePolicyManager.lockNow()

@@ -57,7 +57,7 @@ class CupertinoAlert(private val context: Context) {
         actions: List<Action>,
         cancelLabel: CharSequence = context.getText(android.R.string.cancel),
         onCancel: () -> Unit = {},
-    ) {
+    ): Dialog {
         // Durchscheinendes Theme: nur dann zeigt das System die Fensterunschärfe (Michelle 0.2.110, LiMenue)
         val dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar)
         dialog.setOnCancelListener { onCancel() }
@@ -132,6 +132,7 @@ class CupertinoAlert(private val context: Context) {
             LiMaterialEffekt.fensterUnschaerfe(this, stufe().aufloesen(context))
         }
         dialog.show()
+        return dialog
     }
 
     private fun stufe() = if (LiMaterial.istDunkel(context)) LiMaterial.THICK else LiMaterial.REGULAR
