@@ -4,26 +4,20 @@ import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,30 +26,26 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.lawnchair.icons.shape.IconCornerShape
 import app.lawnchair.icons.shape.IconShape
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences2.preferenceManager2
-import app.lawnchair.ui.ModalBottomSheetContent
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.controls.getSteps
 import app.lawnchair.ui.preferences.components.controls.snapSliderValue
 import app.lawnchair.ui.preferences.components.layout.BottomSpacer
-import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
-import app.lawnchair.ui.util.LocalBottomSheetHandler
 import app.lawnchair.util.copyToClipboard
 import app.lawnchair.util.getClipboardContent
 import com.android.launcher3.R
@@ -63,6 +53,9 @@ import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
 import kotlin.math.roundToInt
 import kotlin.toString
+import li.ui.LiAuswahlWert
+import li.ui.LiMenue
+import li.ui.LiMenueEintrag
 
 @Composable
 fun CustomIconShapePreference(
@@ -297,7 +290,8 @@ private fun CornerSlider(
     modifier: Modifier = Modifier,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
-    val bottomSheetHandler = LocalBottomSheetHandler.current
+    var open by remember { mutableStateOf(false) }
+    val dark = LiCupertino.isDark()
     val options = listOf<IconCornerShape>(
         IconCornerShape.arc,
         IconCornerShape.Squircle,
@@ -348,68 +342,35 @@ private fun CornerSlider(
             }
         },
         endWidget = {
-            Row(
-                modifier = Modifier
-                    .clip(shape = MaterialTheme.shapes.small)
-                    .padding(top = 2.dp)
-                    .clickable {
-                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
-                        bottomSheetHandler.show {
-                            ModalBottomSheetContent(
-                                title = { Text(stringResource(id = R.string.custom_icon_shape_corner)) },
-                                buttons = {
-                                    OutlinedButton(
-                                        onClick = { bottomSheetHandler.hide() },
-                                        shapes = ButtonDefaults.shapes(),
-                                    ) {
-                                        Text(text = stringResource(id = android.R.string.cancel))
-                                    }
-                                },
-                            ) {
-                                LazyColumn {
-                                    itemsIndexed(options) { index, option ->
-                                        if (index > 0) {
-                                            PreferenceDivider(startIndent = 40.dp)
-                                        }
-                                        val selected = cornerShape::class.java == option::class.java
-                                        PreferenceTemplate(
-                                            title = {
-                                                Text(
-                                                    text = option.getLabel(),
-                                                )
-                                            },
-                                            startWidget = {
-                                                RadioButton(
-                                                    selected = selected,
-                                                    onClick = null,
-                                                )
-                                            },
-                                            onClick = {
-                                                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                                                bottomSheetHandler.hide()
-                                                onCornerShapeChange(option)
-                                            },
-                                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .padding(
-                        vertical = 4.dp,
-                    ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    modifier = Modifier.requiredWidthIn(min = 48.dp),
+            // LiLaunch (c9d8ee28 A1): Pop-up-Knopf am Feld mit Menü und Häkchen (wie ListPreference)
+            // statt Material-Blatt mit Radioknöpfen
+            Box {
+                LiAuswahlWert(
                     text = cornerShape.getLabel(),
-                    fontSize = 14.sp,
+                    dunkel = dark,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .clickable {
+                            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
+                            open = true
+                        }
+                        .padding(vertical = 4.dp),
                 )
-                Icon(
-                    imageVector = Icons.Rounded.ArrowDropDown,
-                    contentDescription = null,
-                )
+                if (open) {
+                    LiMenue(
+                        eintraege = options.map { option ->
+                            LiMenueEintrag(
+                                text = option.getLabel(),
+                                gewaehlt = cornerShape::class.java == option::class.java,
+                            ) {
+                                mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                                onCornerShapeChange(option)
+                            }
+                        },
+                        onSchliessen = { open = false },
+                        dunkel = dark,
+                    )
+                }
             }
         },
     )
