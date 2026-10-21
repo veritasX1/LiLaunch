@@ -79,6 +79,9 @@ class LawnchairSearchAdapterProvider(
                 val alpha = maxOf(android.graphics.Color.alpha(c), 0x99)
                 view.setTextColor(android.graphics.Color.argb(alpha, 255, 255, 255))
             }
+        } else if (view is android.widget.ImageView && view.drawable is android.graphics.drawable.VectorDrawable) {
+            // Einfarbige Symbole (Zahnrad der Sucheinstellungen), nicht App-Symbole
+            view.imageTintList = android.content.res.ColorStateList.valueOf(0xD9FFFFFF.toInt())
         } else if (view is android.view.ViewGroup) {
             for (i in 0 until view.childCount) whiteOnDarkGround(view.getChildAt(i))
         }

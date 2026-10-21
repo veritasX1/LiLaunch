@@ -250,11 +250,19 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
                 LawnchairTheme(darkTheme = onDarkGround || isSelectedThemeDark) {
                     ProvideLifecycleState {
-                        LawnQsbUi(
-                            state = state,
-                            style = style,
-                            actions = actions,
-                        )
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            app.lawnchair.qsb.LocalQsbIconTint provides if (onDarkGround) {
+                                androidx.compose.ui.graphics.Color(0xD9FFFFFF)
+                            } else {
+                                androidx.compose.ui.graphics.Color.Unspecified
+                            },
+                        ) {
+                            LawnQsbUi(
+                                state = state,
+                                style = style,
+                                actions = actions,
+                            )
+                        }
                     }
                 }
             }

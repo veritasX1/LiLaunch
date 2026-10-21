@@ -426,6 +426,12 @@ fun LawnQsbUi(
  * @param onClick the callback to be invoked when the icon is clicked.
  * @param modifier the [Modifier] to be applied to this icon container.
  */
+/**
+ * LiLaunch (f5290c23): Farbe für alle Symbole im Suchfeld, Unspecified = eigene Einfärbung. Die
+ * Suche auf dem dunklen Spotlight-Grund setzt sie hell (Michelle 0.2.171: X 1,27:1).
+ */
+val LocalQsbIconTint = androidx.compose.runtime.staticCompositionLocalOf { ComposeColor.Unspecified }
+
 @Composable
 fun QsbIcon(
     icon: QsbIconState,
@@ -451,7 +457,7 @@ fun QsbIcon(
                 method = icon.method,
             ),
             contentDescription = icon.contentDescription,
-            tint = ComposeColor.Unspecified,
+            tint = LocalQsbIconTint.current,
             modifier = Modifier.fillMaxSize(),
         )
     }
