@@ -16,73 +16,122 @@
 
 package app.lawnchair.ui.preferences.components.layout
 
-import app.lawnchair.ui.preferences.components.LiCupertino
+import android.os.Build
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LargeTopAppBar
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavBackStackEntry
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import app.lawnchair.ui.preferences.components.LiCupertino
 import com.android.launcher3.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import kotlin.math.roundToInt
 import li.material.LiGlas
 import li.material.LiMaterial
 import li.material.liMaterial
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Wie weit der Inhalt unter der Kopfzeile nach oben gescrollt ist (px, ab 0). Gezählt wird, was
+ * der Inhalt beim Scrollen verbraucht ([nestedScrollConnection] an den Rahmen der Seite hängen).
+ */
+@Stable
+class LiNavigationState {
+    var scrolled by mutableFloatStateOf(0f)
+        private set
+
+    val nestedScrollConnection = object : NestedScrollConnection {
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            scrolled = (scrolled - consumed.y).coerceAtLeast(0f)
+            return Offset.Zero
+        }
+    }
+}
+
 @Composable
-fun TopBar(
+fun rememberLiNavigationState() = remember { LiNavigationState() }
+
+/**
+ * LiLaunch (c9d8ee28 A3, HIG Toolbars Regel 9): Kopfzeile wie iOS 26/27 statt Materials deckender
+ * LargeTopAppBar. Der Inhalt läuft unter der Leiste durch; oben liegt nur der Scroll-Kanteneffekt
+ * („soft“: Unschärfe, Kit 27 Blur 10, plus Verblassen in die Seitenfarbe), darüber schweben der
+ * Zurück-Glasknopf und die Aktionskapsel. Der große Titel (Large Title 34/41) ist Teil des Inhalts
+ * und scrollt mit weg; ist er unter der Leiste, erscheint der eingeklappte Titel mittig.
+ * [content] bekommt den oberen Abstand (Statusleiste + Leiste + großer Titel), den der Inhalt als
+ * Polster nehmen soll. Auf großen Bildschirmen (zwei Spalten) kein großer Titel.
+ * Annahmen (nicht im Kit): Höhe der Titelzeile 52, Verblassen 24 unten in der Kante, Deckkraft der
+ * Seitenfarbe oben 70 % (ohne Unschärfe, unter Android 12: 90 %).
+ */
+@Composable
+fun LiNavigationLayout(
     backArrowVisible: Boolean,
     label: String,
     isExpandedScreen: Boolean,
+    state: LiNavigationState,
     modifier: Modifier = Modifier,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable (top: Dp) -> Unit,
 ) {
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    val buttonPadding = 4.dp
-    // iOS: Die Zurück-Taste trägt den Titel der vorigen Seite (9af8e6e9, Kopfzeile)
+    // iOS: Die Zurück-Taste nennt der Bedienungshilfe die vorige Seite (9af8e6e9, Kopfzeile)
     val entry = LocalLifecycleOwner.current as? NavBackStackEntry
     // Schon beim Aufbau eintragen: sonst kennt die Seite sich selbst noch nicht, findet keinen
     // Vorgänger und zeigt „Zurück“ (Michelle 0.2.112)
@@ -98,115 +147,127 @@ fun TopBar(
     }
     val backLabel = entry?.let { PageTitles.previous(it.id) }
 
-    if (isExpandedScreen) {
-        TopAppBar(
-            modifier = modifier,
-            title = {
-                Text(
-                    text = label,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            actions = {
-                ToolbarGlassGroup(
-                    modifier = Modifier.padding(end = BAR_MARGIN - buttonPadding),
-                    content = actions,
-                )
-            },
-            navigationIcon = {
-                if (backArrowVisible) {
-                    CupertinoBack(backLabel) { backDispatcher?.onBackPressed() }
-                }
-            },
-            // Kit 27: obere Leiste 54 hoch (C.4)
-            expandedHeight = BAR_HEIGHT,
-            scrollBehavior = scrollBehavior,
-            colors = TopAppBarDefaults.topAppBarColors().copy(
-                containerColor = LiCupertino.groupedBackground(),
-                scrolledContainerColor = LiCupertino.groupedBackground(),
-                navigationIconContentColor = LiCupertino.label(),
-                // Kit 27: Symbole auf Glas in Textfarbe, nicht getönt (HIG Toolbars)
-                actionIconContentColor = LiCupertino.label(),
-            ),
-        )
-    } else {
-        // Kit 27 (c9d8ee28 A3): großer Titel Large Title Bold 34/41, Laufweite +0,40; eingeklappt
-        // Subheadline betont (Semibold 15) mittig wie die Navigationsleiste
-        val typography = MaterialTheme.typography
-        MaterialTheme(
-            typography = typography.copy(
-                headlineMedium = typography.headlineMedium.copy(
-                    fontSize = 34.sp,
-                    lineHeight = 41.sp,
-                    letterSpacing = 0.4.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-                titleLarge = typography.titleLarge.copy(fontSize = COLLAPSED_TITLE_SP, fontWeight = FontWeight.SemiBold),
-            ),
-        ) {
-        Box(modifier) {
-        LargeTopAppBar(
-            title = {
-                // Material zeigt denselben Titel groß (34) und eingeklappt in der Kopfzeile links;
-                // eingeklappt steht er bei iOS mittig – den zeichnet die Ebene darüber
-                if (LocalTextStyle.current.fontSize == COLLAPSED_TITLE_SP) {
-                    Spacer(Modifier)
-                } else {
+    val density = LocalDensity.current
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val titleArea = if (isExpandedScreen) 0.dp else LARGE_TITLE_AREA
+    val edge = statusBar + BAR_HEIGHT
+    val background = LiCupertino.groupedBackground()
+
+    Box(modifier.fillMaxSize()) {
+        // Inhalt samt großem Titel, oben unter der Kante unscharf und verblassend
+        Box(Modifier.fillMaxSize().scrollEdge(edge, background)) {
+            content(edge + titleArea)
+            if (!isExpandedScreen) {
+                Box(
+                    contentAlignment = Alignment.BottomStart,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(titleArea)
+                        .offset { IntOffset(0, (edge.toPx() - state.scrolled).roundToInt()) }
+                        .padding(start = BAR_MARGIN, end = BAR_MARGIN, bottom = LARGE_TITLE_BOTTOM),
+                ) {
                     Text(
                         text = label,
-                        // LiLaunch (9af8e6e9): großer Titel wie iOS fett
+                        fontSize = 34.sp,
+                        lineHeight = 41.sp,
+                        letterSpacing = 0.4.sp,
                         fontWeight = FontWeight.Bold,
+                        color = LiCupertino.label(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
-            },
-            actions = {
+            }
+        }
+        // Schwebende Leiste: keine eigene Fläche, nur Knöpfe und der eingeklappte Titel
+        CompositionLocalProvider(LocalContentColor provides LiCupertino.label()) {
+            Box(
+                Modifier
+                    .padding(top = statusBar)
+                    .fillMaxWidth()
+                    .height(BAR_HEIGHT),
+            ) {
+                if (backArrowVisible) {
+                    CupertinoBack(
+                        backLabel,
+                        Modifier.align(Alignment.CenterStart).padding(start = BAR_MARGIN),
+                    ) { backDispatcher?.onBackPressed() }
+                }
+                // Mittig, sobald der große Titel unter der Leiste liegt (auf großen Bildschirmen immer)
+                val titleAlpha = if (isExpandedScreen) {
+                    1f
+                } else {
+                    val scrolled = with(density) { state.scrolled.toDp() }
+                    ((scrolled - (titleArea - COLLAPSED_FADE)) / COLLAPSED_FADE).coerceIn(0f, 1f)
+                }
+                Text(
+                    text = label,
+                    fontSize = COLLAPSED_TITLE_SP,
+                    lineHeight = COLLAPSED_TITLE_LINE,
+                    letterSpacing = (-0.23).sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = LiCupertino.label(),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = COLLAPSED_TITLE_SIDE)
+                        .graphicsLayer { alpha = titleAlpha },
+                )
                 ToolbarGlassGroup(
-                    modifier = Modifier.padding(end = BAR_MARGIN - buttonPadding),
+                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = BAR_MARGIN),
                     content = actions,
                 )
-            },
-            navigationIcon = {
-                if (backArrowVisible) {
-                    CupertinoBack(backLabel) { backDispatcher?.onBackPressed() }
-                }
-            },
-            // Kit 27: obere Leiste 54 hoch unter der Statusleiste (C.4, Toolbar - Top 5553:32641)
-            collapsedHeight = BAR_HEIGHT,
-            scrollBehavior = scrollBehavior,
-            colors = TopAppBarDefaults.topAppBarColors().copy(
-                containerColor = LiCupertino.groupedBackground(),
-                scrolledContainerColor = LiCupertino.groupedBackground(),
-                navigationIconContentColor = LiCupertino.label(),
-                // Kit 27: Symbole auf Glas in Textfarbe, nicht getönt (HIG Toolbars)
-                actionIconContentColor = LiCupertino.label(),
-            ),
+            }
+        }
+    }
+}
+
+/**
+ * Scroll-Kanteneffekt „soft“ über den oberen [edge]: der Inhalt dort unscharf (ab Android 12 per
+ * RenderEffect, Kit 27 Blur 10), weich nach unten auslaufend, und verblassend in [background].
+ */
+@Composable
+private fun Modifier.scrollEdge(edge: Dp, background: Color): Modifier {
+    val sharp = rememberGraphicsLayer()
+    val blurred = rememberGraphicsLayer()
+    val masked = rememberGraphicsLayer()
+    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    return drawWithContent {
+        val zone = edge.toPx().coerceAtMost(size.height)
+        val fade = EDGE_FADE.toPx().coerceAtMost(zone)
+        sharp.record { this@drawWithContent.drawContent() }
+        drawLayer(sharp)
+        if (zone <= 0f) return@drawWithContent
+        // Unten weich auslaufen: oben ganz, ab zone − fade abnehmend bis 0
+        val mask = Brush.verticalGradient(
+            0f to Color.Black,
+            (zone - fade) / zone to Color.Black,
+            1f to Color.Transparent,
+            endY = zone,
         )
-        // Eingeklappter Titel mittig über der Kopfzeile (54 hoch, unter der Statusleiste)
-        val collapsed = scrollBehavior?.state?.collapsedFraction ?: 1f
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .fillMaxWidth()
-                .height(BAR_HEIGHT)
-                .padding(horizontal = COLLAPSED_TITLE_SIDE)
-                .graphicsLayer { alpha = collapsed },
-        ) {
-            Text(
-                text = label,
-                fontSize = COLLAPSED_TITLE_SP,
-                lineHeight = COLLAPSED_TITLE_LINE,
-                letterSpacing = (-0.23).sp,
-                fontWeight = FontWeight.SemiBold,
-                color = LiCupertino.label(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (canBlur) {
+            val r = EDGE_BLUR.toPx()
+            blurred.renderEffect = BlurEffect(r, r, TileMode.Clamp)
+            blurred.record { drawLayer(sharp) }
+            masked.compositingStrategy = CompositingStrategy.Offscreen
+            masked.record {
+                drawLayer(blurred)
+                drawRect(mask, size = Size(size.width, zone), blendMode = BlendMode.DstIn)
+            }
+            clipRect(bottom = zone) { drawLayer(masked) }
         }
-        }
-        }
+        val top = if (canBlur) EDGE_TINT else EDGE_TINT_NO_BLUR
+        drawRect(
+            Brush.verticalGradient(
+                0f to background.copy(alpha = top),
+                (zone - fade) / zone to background.copy(alpha = top),
+                1f to background.copy(alpha = 0f),
+                endY = zone,
+            ),
+            size = Size(size.width, zone),
+        )
     }
 }
 
@@ -220,6 +281,18 @@ private val BAR_HEIGHT = 54.dp
 private val BAR_MARGIN = 16.dp
 private val GLASS_BUTTON = 44.dp
 private val COLLAPSED_TITLE_SIDE = BAR_MARGIN + GLASS_BUTTON + 8.dp
+
+// Annahmen: Zeile des großen Titels 52 (41 + 11 unten), eingeklappter Titel blendet über die
+// letzten 12 ein, Kante läuft über 24 aus
+private val LARGE_TITLE_AREA = 52.dp
+private val LARGE_TITLE_BOTTOM = 8.dp
+private val COLLAPSED_FADE = 12.dp
+private val EDGE_FADE = 24.dp
+
+// Kit 27: Scroll Edge Effect Blur 10 (5661:26977); Deckkraft der Seitenfarbe Annahme
+private val EDGE_BLUR = 10.dp
+private const val EDGE_TINT = 0.7f
+private const val EDGE_TINT_NO_BLUR = 0.9f
 
 /** Titel der Seiten im Stapel (Eintrags-Id → Titel), damit die Zurück-Taste die vorige Seite nennen kann. */
 private object PageTitles {
@@ -241,14 +314,13 @@ private object PageTitles {
  * das Glas zeigt dort die Ersatzfläche mit Rand und Glanz.
  */
 @Composable
-private fun CupertinoBack(previousTitle: String?, onClick: () -> Unit) {
+private fun CupertinoBack(previousTitle: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val back = stringResource(R.string.lilaunch_back)
     val dark = LiCupertino.isDark()
     val color = LiCupertino.label()
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .padding(start = BAR_MARGIN - 4.dp) // Material setzt 4 vor das Symbol
+        modifier = modifier
             .size(GLASS_BUTTON)
             .liMaterial(LiMaterial.REGULAR, CircleShape, dunkel = dark, glas = LiGlas.KLEIN)
             .clickable(role = Role.Button, onClick = onClick)

@@ -20,14 +20,14 @@ package app.lawnchair.ui.preferences.components.layout
 import app.lawnchair.ui.preferences.components.LiCupertino
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalLayoutDirection
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreferenceScaffold(
     label: String,
@@ -38,21 +38,30 @@ fun PreferenceScaffold(
     bottomBar: @Composable () -> Unit = { BottomSpacer() },
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val scrollBehavior = if (isExpandedScreen) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // LiLaunch (c9d8ee28 A3): eigene Kopfzeile mit Scroll-Kante statt Materials LargeTopAppBar – der
+    // Inhalt läuft unter der Leiste durch, sein oberes Polster kommt von LiNavigationLayout
+    val state = rememberLiNavigationState()
+    val direction = LocalLayoutDirection.current
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            TopBar(
-                backArrowVisible = backArrowVisible,
-                label = label,
-                isExpandedScreen = isExpandedScreen,
-                actions = actions,
-                scrollBehavior = scrollBehavior,
-            )
-        },
+        modifier = modifier.nestedScroll(state.nestedScrollConnection),
         bottomBar = bottomBar,
         containerColor = LiCupertino.groupedBackground(),
-    ) {
-        content(it)
+    ) { padding ->
+        LiNavigationLayout(
+            backArrowVisible = backArrowVisible,
+            label = label,
+            isExpandedScreen = isExpandedScreen,
+            state = state,
+            actions = actions,
+        ) { top ->
+            content(
+                PaddingValues(
+                    start = padding.calculateStartPadding(direction),
+                    top = top,
+                    end = padding.calculateEndPadding(direction),
+                    bottom = padding.calculateBottomPadding(),
+                ),
+            )
+        }
     }
 }
