@@ -1383,7 +1383,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         mWorkspace.getPageIndicator().setPaintColor(Themes.getAttrBoolean(
                 this, R.attr.isWorkspaceDarkText) ? Color.BLACK : Color.WHITE);
 
-        mDepthBlurTargets = List.of(mWorkspace, mHotseat);
+        // LiLaunch: Seitenpunkte samt Suchkapsel gehören wie bei iOS zur Home-Ebene und verschwimmen
+        // mit, wenn Ordner oder Menü offen sind (Michelle 0.2.161: Kapsel blieb scharf)
+        mDepthBlurTargets = mWorkspace.getPageIndicator() instanceof View indicator
+                ? List.of(mWorkspace, mHotseat, indicator)
+                : List.of(mWorkspace, mHotseat);
     }
 
     /**
