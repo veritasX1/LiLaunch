@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -56,10 +55,12 @@ fun LazyListScope.preferenceGroupItems(
         PreferenceGroupItem(cutTop = it > 0, cutBottom = it < count - 1) {
             Column {
                 if (showDividers && it > 0) {
+                    // LiLaunch (c9d8ee28, Michelle 0.2.151): iOS-Haarlinie wie in PreferenceGroup statt
+                    // Materials 3-dp-Balken in Flächenfarbe; den Einzug bis zum Text übermalt die
+                    // folgende Zeile (PreferenceTemplate)
                     HorizontalDivider(
-                        modifier = Modifier,
-                        thickness = 3.dp,
-                        color = MaterialTheme.colorScheme.surface,
+                        thickness = LiCupertino.separatorThickness(),
+                        color = LiCupertino.separator(),
                     )
                 }
                 itemContent(it)
@@ -109,6 +110,8 @@ fun PreferenceGroupItem(
     Surface(
         modifier = modifier.padding(horizontal = 16.dp),
         shape = shape,
+        // Zellenfarbe statt Materials surface (schien unter Trennlinien und Lücken durch)
+        color = LiCupertino.cell(),
     ) {
         content()
     }
