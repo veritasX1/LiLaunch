@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LargeTopAppBar
@@ -54,10 +52,21 @@ import androidx.compose.ui.unit.dp
 import com.android.launcher3.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import li.material.LiGlas
+import li.material.LiMaterial
+import li.material.liMaterial
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -105,14 +114,11 @@ fun TopBar(
             },
             navigationIcon = {
                 if (backArrowVisible) {
-                    Box(modifier = Modifier.padding(buttonPadding)) {
-                        ClickableIcon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            onClick = { backDispatcher?.onBackPressed() },
-                        )
-                    }
+                    CupertinoBack(backLabel) { backDispatcher?.onBackPressed() }
                 }
             },
+            // Kit 27: obere Leiste 54 hoch (C.4)
+            expandedHeight = BAR_HEIGHT,
             scrollBehavior = scrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors().copy(
                 containerColor = LiCupertino.groupedBackground(),
@@ -122,11 +128,17 @@ fun TopBar(
             ),
         )
     } else {
-        // iOS: großer Titel Bold 34 (Richard), eingeklappt 17 Semibold mittig wie die Navigationsleiste
+        // Kit 27 (c9d8ee28 A3): großer Titel Large Title Bold 34/41, Laufweite +0,40; eingeklappt
+        // Subheadline betont (Semibold 15) mittig wie die Navigationsleiste
         val typography = MaterialTheme.typography
         MaterialTheme(
             typography = typography.copy(
-                headlineMedium = typography.headlineMedium.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold),
+                headlineMedium = typography.headlineMedium.copy(
+                    fontSize = 34.sp,
+                    lineHeight = 41.sp,
+                    letterSpacing = 0.4.sp,
+                    fontWeight = FontWeight.Bold,
+                ),
                 titleLarge = typography.titleLarge.copy(fontSize = COLLAPSED_TITLE_SP, fontWeight = FontWeight.SemiBold),
             ),
         ) {
@@ -155,6 +167,8 @@ fun TopBar(
                     CupertinoBack(backLabel) { backDispatcher?.onBackPressed() }
                 }
             },
+            // Kit 27: obere Leiste 54 hoch unter der Statusleiste (C.4, Toolbar - Top 5553:32641)
+            collapsedHeight = BAR_HEIGHT,
             scrollBehavior = scrollBehavior,
             colors = TopAppBarDefaults.topAppBarColors().copy(
                 containerColor = LiCupertino.groupedBackground(),
@@ -163,20 +177,22 @@ fun TopBar(
                 actionIconContentColor = LiCupertino.tint(),
             ),
         )
-        // Eingeklappter Titel 17 Semibold mittig über der Kopfzeile (64 hoch, unter der Statusleiste)
+        // Eingeklappter Titel mittig über der Kopfzeile (54 hoch, unter der Statusleiste)
         val collapsed = scrollBehavior?.state?.collapsedFraction ?: 1f
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(BAR_HEIGHT)
                 .padding(horizontal = COLLAPSED_TITLE_SIDE)
                 .graphicsLayer { alpha = collapsed },
         ) {
             Text(
                 text = label,
                 fontSize = COLLAPSED_TITLE_SP,
+                lineHeight = COLLAPSED_TITLE_LINE,
+                letterSpacing = (-0.23).sp,
                 fontWeight = FontWeight.SemiBold,
                 color = LiCupertino.label(),
                 maxLines = 1,
@@ -188,12 +204,18 @@ fun TopBar(
     }
 }
 
-private val COLLAPSED_TITLE_SP = 17.sp
+// Kit 27, Change log 27.0.0: Titel der Leiste „Subheadline“ betont (Semibold 15/20, −0,23) mit
+// enger Zeilenhöhe – „tight“ als 20 − 2 = 18 ist eine Annahme
+private val COLLAPSED_TITLE_SP = 15.sp
+private val COLLAPSED_TITLE_LINE = 18.sp
 
-// Platz für „‹ Titel“ links und Aktionen rechts (nicht belegt)
-private val COLLAPSED_TITLE_SIDE = 96.dp
+// Kit 27 (C.4): obere Leiste 54, Rand 16, Glasknopf 44 – der Titel hält 16 + 44 + 8 Abstand
+private val BAR_HEIGHT = 54.dp
+private val BAR_MARGIN = 16.dp
+private val GLASS_BUTTON = 44.dp
+private val COLLAPSED_TITLE_SIDE = BAR_MARGIN + GLASS_BUTTON + 8.dp
 
-/** Titel der Seiten im Stapel (Eintrags-Id → Titel), damit die nächste Seite „‹ Titel“ zeigen kann. */
+/** Titel der Seiten im Stapel (Eintrags-Id → Titel), damit die Zurück-Taste die vorige Seite nennen kann. */
 private object PageTitles {
     val titles = LinkedHashMap<String, String>()
 
@@ -205,28 +227,35 @@ private object PageTitles {
     }
 }
 
-// Längere Titel passen nicht neben den eingeklappten Titel; iOS zeigt dann „Zurück“ (Länge nicht belegt)
-private const val MAX_BACK_TITLE = 14
-
 /**
- * iOS-Zurück-Taste: ‹ und der Titel der vorigen Seite in Systemblau (Richard: Chevron + Text
- * #007AFF), ohne bekannten oder bei zu langem Titel „Zurück“.
+ * iOS-27-Zurück-Taste wie das Kit (C.4 `Type=Back` 5432:23136, Change log 27.0.0): runder
+ * Glasknopf 44 (Liquid Glass Regular – Small) mit Chevron „‹“ Semibold in Textfarbe, ohne Titel
+ * („Show Title“ ab Werk aus; HIG „Toolbars“: Zurück als Symbol, ohne Text). Den Titel der vorigen
+ * Seite sagt die Bedienungshilfe an („Zurück, Allgemein“). Einstellungsseiten haben keine Fassung,
+ * das Glas zeigt dort die Ersatzfläche mit Rand und Glanz.
  */
 @Composable
 private fun CupertinoBack(previousTitle: String?, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val back = stringResource(R.string.lilaunch_back)
+    val dark = LiCupertino.isDark()
+    val color = LiCupertino.label()
+    Box(
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = BAR_MARGIN - 4.dp) // Material setzt 4 vor das Symbol
+            .size(GLASS_BUTTON)
+            .liMaterial(LiMaterial.REGULAR, CircleShape, dunkel = dark, glas = LiGlas.KLEIN)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = previousTitle?.let { "$back, $it" } ?: back },
     ) {
-        Text(text = "‹", fontSize = 28.sp, color = LiCupertino.tint(), modifier = Modifier.padding(end = 4.dp))
-        Text(
-            text = previousTitle?.takeIf { it.length <= MAX_BACK_TITLE } ?: stringResource(R.string.lilaunch_back),
-            fontSize = 17.sp,
-            color = LiCupertino.tint(),
-            maxLines = 1,
-        )
+        // SF „chevron.backward“ Semibold 17 nachgezeichnet (Größe nicht belegt)
+        Canvas(Modifier.size(width = 10.dp, height = 18.dp)) {
+            val path = Path().apply {
+                moveTo(size.width * 0.85f, size.height * 0.08f)
+                lineTo(size.width * 0.15f, size.height * 0.5f)
+                lineTo(size.width * 0.85f, size.height * 0.92f)
+            }
+            drawPath(path, color, style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
     }
 }
