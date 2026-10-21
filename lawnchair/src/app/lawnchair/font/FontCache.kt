@@ -22,12 +22,8 @@ import android.content.res.AssetManager
 import android.graphics.Typeface
 import android.net.Uri
 import androidx.annotation.Keep
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font as ComposeFont
 import androidx.compose.ui.text.font.FontFamily
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.provider.FontRequest
-import androidx.core.provider.FontsContractCompat
 import app.lawnchair.util.getDisplayName
 import app.lawnchair.util.subscribeFiles
 import app.lawnchair.util.uiHelperHandler
@@ -168,6 +164,9 @@ class FontCache @Inject constructor(
         companion object {
 
             fun fromJsonString(context: Context, jsonString: String): Font {
+                // LiLaunch (c9d8ee28 A4): Gespeicherte ResourceFont/GoogleFont (bis 0.2.139) gibt es nicht
+                // mehr – Class.forName scheitert, FontPref.parse nimmt die Vorgabe. Die alte Ressourcen-
+                // Nummer könnte sonst auf eine fremde Ressource zeigen (Michelle 21.10.)
                 val obj = JSONObject(jsonString)
                 val className = obj.getString(KEY_CLASS_NAME)
                 return Class.forName(className)
@@ -344,96 +343,6 @@ class FontCache @Inject constructor(
         }
     }
 
-    class ResourceFont(
-        context: Context,
-        private val resId: Int,
-        private val name: String,
-        private val axisSettings: Map<String, Float> = emptyMap(),
-    ) : TypefaceFont(createTypeface(context, resId, axisSettings)) {
-
-        private val hashCode = "ResourceFont|$name|$axisSettings".hashCode()
-
-        override val fullDisplayName = name
-
-        @OptIn(ExperimentalTextApi::class)
-        override val composeFontFamily = FontFamily(
-            // Don't let it fool you, removing qualifier name makes everything 10x worse
-            androidx.compose.ui.text.font.Font(
-                resId = resId,
-                variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(
-                    *axisSettings.map {
-                        androidx.compose.ui.text.font.FontVariation.Setting(it.key, it.value)
-                    }.toTypedArray(),
-                ),
-            ),
-        )
-
-        override fun saveToJson(obj: JSONObject) {
-            super.saveToJson(obj)
-            obj.put(KEY_RESOURCE_ID, resId)
-            obj.put(KEY_FAMILY_NAME, name)
-            val axesObj = JSONObject()
-            axisSettings.forEach { (k, v) -> axesObj.put(k, v) }
-            obj.put("axes", axesObj)
-        }
-
-        override fun equals(other: Any?): Boolean {
-            return other is ResourceFont && name == other.name && axisSettings == other.axisSettings
-        }
-
-        override fun hashCode(): Int {
-            return hashCode
-        }
-
-        companion object {
-            private val extractionLock = Any()
-
-            private fun createTypeface(context: Context, resId: Int, axes: Map<String, Float>): Typeface? {
-                if (axes.isEmpty()) {
-                    return ResourcesCompat.getFont(context, resId)
-                }
-                return try {
-                    // Our locally stored Google Sans Flex font is stored compressed (DEFLATED)
-                    // in the APK, so openRawResourceFd() throws and the variation settings would
-                    // be silently dropped, leaving the font at its default (non-expressive) axes.
-                    val cacheFile = File(context.cacheDir, "font_res_$resId.ttf")
-                    synchronized(extractionLock) {
-                        if (!cacheFile.exists() || cacheFile.length() == 0L) {
-                            val tmpFile = File(context.cacheDir, "${cacheFile.name}.tmp")
-                            context.resources.openRawResource(resId).use { input ->
-                                tmpFile.outputStream().use { output -> input.copyTo(output) }
-                            }
-                            tmpFile.renameTo(cacheFile)
-                        }
-                    }
-                    Typeface.Builder(cacheFile)
-                        .setFontVariationSettings(FontAxes.mapToString(axes))
-                        .build()
-                } catch (e: Exception) {
-                    ResourcesCompat.getFont(context, resId)
-                }
-            }
-
-            @Keep
-            @JvmStatic
-            fun fromJson(context: Context, obj: JSONObject): Font {
-                val resId = obj.getInt(KEY_RESOURCE_ID)
-                val name = obj.getString(KEY_FAMILY_NAME)
-                val axesMap = mutableMapOf<String, Float>()
-                val axesObj = obj.optJSONObject("axes")
-                axesObj?.keys()?.forEach { key ->
-                    axesMap[key] = axesObj.getDouble(key).toFloat()
-                }
-
-                return ResourceFont(context, resId, name, axesMap)
-            }
-        }
-    }
-
-    // LiLaunch (c9d8ee28 A4): keine Google-Schriften über die Play-Dienste mehr (GoogleFont, Liste
-    // google_fonts.json und ui-text-google-fonts entfernt); gespeicherte GoogleFont-Werte fallen beim
-    // Lesen (FontPref.parse) auf die Vorgabe zurück
-
     class LoadedFont internal constructor(val typeface: Typeface)
 
     companion object {
@@ -444,8 +353,6 @@ class FontCache @Inject constructor(
         private const val KEY_FAMILY_NAME = "family"
         private const val KEY_STYLE = "style"
         private const val KEY_FONT_NAME = "font"
-        private const val KEY_RESOURCE_ID = "resourceId"
-
     }
 
     class AddFontException(message: String) : Exception(message)
