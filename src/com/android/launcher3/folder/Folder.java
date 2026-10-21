@@ -43,6 +43,7 @@ import android.appwidget.AppWidgetHostView;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Insets;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.Color;
@@ -304,6 +305,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private KeyboardInsetAnimationCallback mKeyboardInsetAnimationCallback;
 
     private @NonNull GradientDrawable mBackground;
+    // LiLaunch: Glaskanten des geöffneten Ordners (5bcd0bf6) – ohne Linse, denn hinter dem Ordner
+    // liegt der unscharfe Startbildschirm mit Symbolen, die die Fassung nicht kennt
+    private final app.lawnchair.wallpaper.BackdropPainter mGlassPainter =
+            new app.lawnchair.wallpaper.BackdropPainter();
+    private final android.graphics.RectF mGlassRect = new android.graphics.RectF();
+    private final Path mGlassPath = new Path();
 
     PreferenceManager2 preferenceManager2;
 
@@ -2160,12 +2167,29 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             int count = canvas.save();
             canvas.clipPath(mClipPath);
             mBackground.draw(canvas);
+            drawGlassEdges(canvas);
             canvas.restoreToCount(count);
             super.dispatchDraw(canvas);
         } else {
             mBackground.draw(canvas);
+            drawGlassEdges(canvas);
             super.dispatchDraw(canvas);
         }
+    }
+
+    /** LiLaunch: Innenglanz, Lichtkante und Randlinie von LiGlas.GROSS über der Ordnerfläche. */
+    private void drawGlassEdges(Canvas canvas) {
+        if (isInAppDrawer() || mBackground.getBounds().isEmpty()) return;
+        float alpha = mBackground.getAlpha() / 255f;
+        float corner = mBackground.getCornerRadius();
+        mGlassRect.set(mBackground.getBounds());
+        Paint edge = mGlassPainter.glasKante(this, li.material.LiGlas.GROSS, mGlassRect, corner, alpha);
+        if (edge == null) return;
+        mGlassPath.reset();
+        mGlassPath.addRoundRect(mGlassRect, corner, corner, Path.Direction.CW);
+        canvas.drawPath(mGlassPath, edge);
+        Paint rim = mGlassPainter.glasRand(this, li.material.LiGlas.GROSS, alpha);
+        if (rim != null) canvas.drawPath(mGlassPath, rim);
     }
 
     public FolderPagedView getContent() {
