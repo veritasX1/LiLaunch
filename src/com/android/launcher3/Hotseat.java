@@ -868,11 +868,11 @@ public class Hotseat extends FrameLayout implements Insettable {
         mFloatingDockGlassBounds.set(b);
         Paint backdrop = mFloatingDockMaterial && LiMaterialRegel.unschaerfeMoeglich(getContext())
                 ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung(),
-                        rezept.getHelligkeit(), LiGlas.REGULAR, mFloatingDockGlassBounds, corner)
+                        rezept.getHelligkeit(), LiGlas.REGULAR, mFloatingDockGlassBounds, corner, canvas)
                 : null;
         if (backdrop != null) {
             canvas.drawPath(mFloatingDockPath, backdrop);
-            Paint edge = mDockBackdrop.glasKante(this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
+            Paint edge = mDockBackdrop.glasKante(canvas, this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
             if (edge != null) {
                 // Unter dem Glas nur die schwache Füllung des Kits statt der DOCK-Schichten (Michelle 0.2.122)
                 int fill = LiGlas.REGULAR.fuellung(LiMaterial.Companion.istDunkel(getContext()));
@@ -901,7 +901,7 @@ public class Hotseat extends FrameLayout implements Insettable {
         // Ohne Fassung (fremdes Hintergrundbild, ab Android 13 nicht lesbar) keine Brechung, aber
         // Innenglanz, Lichtkante und Randlinie wie das Glas (5bcd0bf6, Michelle 0.2.122)
         if (mFloatingDockMaterial) {
-            Paint edge = mDockBackdrop.glasKante(this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
+            Paint edge = mDockBackdrop.glasKante(canvas, this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
             if (edge != null) canvas.drawPath(mFloatingDockPath, edge);
             Paint rim = mDockBackdrop.glasRand(this, LiGlas.REGULAR, alpha);
             if (rim != null) canvas.drawPath(mFloatingDockPath, rim);

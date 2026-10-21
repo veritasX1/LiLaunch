@@ -67,7 +67,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         val paint = if (LiMaterialRegel.unschaerfeMoeglich(context)) {
             backdrop.paint(
                 host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung, rezept.helligkeit,
-                glas, rect, cornerPx,
+                glas, rect, cornerPx, canvas,
             )
         } else {
             null
@@ -79,7 +79,11 @@ class MaterialPlateDrawable @JvmOverloads constructor(
             return
         }
         canvas.drawPath(path, paint)
-        val glassLayers = if (glas != null && LiGlas.moeglich()) glas.schichten(LiMaterial.istDunkel(context)) else null
+        val glassLayers = if (glas != null && LiGlas.moeglich() && canvas.isHardwareAccelerated) {
+            glas.schichten(LiMaterial.istDunkel(context))
+        } else {
+            null
+        }
         (glassLayers ?: rezept).zeichnen(canvas, path, layers)
         drawGlassEdges(canvas)
     }
@@ -87,7 +91,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     /** Innenglanz, Lichtkante und Randlinie des Glases, auch über der Ersatzfläche. */
     private fun drawGlassEdges(canvas: Canvas) {
         val glas = glas ?: return
-        backdrop.glasKante(host, glas, rect, cornerPx, 1f)?.let { canvas.drawPath(path, it) }
+        backdrop.glasKante(canvas, host, glas, rect, cornerPx, 1f)?.let { canvas.drawPath(path, it) }
         backdrop.glasRand(host, glas, 1f)?.let { canvas.drawPath(path, it) }
     }
 

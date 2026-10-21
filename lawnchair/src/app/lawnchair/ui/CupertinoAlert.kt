@@ -243,6 +243,7 @@ class WindowMaterialDrawable @JvmOverloads constructor(
     private fun drawGlassEdges(canvas: android.graphics.Canvas) {
         val glas = glas ?: return
         if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || rect.isEmpty) return
+        if (!canvas.isHardwareAccelerated) return
         val dunkel = LiMaterial.istDunkel(context)
         val pinsel = pinsel(glas)
         canvas.drawPath(path, pinsel.kante(context, rect, cornerPx, 1f, dunkel))

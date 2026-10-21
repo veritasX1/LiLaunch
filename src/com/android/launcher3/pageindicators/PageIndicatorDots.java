@@ -961,11 +961,11 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         boolean dark = li.material.LiMaterial.Companion.istDunkel(getContext());
         Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
                 ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
-                        rezept.getSaettigung(), rezept.getHelligkeit(), glas, sCapsuleRect, halfH)
+                        rezept.getSaettigung(), rezept.getHelligkeit(), glas, sCapsuleRect, halfH, canvas)
                 : null;
         mSearchPillPath.reset();
         mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
-        Paint edge = mSearchPillBackdrop.glasKante(this, glas, sCapsuleRect, halfH, 1f);
+        Paint edge = mSearchPillBackdrop.glasKante(canvas, this, glas, sCapsuleRect, halfH, 1f);
         if (backdrop != null) {
             canvas.drawPath(mSearchPillPath, backdrop);
             if (edge != null) {

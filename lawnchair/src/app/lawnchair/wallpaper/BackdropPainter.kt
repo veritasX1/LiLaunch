@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
+import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -97,9 +98,12 @@ class BackdropPainter {
         glas: LiGlas? = null,
         glasFlaeche: RectF? = null,
         glasEcke: Float = 0f,
+        glasCanvas: Canvas? = null,
     ): Paint? {
         // Unter Liquid Glass die leicht unscharfe Fassung, damit die Brechung sichtbar ist
-        val useGlass = glas != null && glasFlaeche != null && LiGlas.moeglich()
+        // RuntimeShader nur auf Hardware-Leinwand: drawToBitmap (Menü-Bild des Ordners) zeichnet in
+        // Software und stürzte sonst ab (Michelle 0.2.128) – dann wie ohne Glas
+        val useGlass = glas != null && glasFlaeche != null && LiGlas.moeglich() && glasCanvas?.isHardwareAccelerated == true
         val bitmap = (if (useGlass) LiWallpaper.glassBitmap() else null) ?: LiWallpaper.surfaceBitmap()
         val screen = LiWallpaper.screen
         if (bitmap == null || screen.x == 0 || screen.y == 0 || (!inLauncher(host) && previewRoot == null)) {
@@ -152,8 +156,10 @@ class BackdropPainter {
      * Lichtkante des Glases über den Tönungsschichten, null ohne Glas (Android < 13, Messschalter).
      * Nur nach [paint] mit demselben [glas] aufrufen.
      */
-    fun glasKante(host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float): Paint? {
+    fun glasKante(canvas: Canvas, host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float): Paint? {
         if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        // RuntimeShader nur auf Hardware-Leinwand (Software: drawToBitmap, Michelle 0.2.128)
+        if (!canvas.isHardwareAccelerated) return null
         return pinsel(glas).kante(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
     }
 

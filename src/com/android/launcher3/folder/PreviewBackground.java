@@ -360,7 +360,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
         mGlassBounds.set(offsetX, offsetY, offsetX + 2 * radius, offsetY + 2 * radius);
         float corner = radius * GLASS_CORNER_FACTOR;
         Paint paint = mUseBackdrop && LiMaterialRegel.unschaerfeMoeglich(host.getContext())
-                ? backdrop.paint(host, dx, dy, 1f, 1f, 1f, li.material.LiGlas.KLEIN, mGlassBounds, corner)
+                ? backdrop.paint(host, dx, dy, 1f, 1f, 1f, li.material.LiGlas.KLEIN, mGlassBounds, corner, canvas)
                 : null;
         if (paint == null) {
             if (mUseBackdrop) {
@@ -384,7 +384,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
         }
         getShape().drawShape(canvas, offsetX, offsetY, radius, paint);
         // Unter dem Glas die schwache Füllung des Kits statt der ORDNER-Tönung (Michelle 0.2.122)
-        boolean glass = li.material.LiGlas.moeglich() && android.os.Build.VERSION.SDK_INT >= 33;
+        boolean glass = li.material.LiGlas.moeglich() && android.os.Build.VERSION.SDK_INT >= 33
+                && canvas.isHardwareAccelerated();
         backdrop.tint.setColor(glass
                 ? li.material.LiGlas.KLEIN.fuellung(LiMaterial.Companion.istDunkel(host.getContext()))
                 : isInDock() && mDockBackdropTint != null ? mDockBackdropTint : mBackdropTint);
@@ -396,7 +397,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
     /** LiLaunch: Lichtkante und Randlinie des Glases (5bcd0bf6), auch auf der Ersatzplatte. */
     private void drawGlassEdges(Canvas canvas, BackdropPainter backdrop, View host,
             int offsetX, int offsetY, int radius, float corner) {
-        Paint edge = backdrop.glasKante(host, li.material.LiGlas.KLEIN, mGlassBounds, corner, 1f);
+        Paint edge = backdrop.glasKante(canvas, host, li.material.LiGlas.KLEIN, mGlassBounds, corner, 1f);
         if (edge != null) getShape().drawShape(canvas, offsetX, offsetY, radius, edge);
         Paint rim = backdrop.glasRand(host, li.material.LiGlas.KLEIN, 1f);
         if (rim != null) getShape().drawShape(canvas, offsetX, offsetY, radius, rim);

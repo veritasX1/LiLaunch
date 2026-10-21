@@ -2183,7 +2183,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         float alpha = mBackground.getAlpha() / 255f;
         float corner = mBackground.getCornerRadius();
         mGlassRect.set(mBackground.getBounds());
-        Paint edge = mGlassPainter.glasKante(this, li.material.LiGlas.GROSS, mGlassRect, corner, alpha);
+        Paint edge = mGlassPainter.glasKante(canvas, this, li.material.LiGlas.GROSS, mGlassRect, corner, alpha);
         if (edge == null) return;
         mGlassPath.reset();
         mGlassPath.addRoundRect(mGlassRect, corner, corner, Path.Direction.CW);
