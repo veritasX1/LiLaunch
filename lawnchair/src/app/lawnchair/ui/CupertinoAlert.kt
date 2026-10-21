@@ -23,6 +23,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
@@ -32,6 +33,7 @@ import android.view.Window
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.android.launcher3.R
+import li.material.LiGlas
 import li.material.LiMaterial
 import li.material.LiMaterialEffekt
 import li.material.LiMaterialRegel
@@ -62,8 +64,9 @@ class CupertinoAlert(private val context: Context) {
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             // Material wie iOS 18: hell REGULAR, dunkel THICK (LiMaterial, Apples Vorlage), Unschärfe
-            // vom System hinter dem Fenster; ohne Systemunschärfe die Ersatzfläche
-            background = WindowMaterialDrawable(context, stufe(), dp(CORNER_DP))
+            // vom System hinter dem Fenster; ohne Systemunschärfe die Ersatzfläche. Darüber Rand,
+            // Innenglanz und Lichtkante von Liquid Glass (5bcd0bf6, HIG: Alerts nutzen „regular“)
+            background = WindowMaterialDrawable(context, stufe(), dp(CORNER_DP), LiGlas.GROSS)
             clipToOutline = true
         }
         val side = dp(TEXT_SIDE_DP).toInt()
@@ -185,34 +188,70 @@ class CupertinoAlert(private val context: Context) {
 
 /**
  * Fläche eines eigenen Fensters mit Fensterunschärfe: Helligkeit des Rezepts als schwarze Schicht,
- * darüber die Schichten; ohne Systemunschärfe die Ersatzfläche der Stufe.
+ * darüber die Schichten; ohne Systemunschärfe die Ersatzfläche der Stufe. Mit [glas] zusätzlich
+ * Innenglanz, Lichtkante und Randlinie (ab Android 13, sonst ohne).
+ *
+ * Die Unschärfe setzt das System hinter das Fenster, nicht in diese Leinwand: Mischmodi treffen
+ * deshalb nur auf das, was hier schon gezeichnet ist. Die erste Schicht mischt sich mit einem leeren
+ * Fenster und wirkt wie „normal“. Die Füllung von [LiGlas.GROSS] taugt so nur hell (≈ Weiß @73 %,
+ * nah an REGULAR); dunkel würde sie ganz deckend (#1A1A1A, LIGHTEN) – dort bleibt das Rezept.
  */
-class WindowMaterialDrawable(
+class WindowMaterialDrawable @JvmOverloads constructor(
     private val context: Context,
     private val stufe: LiMaterial,
     private val cornerPx: Float,
+    private val glas: LiGlas? = null,
 ) : android.graphics.drawable.Drawable() {
     private val path = android.graphics.Path()
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val layers = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val rect = android.graphics.RectF()
+
+    // Typ Any, weil LiGlas.Pinsel erst ab Android 13 geladen werden darf (wie BackdropPainter)
+    private var pinsel: Any? = null
 
     override fun onBoundsChange(bounds: android.graphics.Rect) {
+        rect.set(bounds)
         path.reset()
-        path.addRoundRect(android.graphics.RectF(bounds), cornerPx, cornerPx, android.graphics.Path.Direction.CW)
+        path.addRoundRect(rect, cornerPx, cornerPx, android.graphics.Path.Direction.CW)
     }
 
     override fun draw(canvas: android.graphics.Canvas) {
         if (!LiMaterialRegel.unschaerfeMoeglich(context)) {
             paint.color = stufe.ersatz(context)
             canvas.drawPath(path, paint)
+            drawGlassEdges(canvas)
             return
         }
-        val rezept = stufe.rezept(context)
-        if (rezept.helligkeit < 1f) {
-            paint.color = Color.argb(((1f - rezept.helligkeit) * 255).toInt(), 0, 0, 0)
-            canvas.drawPath(path, paint)
+        val dunkel = LiMaterial.istDunkel(context)
+        val glassLayers = if (glas != null && !dunkel && LiGlas.moeglich()) glas.schichten(false) else null
+        if (glassLayers != null) {
+            // Eigener Pinsel: zeichnen() hinterlässt den Mischmodus der letzten Schicht (hier DARKEN)
+            glassLayers.zeichnen(canvas, path, layers)
+        } else {
+            val rezept = stufe.rezept(context)
+            if (rezept.helligkeit < 1f) {
+                paint.color = Color.argb(((1f - rezept.helligkeit) * 255).toInt(), 0, 0, 0)
+                canvas.drawPath(path, paint)
+            }
+            rezept.zeichnen(canvas, path, paint)
         }
-        rezept.zeichnen(canvas, path, paint)
+        drawGlassEdges(canvas)
     }
+
+    /** Innenglanz, Lichtkante und Randlinie; clipToOutline schneidet die äußere Hälfte des Rands ab (= Kit-Spread 0,5). */
+    private fun drawGlassEdges(canvas: android.graphics.Canvas) {
+        val glas = glas ?: return
+        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || rect.isEmpty) return
+        val dunkel = LiMaterial.istDunkel(context)
+        val pinsel = pinsel(glas)
+        canvas.drawPath(path, pinsel.kante(context, rect, cornerPx, 1f, dunkel))
+        canvas.drawPath(path, pinsel.rand(context, 1f, dunkel))
+    }
+
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun pinsel(glas: LiGlas): LiGlas.Pinsel =
+        (pinsel as LiGlas.Pinsel?) ?: LiGlas.Pinsel(glas).also { pinsel = it }
 
     override fun getOutline(outline: android.graphics.Outline) {
         outline.setRoundRect(bounds, cornerPx)
