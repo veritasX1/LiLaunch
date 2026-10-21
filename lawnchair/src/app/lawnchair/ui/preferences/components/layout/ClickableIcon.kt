@@ -5,7 +5,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -26,9 +25,8 @@ fun ClickableIcon(
     tint: Color = LocalContentColor.current,
 ) {
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
-    // LiLaunch (c9d8ee28 A3): In der Glasgruppe der Kopfzeile ohne eigene Fläche (HIG Toolbars:
-    // die Gruppe ist der Behälter)
-    val plain = LocalInToolbarGroup.current
+    // LiLaunch (c9d8ee28 A3, ad026645): Symbole ohne eigene Fläche wie iOS – in der Kopfzeile ist die
+    // Glasgruppe der Behälter, in Zeilen steht das Symbol frei (HIG Toolbars: keine Symbole mit Rahmen)
     FilledTonalIconButton(
         onClick = {
             mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
@@ -38,8 +36,8 @@ fun ClickableIcon(
         enabled = enabled,
         shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = if (plain) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
-            disabledContainerColor = if (plain) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHighest,
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
         ),
     ) {
         val contentAlpha = if (enabled) tint.alpha else 0.38f

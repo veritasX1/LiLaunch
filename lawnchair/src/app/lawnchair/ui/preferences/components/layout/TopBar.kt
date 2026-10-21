@@ -54,8 +54,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
@@ -268,9 +266,6 @@ private fun CupertinoBack(previousTitle: String?, onClick: () -> Unit) {
     }
 }
 
-/** true innerhalb von [ToolbarGlassGroup]: Knöpfe zeichnen dort keine eigene Fläche. */
-val LocalInToolbarGroup = staticCompositionLocalOf { false }
-
 /**
  * Aktionen rechts in der Kopfzeile als eine Glas-Kapsel um die Gruppe (c9d8ee28 A3, HIG Toolbars
  * 27, Kit C.4): 44 hoch, Glas wie der Zurück-Knopf, Symbole ohne eigenen Rahmen. Ein einzelnes
@@ -285,9 +280,7 @@ private fun ToolbarGlassGroup(
     SubcomposeLayout(modifier) { constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val row = subcompose("row") {
-            CompositionLocalProvider(LocalInToolbarGroup provides true) {
-                Row(verticalAlignment = Alignment.CenterVertically, content = content)
-            }
+            Row(verticalAlignment = Alignment.CenterVertically, content = content)
         }.map { it.measure(loose) }
         val rowW = row.maxOfOrNull { it.width } ?: 0
         val rowH = row.maxOfOrNull { it.height } ?: 0

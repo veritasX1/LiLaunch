@@ -555,7 +555,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             setTextColor(launcher.getColor(R.color.lilaunch_jiggle_text))
             minHeight = dp(MIN_TOUCH_DP).toInt()
             gravity = Gravity.CENTER
-            // Tippfläche 34 dp, sichtbar nur eine flachere Kapsel – sie reicht nicht mehr über die Symbole
+            // Tippfläche 44 dp (HIG Standard, ad026645; vorher 34), sichtbar nur eine flachere Kapsel
             val visualInset = ((dp(MIN_TOUCH_DP) - dp(PILL_HEIGHT_DP)) / 2f).toInt()
             // Kleines Liquid Glass wie iOS 26/27 (5bcd0bf6, Michelle 0.2.130: bisher deckend); ohne
             // Fassung die bisherige Kapselfarbe. 1c1dbf2f: Radius immer halbe Höhe (200 % Schrift)
@@ -633,7 +633,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val WIGGLE_DEGREES = 1.6f
         private const val WIGGLE_PERIOD_MS = 260L
         private const val BAR_SIDE_MARGIN_DP = 50f
-        private const val MIN_TOUCH_DP = 34f
+        // HIG „Accessibility“: Tippfläche 44 × 44 (Minimum 28) – „Bearbeiten“/„Fertig“, „–“ und Bogen
+        private const val MIN_TOUCH_DP = 44f
         private const val PILL_HEIGHT_DP = 27f
         private const val PILL_PADDING_DP = 20f
 
