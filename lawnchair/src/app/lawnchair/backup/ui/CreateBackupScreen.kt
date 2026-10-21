@@ -10,13 +10,9 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +41,7 @@ import app.lawnchair.ui.preferences.components.WallpaperPreview
 import app.lawnchair.ui.preferences.components.WithWallpaper
 import app.lawnchair.ui.preferences.components.controls.FlagSwitchPreference
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
+import app.lawnchair.ui.preferences.components.layout.BarTextAction
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import app.lawnchair.util.BackHandler
 import app.lawnchair.util.FileAccessState
@@ -113,6 +110,14 @@ fun CreateBackupScreen(
         isExpandedScreen = true,
         backArrowVisible = !LocalIsExpandedScreen.current,
         scrollState = if (isPortrait) null else scrollState,
+        // LiLaunch (c9d8ee28): „Erstellen“ oben rechts wie iOS statt Materials Knopf unten
+        actions = {
+            BarTextAction(
+                text = stringResource(id = R.string.action_create),
+                enabled = contents != 0 && screenshotDone && !creatingBackup,
+                onClick = { launchPicker() },
+            )
+        },
     ) {
         DisposableEffect(contents, hasLiveWallpaper, hasWallpaperPermission) {
             val canBackupWallpaper = hasLiveWallpaper || !hasWallpaperPermission
@@ -159,23 +164,6 @@ fun CreateBackupScreen(
                 label = stringResource(id = R.string.backup_content_layout_and_settings),
             )
             // LiLaunch: kein Mitsichern des Hintergrundbilds (bräuchte Zugriff auf alle Dateien oder Medien)
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp)
-                .padding(horizontal = 16.dp),
-        ) {
-            Button(
-                onClick = { launchPicker() },
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxWidth(),
-                enabled = contents != 0 && screenshotDone && !creatingBackup,
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Text(text = stringResource(id = R.string.action_create))
-            }
         }
 
         if (showPermissionDialog) {
