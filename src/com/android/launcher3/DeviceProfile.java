@@ -414,7 +414,9 @@ public class DeviceProfile {
         mIsScalableGrid = inv.isScalable && !isVerticalBarLayout() && !isMultiWindowMode;
         // Determine device posture.
         mInfo = info;
-        boolean isTaskBarEnabled = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getEnableTaskbarOnPhone());
+        // LiLaunch (36df8ebd, Richard 0.2.143): keine Taskleiste wie iOS, auch bei früher
+        // gespeichertem enable_taskbar_on_phone (Schalter ausgeblendet seit f84bfe094f)
+        boolean isTaskBarEnabled = false;
         boolean taskbarOrBubbleBarOnPhones = enableTinyTaskbar()
                 || (enableBubbleBar() && enableBubbleBarOnPhones());
         isTaskbarPresent = isTaskBarEnabled && (mDeviceProperties.isTablet() || (taskbarOrBubbleBarOnPhones && isGestureMode))

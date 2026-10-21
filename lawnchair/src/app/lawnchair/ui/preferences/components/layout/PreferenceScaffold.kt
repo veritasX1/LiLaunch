@@ -37,11 +37,14 @@ fun PreferenceScaffold(
     backArrowVisible: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
     bottomBar: @Composable () -> Unit = { BottomSpacer() },
+    // Echte Scrollposition des Inhalts in px (siehe LiNavigationState.position), sonst gezählt
+    scrollPosition: (() -> Float)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // LiLaunch (c9d8ee28 A3): eigene Kopfzeile mit Scroll-Kante statt Materials LargeTopAppBar – der
     // Inhalt läuft unter der Leiste durch, sein oberes Polster kommt von LiNavigationLayout
     val state = rememberLiNavigationState()
+    state.position = scrollPosition
     val direction = LocalLayoutDirection.current
     Scaffold(
         modifier = modifier.nestedScroll(state.nestedScrollConnection),

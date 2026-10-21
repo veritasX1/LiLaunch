@@ -26,9 +26,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.hoko.blur.HokoBlur;
-import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences.PreferenceManager;
-import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.util.FileAccessManager;
 import app.lawnchair.util.FileAccessState;
 
@@ -59,9 +57,9 @@ public class LauncherRootView extends InsettableFrameLayout {
         mSysUiScrim = new SysUiScrim(this);
 
         pref = PreferenceManager.getInstance(context);
-        PreferenceManager2 prefs2 = PreferenceManager2.getInstance(context);
         
-        mEnableTaskbarOnPhone = PreferenceCacheExtensionsKt.firstCached(prefs2.getEnableTaskbarOnPhone());
+        // LiLaunch (36df8ebd, Richard 0.2.143): keine Taskleiste, auch bei früher gespeichertem Wert
+        mEnableTaskbarOnPhone = false;
 
         FileAccessManager fileAccessManager = FileAccessManager.getInstance(context);
         FileAccessState wallpaperAccessState = fileAccessManager.getWallpaperAccessState().getValue();

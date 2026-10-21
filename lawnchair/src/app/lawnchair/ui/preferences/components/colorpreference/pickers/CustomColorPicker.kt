@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -26,8 +28,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -51,11 +53,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.graphics.blue
 import androidx.core.graphics.green
 import androidx.core.graphics.red
 import app.lawnchair.theme.color.ColorOption
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.colorpreference.HsbColorSlider
 import app.lawnchair.ui.preferences.components.colorpreference.HsbSliderType
 import app.lawnchair.ui.preferences.components.colorpreference.RgbColorSlider
@@ -63,7 +65,6 @@ import app.lawnchair.ui.preferences.components.colorpreference.colorStringToIntC
 import app.lawnchair.ui.preferences.components.colorpreference.hsvValuesToIntColor
 import app.lawnchair.ui.preferences.components.colorpreference.intColorToColorString
 import app.lawnchair.ui.preferences.components.colorpreference.intColorToHsvColorArray
-import app.lawnchair.ui.preferences.components.layout.Chip
 import app.lawnchair.ui.preferences.components.layout.ClickableIcon
 import app.lawnchair.ui.preferences.components.layout.DividerColumn
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
@@ -72,6 +73,7 @@ import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
 import kotlinx.coroutines.launch
+import li.ui.LiSegmente
 
 /**
  * Unlike [PresetsList] & [SwatchGrid], This Composable allows the user to select a fully custom [ColorOption] using HEX, HSB & RGB values.
@@ -106,22 +108,24 @@ fun CustomColorPicker(
             heading = stringResource(id = R.string.hex),
             modifier = Modifier.padding(top = 8.dp),
         ) {
+            // LiLaunch (c9d8ee28, Michelle 0.2.143): Zeile wie das Hex-Feld im iOS-Farbwähler – Zelle
+            // mit Farbkreis, „#“ und Textfeld ohne Rahmen, statt Materials umrandetem Feld
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(color = MaterialTheme.colorScheme.surfaceContainer)
-                    .padding(16.dp),
+                    .background(color = LiCupertino.cell())
+                    .heightIn(min = LiCupertino.RowMinHeight)
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
             ) {
                 Box(
                     modifier = Modifier
-                        .requiredSize(48.dp)
+                        .requiredSize(LiCupertino.RowIconSize)
                         .clip(CircleShape)
                         .background(selectedColorCompose),
                 )
 
-                Spacer(modifier = Modifier.requiredWidth(16.dp))
+                Spacer(modifier = Modifier.requiredWidth(12.dp))
 
                 HexColorPicker(
                     textFieldValue = textFieldValue.value,
@@ -149,32 +153,19 @@ fun CustomColorPicker(
             heading = stringResource(id = R.string.color_sliders),
             modifier = Modifier.padding(top = 8.dp),
         ) {
-            Column {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 8.dp, bottom = 16.dp),
-                ) {
-                    Chip(
-                        label = stringResource(id = R.string.hsb),
-                        onClick = {
-                            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                            scrollToPage(0)
-                        },
-                        currentOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                        page = 0,
-                    )
-                    Chip(
-                        label = stringResource(id = R.string.rgb),
-                        onClick = {
-                            mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                            scrollToPage(1)
-                        },
-                        currentOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                        page = 1,
-                    )
-                }
+            Column(Modifier.background(LiCupertino.cell())) {
+                // LiLaunch (c9d8ee28, Michelle 0.2.143): Segmentauswahl wie iOS statt Material-Chips; in
+                // der Zelle, sonst schien die Trennfarbe der Gruppe als grauer Balken durch
+                LiSegmente(
+                    optionen = listOf(stringResource(id = R.string.hsb), stringResource(id = R.string.rgb)),
+                    gewaehlt = pagerState.targetPage,
+                    onWahl = { page ->
+                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                        scrollToPage(page)
+                    },
+                    dunkel = LiCupertino.isDark(),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
 
                 HorizontalPager(
                     modifier = Modifier.animateContentSize(),
@@ -234,19 +225,23 @@ private fun HexColorPicker(
     val clipboardManager: ClipboardManager = context.requireSystemService()
 
     val invalidString = colorStringToIntColor(textFieldValue.text) == null
+    val invalidText = stringResource(id = R.string.invalid_color)
 
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,
     ) {
-        OutlinedTextField(
+        // iOS-Textfeld in der Zeile: „#“ in Sekundärfarbe, Wert in Textfarbe (rot, solange ungültig)
+        Text(text = "#", color = LiCupertino.secondaryLabel(), fontSize = LiCupertino.TitleSize)
+        BasicTextField(
             modifier = Modifier.weight(1f),
             textStyle = LocalTextStyle.current.copy(
-                fontSize = 18.sp,
+                fontSize = LiCupertino.TitleSize,
+                color = if (invalidString) LiCupertino.destructive() else LiCupertino.label(),
                 textAlign = TextAlign.Start,
             ),
-            isError = invalidString,
+            cursorBrush = SolidColor(LiCupertino.tint()),
             value = textFieldValue,
             onValueChange = onTextFieldValueChange,
             singleLine = true,
@@ -260,19 +255,18 @@ private fun HexColorPicker(
                     focusManager.clearFocus()
                 },
             ),
-            trailingIcon = {
-                Crossfade(targetState = invalidString, label = "") {
-                    if (it) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_warning),
-                            contentDescription = stringResource(id = R.string.invalid_color),
-                        )
-                    }
-                }
-            },
         )
+        Crossfade(targetState = invalidString, label = "") {
+            if (it) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_warning),
+                    contentDescription = invalidText,
+                    tint = LiCupertino.destructive(),
+                )
+            }
+        }
 
-        Spacer(modifier = Modifier.requiredWidth(16.dp))
+        Spacer(modifier = Modifier.requiredWidth(8.dp))
 
         ClickableIcon(
             imageVector = Icons.Rounded.ContentCopy,
@@ -335,24 +329,29 @@ private fun HsvColorPicker(
         }
     }
 
+    // Zellen der Gruppe (vorher Materials surfaceContainer mit eigener Rundung)
     DividerColumn(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(color = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = modifier.background(color = LiCupertino.cell()),
     ) {
         HsbColorSlider(
             type = HsbSliderType.HUE,
-            value = hue,
+            hue = hue,
+            saturation = saturation,
+            brightness = brightness,
             onValueChange = { newValue -> updateColor(newHue = newValue) },
         )
         HsbColorSlider(
             type = HsbSliderType.SATURATION,
-            value = saturation,
+            hue = hue,
+            saturation = saturation,
+            brightness = brightness,
             onValueChange = { newValue -> updateColor(newSaturation = newValue) },
         )
         HsbColorSlider(
             type = HsbSliderType.BRIGHTNESS,
-            value = brightness,
+            hue = hue,
+            saturation = saturation,
+            brightness = brightness,
             onValueChange = { newValue -> updateColor(newBrightness = newValue) },
         )
 
@@ -409,16 +408,16 @@ private fun RgbColorPicker(
         }
     }
 
+    // Zellen der Gruppe (vorher Materials surfaceContainer mit eigener Rundung)
     DividerColumn(
-        modifier = modifier
-            .clip(MaterialTheme.shapes.large)
-            .background(color = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = modifier.background(color = LiCupertino.cell()),
     ) {
         RgbColorSlider(
             label = stringResource(id = R.string.rgb_red),
             value = red,
             colorStart = selectedColorCompose.copy(red = 0f),
             colorEnd = selectedColorCompose.copy(red = 1f),
+            current = selectedColorCompose,
             onValueChange = { newValue -> updateColor(newRed = newValue.toInt()) },
         )
         RgbColorSlider(
@@ -426,6 +425,7 @@ private fun RgbColorPicker(
             value = green,
             colorStart = selectedColorCompose.copy(green = 0f),
             colorEnd = selectedColorCompose.copy(green = 1f),
+            current = selectedColorCompose,
             onValueChange = { newValue -> updateColor(newGreen = newValue.toInt()) },
         )
         RgbColorSlider(
@@ -433,6 +433,7 @@ private fun RgbColorPicker(
             value = blue,
             colorStart = selectedColorCompose.copy(blue = 0f),
             colorEnd = selectedColorCompose.copy(blue = 1f),
+            current = selectedColorCompose,
             onValueChange = { newValue -> updateColor(newBlue = newValue.toInt()) },
         )
 

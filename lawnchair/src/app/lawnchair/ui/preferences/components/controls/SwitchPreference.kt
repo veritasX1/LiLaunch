@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.PreferenceAdapter
 import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
+import app.lawnchair.ui.preferences.components.layout.isAccessibilityTextSize
 import app.lawnchair.ui.theme.LawnchairTheme
 import app.lawnchair.ui.util.preview.PreferenceGroupPreviewContainer
 import app.lawnchair.ui.util.preview.PreviewLawnchair
@@ -86,6 +87,8 @@ fun SwitchPreference(
         title = { Text(text = label) },
         modifier = modifier,
         enabled = enabled,
+        // LiLaunch (ad026645): in den Bedienungshilfen-Größen Schalter unter dem Text wie iOS
+        stackEndWidget = isAccessibilityTextSize(),
         description = description?.let { { Text(text = it) } },
         endWidget = {
             Row(

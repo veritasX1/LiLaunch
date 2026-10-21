@@ -130,7 +130,9 @@ class DeviceProfileOverrides @Inject constructor(
                 0f
             },
 
-            enableTaskbarOnPhone = prefs2.enableTaskbarOnPhone.firstCached(),
+            // LiLaunch (36df8ebd, Richard 0.2.143): iOS hat keine Taskleiste – ein früher gespeicherter
+            // Wert von enable_taskbar_on_phone gilt nicht mehr, der Schalter ist ausgeblendet
+            enableTaskbarOnPhone = false,
 
             numHotseatRows = prefs.hotseatRows.get().coerceIn(1, 2),
             numDockPages = prefs.dockPages.get().coerceIn(1, 5),

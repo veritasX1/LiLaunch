@@ -66,6 +66,9 @@ fun PreferenceLayout(
         isExpandedScreen = isExpandedScreen,
         actions = actions,
         bottomBar = bottomBar,
+        // LiLaunch (ad026645): Titel folgt der echten Position, auch nach dem Wiederherstellen einer
+        // gescrollten Seite (Michelle 0.2.143, 200 %: großer Titel über der Liste)
+        scrollPosition = scrollState?.let { s -> { s.value.toFloat() } },
     ) {
         PreferenceColumn(
             contentPadding = it,
@@ -109,6 +112,10 @@ fun PreferenceLayoutLazyColumn(
         label = label,
         isExpandedScreen = isExpandedScreen,
         actions = actions,
+        // LiLaunch (ad026645): wie PreferenceLayout; ab dem zweiten Eintrag ist der Titel sicher weg
+        scrollPosition = {
+            if (state.firstVisibleItemIndex > 0) SCROLLED_PAST else state.firstVisibleItemScrollOffset.toFloat()
+        },
     ) {
         PreferenceLazyColumn(
             contentPadding = it,
@@ -119,3 +126,6 @@ fun PreferenceLayoutLazyColumn(
         )
     }
 }
+
+// Weit genug, dass großer Titel und Suchfeld ganz unter der Leiste liegen
+private const val SCROLLED_PAST = 100_000f

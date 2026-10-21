@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -161,7 +163,8 @@ fun PreferenceTemplate(
             val beside = (constraints.maxWidth - startW - endW).coerceAtLeast(0)
             // iOS (valueCell): Passt der Wert bei großer Schrift nicht mehr neben den Titel, rückt
             // er darunter, statt den Titel mitten im Wort zu brechen (Michelle 200 %, HIG
-            // „stacked layout where text appears above secondary items“). Schalter bleiben rechts.
+            // „stacked layout where text appears above secondary items“). Schalter bleiben rechts,
+            // außer in den Bedienungshilfen-Größen (siehe isAccessibilityTextSize).
             val stack = stackEndWidget && end != null &&
                 shouldStack(textM.minIntrinsicWidth(Constraints.Infinity), textM.maxIntrinsicWidth(Constraints.Infinity), beside, fontScale)
             val text = textM.measure(
@@ -248,6 +251,10 @@ fun ProvideTitleTextStyle(content: @Composable () -> Unit) {
             fontSize = LiCupertino.TitleSize,
             lineHeight = LiCupertino.TitleLineHeight,
             lineHeightStyle = CellLineHeightStyle,
+            // LiLaunch (ad026645): Silbentrennung wie iOS statt Bruch mitten im Wort
+            // („Home-Bildschirm-Drehu|ng“ bei 200 %, Michelle 0.2.143)
+            hyphens = Hyphens.Auto,
+            lineBreak = LineBreak.Paragraph,
         ),
         content = content,
     )
@@ -263,9 +270,21 @@ fun ProvideDescriptionTextStyle(content: @Composable () -> Unit) {
             // Kit 27 Footnote −0,08 (bodyMedium ist Subheadline −0,23)
             letterSpacing = (-0.08).sp,
             lineHeightStyle = CellLineHeightStyle,
+            hyphens = Hyphens.Auto,
+            lineBreak = LineBreak.Paragraph,
         ),
         content = content,
     )
 }
 
 private val CellLineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+/**
+ * LiLaunch (ad026645): Bedienungshilfen-Größe der Schrift (iOS AX1 und größer: Body 28 statt 17,
+ * also ab ≈ 160 %). Dann steht auch ein Schalter unter dem Text, und die Zeile wird zweistufig
+ * (Michelle 0.2.143: „Home-Bildschirm-Drehung“ brach bei 200 % neben dem Schalter im Wort).
+ */
+@Composable
+fun isAccessibilityTextSize(): Boolean = LocalDensity.current.fontScale >= AccessibilityFontScale
+
+private const val AccessibilityFontScale = 1.6f

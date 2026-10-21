@@ -211,16 +211,32 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     private static String describe(@androidx.annotation.Nullable View view) {
         if (view == null) return "null";
         Drawable bg = view.getBackground();
+        String color = "";
+        if (bg instanceof GradientDrawable) {
+            color = " fill-alpha=" + gradientAlpha((GradientDrawable) bg) + " a=" + bg.getAlpha();
+        } else if (bg instanceof ColorDrawable) {
+            color = " color=#" + Integer.toHexString(((ColorDrawable) bg).getColor())
+                    + " a=" + bg.getAlpha();
+        }
+        ColorStateList tint = view.getBackgroundTintList();
+        if (tint != null) color += " tint=#" + Integer.toHexString(tint.getDefaultColor());
         return view.getClass().getSimpleName()
                 + (view.getId() == android.R.id.background ? "(android:id/background)" : "")
                 + " " + view.getWidth() + "x" + view.getHeight()
                 + " bg=" + (bg == null ? "null"
-                        : bg.getClass().getSimpleName() + (isVisibleDrawable(bg) ? "+" : "-"));
+                        : bg.getClass().getSimpleName() + (isVisibleDrawable(bg) ? "+" : "-")
+                                + color);
     }
 
     /** Zeichnet [view] selbst eine Fläche (Hintergrund oder Bild)? */
     private static boolean drawsSurface(View view) {
         if (view.getVisibility() != VISIBLE || view.getAlpha() <= 0f) return false;
+        // Eine Tönung (RemoteViews setBackgroundTintList) bestimmt die Farbe der Fläche
+        ColorStateList tint = view.getBackgroundTintList();
+        if (tint != null && view.getBackground() != null) {
+            int c = tint.getColorForState(view.getDrawableState(), tint.getDefaultColor());
+            return Color.alpha(c) >= LILAUNCH_MIN_SURFACE_ALPHA;
+        }
         if (isVisibleDrawable(view.getBackground())) return true;
         return view instanceof ImageView && isVisibleDrawable(((ImageView) view).getDrawable());
     }
@@ -245,17 +261,13 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
      */
     private static boolean isVisibleDrawable(@androidx.annotation.Nullable Drawable drawable) {
         if (drawable == null || !drawable.isVisible() || drawable.getAlpha() == 0) return false;
-        if (drawable instanceof ColorDrawable) return ((ColorDrawable) drawable).getAlpha() > 0;
+        // Nur eine Fläche, die Text trägt, zählt: Die AOSP-Digitaluhr legt eine fast durchsichtige
+        // Form (android:id/background, GradientDrawable) unter die Schrift (Michelle 0.2.144,
+        // LiLaunchPlate) – weiße Schrift auf hellem Bild bleibt damit unlesbar
+        if (drawable instanceof ColorDrawable) return surfaceAlpha(drawable, drawable.getAlpha());
         if (drawable instanceof GradientDrawable) {
-            GradientDrawable shape = (GradientDrawable) drawable;
-            int[] colors = shape.getColors();
-            if (colors != null) {
-                for (int c : colors) if (Color.alpha(c) > 0) return true;
-                return false;
-            }
-            ColorStateList fill = shape.getColor();
-            if (fill == null) return false;
-            return Color.alpha(fill.getColorForState(shape.getState(), fill.getDefaultColor())) > 0;
+            int alpha = gradientAlpha((GradientDrawable) drawable);
+            return alpha >= 0 && surfaceAlpha(drawable, alpha);
         }
         if (drawable instanceof RippleDrawable) {
             // Die Welle selbst erscheint nur beim Tippen; zählen nur Inhaltsebenen, nicht die Maske
@@ -278,6 +290,25 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             return isVisibleDrawable(((DrawableWrapper) drawable).getDrawable());
         }
         return drawable.getOpacity() != PixelFormat.TRANSPARENT;
+    }
+
+    /** Höchste Deckkraft der Füllung einer Form (0–255), −1 ohne Füllung (nur Rand). */
+    private static int gradientAlpha(GradientDrawable shape) {
+        int[] colors = shape.getColors();
+        if (colors != null) {
+            int max = 0;
+            for (int c : colors) max = Math.max(max, Color.alpha(c));
+            return max;
+        }
+        ColorStateList fill = shape.getColor();
+        if (fill == null) return -1;
+        return Color.alpha(fill.getColorForState(shape.getState(), fill.getDefaultColor()));
+    }
+
+    /** [colorAlpha] samt Deckkraft des Drawables mindestens {@link #LILAUNCH_MIN_SURFACE_ALPHA}? */
+    private static boolean surfaceAlpha(Drawable drawable, int colorAlpha) {
+        int alpha = colorAlpha * drawable.getAlpha() / 255;
+        return alpha >= LILAUNCH_MIN_SURFACE_ALPHA;
     }
 
     @androidx.annotation.Nullable private app.lawnchair.wallpaper.MaterialPlateDrawable mLiLaunchPlate;
@@ -313,6 +344,8 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     // Kit 27 „Home Screen Widget – iPhone“ (143:214872): alle Größen r28, Glättung 60 % (die
     // Glättung kann Outline nicht, die Ecke bleibt kreisförmig)
     private static final float LILAUNCH_WIDGET_RADIUS_DP = 28f;
+    // Unter halber Deckkraft trägt eine Fläche keinen Text (Annahme; iOS-Widgets sind deckend)
+    private static final int LILAUNCH_MIN_SURFACE_ALPHA = 128;
     // Ab diesem Anteil der Widgetfläche gilt ein Hintergrund oder Bild als eigene Platte
     private static final float LILAUNCH_COVER = 0.9f;
 

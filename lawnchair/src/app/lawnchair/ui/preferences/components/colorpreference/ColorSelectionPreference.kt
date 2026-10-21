@@ -3,9 +3,7 @@ package app.lawnchair.ui.preferences.components.colorpreference
 import android.content.Context
 import android.graphics.Color
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -26,17 +24,18 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.theme.color.ColorOption
 import app.lawnchair.ui.preferences.LocalNavController
+import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.colorpreference.pickers.CustomColorPicker
 import app.lawnchair.ui.preferences.components.colorpreference.pickers.PresetsList
 import app.lawnchair.ui.preferences.components.colorpreference.pickers.SwatchGrid
 import app.lawnchair.ui.preferences.components.layout.BottomSpacer
-import app.lawnchair.ui.preferences.components.layout.Chip
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
 import com.android.launcher3.R
 import com.android.launcher3.util.MSDLPlayerWrapper
 import com.google.android.msdl.data.model.MSDLToken
 import com.patrykmichalik.opto.domain.Preference
 import kotlinx.coroutines.launch
+import li.ui.LiSegmente
 
 @Composable
 fun ColorSelection(
@@ -106,29 +105,17 @@ fun ColorSelection(
             { page: Int -> scope.launch { pagerState.animateScrollToPage(page) } }
 
         Column {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(space = 8.dp),
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) {
-                Chip(
-                    label = stringResource(id = R.string.presets),
-                    onClick = {
-                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                        scrollToPage(0)
-                    },
-                    currentOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                    page = 0,
-                )
-                Chip(
-                    label = stringResource(id = R.string.custom),
-                    onClick = {
-                        mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
-                        scrollToPage(1)
-                    },
-                    currentOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction,
-                    page = 1,
-                )
-            }
+            // LiLaunch (c9d8ee28, Michelle 0.2.143): Segmentauswahl wie iOS statt Material-Chips
+            LiSegmente(
+                optionen = listOf(stringResource(id = R.string.presets), stringResource(id = R.string.custom)),
+                gewaehlt = pagerState.targetPage,
+                onWahl = { page ->
+                    mMSDLPlayerWrapper.playToken(MSDLToken.TAP_LOW_EMPHASIS)
+                    scrollToPage(page)
+                },
+                dunkel = LiCupertino.isDark(),
+                modifier = Modifier.padding(horizontal = LiCupertino.GroupInset),
+            )
             HorizontalPager(
                 state = pagerState,
                 verticalAlignment = Alignment.Top,
