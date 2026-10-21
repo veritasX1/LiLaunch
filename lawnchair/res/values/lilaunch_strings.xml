@@ -151,4 +151,7 @@
     <string name="lilaunch_models_unavailable">AI models aren’t supported on this device.</string>
     <string name="lilaunch_models_failed">The model couldn’t be added.</string>
     <string name="lilaunch_no_app_for_action">No app can perform this action.</string>
+    <!-- Rückfrage vor dem Löschen eines Mediathek-Ordners (Michelle 0.2.148) -->
+    <string name="lilaunch_delete_folder_title">Delete “%1$s”?</string>
+    <string name="lilaunch_delete_folder_message">The apps stay in the App Library.</string>
 </resources>

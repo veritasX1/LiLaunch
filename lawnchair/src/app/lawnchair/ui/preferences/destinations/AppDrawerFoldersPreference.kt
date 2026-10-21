@@ -35,6 +35,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -50,6 +51,7 @@ import app.lawnchair.data.folder.FolderEntry
 import app.lawnchair.data.folder.model.FolderViewModel
 import app.lawnchair.preferences.getAdapter
 import app.lawnchair.preferences.preferenceManager
+import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.ui.preferences.LocalNavController
 import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
@@ -73,7 +75,8 @@ import li.ui.LiDetailWert
 fun AppDrawerFolderPreferenceItem(
     modifier: Modifier = Modifier,
 ) {
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     val navController = LocalNavController.current
 
     PreferenceGroup(
@@ -130,7 +133,8 @@ fun AppDrawerFoldersPreference(
     onOrderChange: (List<Int>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(LocalContext.current)
+    val context = LocalContext.current
+    val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
     val bottomSheetHandler = bottomSheetHandler
     val prefs = preferenceManager()
 
@@ -212,8 +216,17 @@ fun AppDrawerFoldersPreference(
                         }
                     },
                     onItemDelete = { folderToDelete ->
-                        mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
-                        onDeleteFolder(folderToDelete)
+                        // LiLaunch (Michelle 0.2.148): Löschen nur nach Rückfrage wie iOS, Aktion rot
+                        CupertinoAlert(context).show(
+                            context.getString(R.string.lilaunch_delete_folder_title, folderToDelete.title),
+                            context.getString(R.string.lilaunch_delete_folder_message),
+                            listOf(
+                                CupertinoAlert.Action(context.getText(R.string.action_delete), destructive = true) {
+                                    mMSDLPlayerWrapper.playToken(MSDLToken.SUCCESS)
+                                    onDeleteFolder(folderToDelete)
+                                },
+                            ),
+                        )
                     },
                     dragIndicator = {
                         ReorderableDragHandle(
@@ -374,8 +387,8 @@ fun FolderItem(
                 ) {
                     Icon(
                         Icons.Rounded.Delete,
-                        contentDescription = "Delete",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        contentDescription = stringResource(R.string.action_delete),
+                        tint = colorResource(R.color.lilaunch_dialog_destructive),
                     )
                 }
             }

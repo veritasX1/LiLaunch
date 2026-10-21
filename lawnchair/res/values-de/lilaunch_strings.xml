@@ -154,4 +154,7 @@
     <string name="m3c_bottom_sheet_dismiss_description">Blatt schließen</string>
     <string name="m3c_bottom_sheet_collapse_description">Blatt verkleinern</string>
     <string name="m3c_bottom_sheet_expand_description">Blatt vergrößern</string>
+    <!-- Rückfrage vor dem Löschen eines Mediathek-Ordners (Michelle 0.2.148) -->
+    <string name="lilaunch_delete_folder_title">„%1$s“ löschen?</string>
+    <string name="lilaunch_delete_folder_message">Die Apps bleiben in der App-Mediathek.</string>
 </resources>
