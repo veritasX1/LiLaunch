@@ -76,8 +76,9 @@ class LauncherPreviewView(
         val model = LauncherAppState.getInstance(appContext).model
 
         // Create the renderer on the Main Thread (it initializes handlers)
-        // Workspace.FIRST_SCREEN_ID is typically 0
-        val workspaceScreenId = 0
+        // LiLaunch (c9d8ee28, Michelle 0.2.149): erste sichtbare Seite wie auf dem Home-Bildschirm
+        // statt fest 0 – nach Löschen/Ausblenden von Seiten zeigte die Vorschau sonst nur das Dock
+        val workspaceScreenId = LauncherPreviewRenderer.FIRST_VISIBLE_SCREEN_ID
         val themeRes = Themes.getActivityThemeRes(context)
 
         val renderer = LauncherPreviewRenderer(

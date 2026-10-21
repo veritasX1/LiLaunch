@@ -26,6 +26,8 @@ import static com.android.launcher3.model.ModelUtils.currentScreenContentFilter;
 import static java.util.Comparator.comparingDouble;
 
 import android.app.Fragment;
+import android.appwidget.AppWidgetHostView;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
@@ -77,7 +79,10 @@ import com.android.launcher3.util.ItemInflater;
 import com.android.launcher3.util.LauncherBindableItemsContainer;
 import com.android.launcher3.util.window.WindowManagerProxy;
 import com.android.launcher3.views.BaseDragLayer;
+import com.android.launcher3.widget.LauncherAppWidgetHostView;
+import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.launcher3.widget.LauncherWidgetHolder;
+import com.android.launcher3.widget.ListenableAppWidgetHost;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import java.util.ArrayList;
@@ -100,6 +105,13 @@ public class LauncherPreviewRenderer extends BaseContext
         implements WorkspaceLayoutManager, LayoutInflater.Factory2,
         LauncherBindableItemsContainer, BgDataModel.Callbacks {
 
+    /**
+     * LiLaunch (c9d8ee28, Michelle 0.2.149): statt einer festen Seiten-ID die erste sichtbare Seite
+     * zeigen wie Workspace.getDefaultPage – nach Löschen oder Ausblenden ist das nicht unbedingt 0.
+     * Die ID steht erst fest, wenn das Modell gebunden ist (Seitenreihenfolge aus den Elementen).
+     */
+    public static final int FIRST_VISIBLE_SCREEN_ID = -1;
+
     public final CompletableFuture<View> initialRender = new CompletableFuture<>();
 
     private final Handler mUiHandler;
@@ -109,6 +121,9 @@ public class LauncherPreviewRenderer extends BaseContext
     private final LauncherPreviewLayout mRootView;
     private final Hotseat mHotseat;
     private final Map<Integer, CellLayout> mWorkspaceScreens = new HashMap<>();
+    private final boolean mFollowFirstVisibleScreen;
+    private final CellLayout mFirstScreen;
+    @Nullable private final CellLayout mRightPanel;
     private final ItemInflater<LauncherPreviewRenderer> mItemInflater;
 
     // LC-Note: (we don't use QSB preview)
@@ -132,6 +147,8 @@ public class LauncherPreviewRenderer extends BaseContext
 
         super(context, themeRes);
         mPreferenceManager2 = PreferenceManager2.getInstance(context);
+        mFollowFirstVisibleScreen = workspaceScreenId == FIRST_VISIBLE_SCREEN_ID;
+        if (mFollowFirstVisibleScreen) workspaceScreenId = FIRST_SCREEN_ID;
         
         mUiHandler = new Handler(Looper.getMainLooper());
         mIdp = previewIdp != null ? previewIdp : InvariantDeviceProfile.INSTANCE.get(context);
@@ -156,6 +173,7 @@ public class LauncherPreviewRenderer extends BaseContext
         mHotseat.resetLayout(false);
 
         CellLayout firstScreen = mRootView.findViewById(R.id.workspace);
+        mFirstScreen = firstScreen;
         firstScreen.setPadding(
                 mDp.workspacePadding.left + mDp.cellLayoutPaddingPx.left,
                 mDp.workspacePadding.top + mDp.cellLayoutPaddingPx.top,
@@ -172,16 +190,19 @@ public class LauncherPreviewRenderer extends BaseContext
                     mDp.workspacePadding.right + mDp.cellLayoutPaddingPx.right,
                     mDp.workspacePadding.bottom + mDp.cellLayoutPaddingPx.bottom
             );
-
-            int closestEvenPageId = workspaceScreenId - (workspaceScreenId % 2);
-            mWorkspaceScreens.put(closestEvenPageId, firstScreen);
-            mWorkspaceScreens.put(closestEvenPageId + 1, rightPanel);
+            mRightPanel = rightPanel;
         } else {
-            mWorkspaceScreens.put(workspaceScreenId, firstScreen);
+            mRightPanel = null;
         }
+        assignScreenIds(workspaceScreenId);
 
-        LauncherWidgetHolder widgetHolder = LauncherComponentProvider.get(this)
-                .getWidgetHolderFactory().newInstance(this);
+        // LiLaunch (c9d8ee28, Michelle 0.2.149): In LiLaunchs eigener Vorschau (Sicherung,
+        // Einstellungen – sie folgt der ersten sichtbaren Seite) Widgets mit ihrem aktuellen Inhalt
+        // statt leerer Platzhalter, siehe PreviewWidgetHolder. Die Systemvorschau
+        // (PreviewSurfaceRenderer, eigener PreviewContext und eigene Host-ID) bleibt unverändert.
+        LauncherWidgetHolder widgetHolder = mFollowFirstVisibleScreen
+                ? new PreviewWidgetHolder(this)
+                : LauncherComponentProvider.get(this).getWidgetHolderFactory().newInstance(this);
         if (wallpaperColorResources != null) {
             widgetHolder.setOnViewCreationCallback(
                     v -> v.setColorResources(wallpaperColorResources));
@@ -338,9 +359,34 @@ public class LauncherPreviewRenderer extends BaseContext
         }
     }
 
+    /** Ordnet die Seitenflächen der Vorschau [screenId] zu (zwei Spalten: gerade ID links). */
+    private void assignScreenIds(int screenId) {
+        mWorkspaceScreens.clear();
+        if (mRightPanel != null) {
+            int closestEvenPageId = screenId - (screenId % 2);
+            mWorkspaceScreens.put(closestEvenPageId, mFirstScreen);
+            mWorkspaceScreens.put(closestEvenPageId + 1, mRightPanel);
+        } else {
+            mWorkspaceScreens.put(screenId, mFirstScreen);
+        }
+    }
+
+    /**
+     * LiLaunch: erste Seite in der Reihenfolge des Home-Bildschirms, die nicht in „Seiten bearbeiten“
+     * ausgeblendet ist – dieselbe Regel wie Workspace.getDefaultPage.
+     */
+    private int firstVisibleScreenId(@NonNull WorkspaceData itemIdMap) {
+        IntSet hidden = Workspace.getHiddenScreenIds(this);
+        for (int screenId : itemIdMap.collectWorkspaceScreens(this)) {
+            if (!hidden.contains(screenId)) return screenId;
+        }
+        return FIRST_SCREEN_ID;
+    }
+
     @Override
     public void bindCompleteModel(@NonNull WorkspaceData itemIdMap, boolean isBindingSync) {
         getAllLayouts().forEach(CellLayout::removeAllViews);
+        if (mFollowFirstVisibleScreen) assignScreenIds(firstVisibleScreenId(itemIdMap));
 
         // Separate the items that are on the current screen, and the other remaining items.
         itemIdMap.stream()
@@ -429,6 +475,63 @@ public class LauncherPreviewRenderer extends BaseContext
                                 + Math.pow(display.getHeight() - w.availableSize.y, 2)))
                 .map(w -> new Rect(w.insets))
                 .orElse(new Rect());
+    }
+
+    /**
+     * LiLaunch (c9d8ee28, Michelle 0.2.149): Widget-Holder der Vorschau. Er hört nicht auf
+     * Updates – startListening über dieselbe Host-ID nähme sie dem Home-Bildschirm weg –, darum
+     * legte LauncherWidgetHolder jedes Widget als leeren Platzhalter an (Uhr fehlte in der
+     * Sicherungsvorschau). AppWidgetHost.createView holt den aktuellen Inhalt (RemoteViews) einmal
+     * selbst; für ein Standbild genügt das, Uhren in RemoteViews laufen trotzdem.
+     */
+    private static class PreviewWidgetHolder extends LauncherWidgetHolder {
+        PreviewWidgetHolder(@NonNull Context context) {
+            super(context, new PreviewAppWidgetHost(context));
+        }
+
+        @NonNull
+        @Override
+        protected LauncherAppWidgetHostView createViewInternal(
+                int appWidgetId, @NonNull LauncherAppWidgetProviderInfo appWidget) {
+            try {
+                return (LauncherAppWidgetHostView) mWidgetHost.createView(
+                        mContext, appWidgetId, appWidget);
+            } catch (Exception e) {
+                // z. B. RemoteViews zu groß für den Binder: dann wie bisher der Platzhalter
+                return super.createViewInternal(appWidgetId, appWidget);
+            }
+        }
+
+        @Override
+        public void clearViews() {
+            // Eigener Host statt LauncherAppWidgetHost (die Oberklasse castet darauf)
+            ((PreviewAppWidgetHost) mWidgetHost).clearViews();
+            mViews.clear();
+        }
+    }
+
+    /**
+     * Host der Vorschau (gleiche ID, hört nie zu): Widget-Views bauen ihren Inhalt synchron auf
+     * statt auf dem Thread-Pool (BaseLauncherAppWidgetHostView), damit initialRender – und damit
+     * das Bild der Sicherung – den Inhalt schon enthält.
+     */
+    private static class PreviewAppWidgetHost extends ListenableAppWidgetHost {
+        PreviewAppWidgetHost(@NonNull Context context) {
+            super(context, LauncherWidgetHolder.APPWIDGET_HOST_ID);
+        }
+
+        @Override
+        protected AppWidgetHostView onCreateView(
+                Context context, int appWidgetId, AppWidgetProviderInfo appWidget) {
+            LauncherAppWidgetHostView view = new LauncherAppWidgetHostView(context);
+            view.setExecutor(null);
+            return view;
+        }
+
+        @Override
+        public void clearViews() {
+            super.clearViews();
+        }
     }
 
     /** Root layout for launcher preview that intercepts all touch events. */
