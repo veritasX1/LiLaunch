@@ -212,7 +212,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             icon.setTint(textColor)
             field.setCompoundDrawables(icon, null, null, null)
         }
-        field.background = plate(SEARCH_RADIUS_PT * u)
+        field.background = glassPlate(field, SEARCH_RADIUS_PT * u)
         field.setOnFocusChangeListener { _, focused -> if (focused) showList() }
         field.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -283,13 +283,21 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         setColor(launcher.getColor(R.color.lilaunch_folder_plate_tint))
     }
 
+    // LiLaunch (f5290c23): Suchfeld, Kategorie-Kacheln und aufgeklappte Kategorie als Liquid Glass
+    // (LiGlas.REGULAR wie das Ordnerfenster); ohne Glas oder Unschärfe die bisherige Tönung
+    private fun glassPlate(host: View, radius: Float) = app.lawnchair.wallpaper.MaterialPlateDrawable(
+        host, li.material.LiMaterial.REGULAR, radius,
+        glas = li.material.LiGlas.REGULAR,
+        fallback = launcher.getColor(R.color.lilaunch_folder_plate_tint),
+    )
+
     private fun tile(category: Category, apps: List<AppInfo>, u: Float): View {
         val column = LinearLayout(launcher)
         column.orientation = LinearLayout.VERTICAL
         column.gravity = Gravity.CENTER_HORIZONTAL
         val tileSize = (TILE_PT * u).toInt()
         val box = FrameLayout(launcher)
-        box.background = plate(TILE_RADIUS_PT * u)
+        box.background = glassPlate(box, TILE_RADIUS_PT * u)
         val icon = (ICON_PT * u).toInt()
         val pad = TILE_PAD_PT * u
         val step = (ICON_PT + ICON_GAP_PT) * u
@@ -376,7 +384,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         layer.setOnClickListener { collapse() }
         val panel = LinearLayout(launcher)
         panel.orientation = LinearLayout.VERTICAL
-        panel.background = plate(TILE_RADIUS_PT * u * 1.5f)
+        panel.background = glassPlate(panel, TILE_RADIUS_PT * u * 1.5f)
         panel.isClickable = true
         val pad = (MARGIN_PT * u * 0.75f).toInt()
         panel.setPadding(pad, pad, pad, pad)
