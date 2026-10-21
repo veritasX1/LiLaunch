@@ -107,7 +107,7 @@ fun ReorderableDragHandle(
     isDraggable: Boolean = true,
 ) {
     // LiLaunch (c9d8ee28): Griff wie in iOS-Tabellen (drei Linien) statt Materials IconButton;
-    // nicht verschiebbar → blass. Das Ziehen selbst hängt am Modifier (longPressDraggableHandle)
+    // nicht verschiebbar → blass. Das Ziehen selbst hängt am Modifier (draggableHandle)
     val description = stringResource(R.string.lilaunch_drag_handle)
     CupertinoReorderGrip(
         modifier = modifier
@@ -129,7 +129,8 @@ fun ReorderableDragHandle(
 
     ReorderableDragHandle(
         modifier = with(scope) {
-            modifier.longPressDraggableHandle(
+            // LiLaunch (c9d8ee28): Griff zieht sofort wie in iOS-Tabellen, ohne langes Drücken
+            modifier.draggableHandle(
                 interactionSource = interactionSource,
                 onDragStarted = {
                     onDragStart()
@@ -157,7 +158,8 @@ fun ReorderableDragHandle(
 
     ReorderableDragHandle(
         modifier = with(scope) {
-            modifier.longPressDraggableHandle(
+            // LiLaunch (c9d8ee28): Griff zieht sofort wie in iOS-Tabellen, ohne langes Drücken
+            modifier.draggableHandle(
                 interactionSource = interactionSource,
                 onDragStarted = {
                     onDragStart()
