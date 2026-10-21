@@ -31,6 +31,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -40,7 +42,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -267,11 +271,18 @@ fun RowScope.PreferencesOverflowMenu(
     // Häkchen statt einer hinterlegten Fläche
     LiOverflowMenu(
         listOf(
-            LiMenueEintrag(stringResource(id = R.string.app_info_drop_target_label)) { openAppInfo(context) },
-            LiMenueEintrag(stringResource(id = R.string.debug_restart_launcher)) { restartLauncher(context) },
+            LiMenueEintrag(
+                stringResource(id = R.string.app_info_drop_target_label),
+                symbol = painterResource(R.drawable.ic_about),
+            ) { openAppInfo(context) },
+            LiMenueEintrag(
+                stringResource(id = R.string.debug_restart_launcher),
+                symbol = rememberVectorPainter(Icons.Rounded.Refresh),
+            ) { restartLauncher(context) },
             LiMenueEintrag(
                 stringResource(id = R.string.experimental_features_label),
                 gewaehlt = currentRoute == ExperimentalFeatures,
+                symbol = rememberVectorPainter(Icons.Rounded.Science),
             ) { onNavigate(ExperimentalFeatures) },
         ),
         modifier = modifier,
