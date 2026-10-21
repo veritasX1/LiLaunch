@@ -859,17 +859,16 @@ public class Hotseat extends FrameLayout implements Insettable {
                         rezept.getHelligkeit(), LiGlas.DOCK, mFloatingDockGlassBounds, corner, canvas)
                 : null;
         if (backdrop != null) {
-            // Kit-Schatten (y 8, Radius 48) vor der Fläche, nur außerhalb (Olaf 21.10. „echt nach HIG“)
+            // Kit-Schatten des Dockmaterials (y 8, Radius 15, 2 %) vor der Fläche, nur außerhalb
             mDockBackdrop.glasSchattenZeichnen(canvas, this, LiGlas.DOCK, mFloatingDockPath,
                     mFloatingDockGlassBounds, corner, alpha);
             canvas.drawPath(mFloatingDockPath, backdrop);
             Paint edge = mDockBackdrop.glasKante(canvas, this, LiGlas.DOCK, mFloatingDockGlassBounds, corner, alpha);
             if (edge != null) {
-                // Unter dem Glas die Füllung des Kit-Dockmaterials (#999999 / #333333 @33 %) statt der DOCK-Schichten
-                int fill = LiGlas.DOCK.fuellung(LiMaterial.Companion.istDunkel(getContext()));
-                mDockBackdrop.tint.setColor(fill);
-                mDockBackdrop.tint.setAlpha(Math.round(Color.alpha(fill) * alpha));
-                canvas.drawPath(mFloatingDockPath, mDockBackdrop.tint);
+                // Unter dem Glas die Füllung des Kit-Dockmaterials (#999999 / #333333 @33 % LUMINOSITY)
+                // statt der DOCK-Schichten – die Farben des Hintergrunds bleiben (Richard 21.10.)
+                LiMaterial.Rezept fill = LiGlas.DOCK.schichten(LiMaterial.Companion.istDunkel(getContext()));
+                if (fill != null) fill.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
                 canvas.drawPath(mFloatingDockPath, edge);
             } else {
                 rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
