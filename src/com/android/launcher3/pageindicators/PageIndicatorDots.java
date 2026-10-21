@@ -914,10 +914,6 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         int alpha = (int) (255 * progress);
         sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
         li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.ULTRA_THIN.rezept(getContext());
-        Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
-                ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
-                        rezept.getSaettigung(), rezept.getHelligkeit())
-                : null;
         // Liquid Glass klein (5bcd0bf6, Kit iOS 27 „Regular – Small“): Linse über dem Ausschnitt,
         // Füllung des Kits statt der ULTRA_THIN-Schichten, Lichtkante und Randlinie
         li.material.LiGlas glas = li.material.LiGlas.KLEIN;
