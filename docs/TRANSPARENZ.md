@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 20.10.2026, LiLaunch 0.2.103, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 21.10.2026, LiLaunch 0.2.136, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, von Michelle 🔵 gegen 0.2.52 geprüft (Kommentar auf 30b0d73b). Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -51,7 +51,12 @@ den Fokusverlust beim Ziehen nach und löst mit `a11yremove` die Bedienungshilfe
 „Entfernen“ aus (öffnet nur die Rückfrage, entfernt wird erst nach „Vom Home-Bildschirm entfernen“).
 `shuffle` stellt Foto-Shuffle ohne Fotoauswahl ein (nur mit vorher per `adb` abgelegten Testbildern),
 `sigma` rechnet die Unschärfe der Fassung mit anderem Radius neu, und `backdroplog` schreibt Zoom
-und Maße der Unschärfe-Ausschnitte ins Protokoll. Dazu lässt die Datei `files/ohne-unseal` (per
+und Maße der Unschärfe-Ausschnitte ins Protokoll. `glas` schaltet Liquid Glass ab und wieder an,
+`glassigma` rechnet die Glas-Fassung mit anderem Radius neu, und `blatt` öffnet Prüfblätter ohne
+Tippen (`anpassen`, `widgets`, `hinweis`, `aktionen`, `popover`, `eingabe`; deren Knöpfe tun nichts).
+Seit 0.2.136 nehmen beide Empfänger Befehle nur von Absendern mit dem Recht
+`android.permission.DUMP` an – das hat die `adb`-Shell, aber keine gewöhnliche App (Befund
+6b933ebd: vorher konnte jede App auf dem Gerät sie auslösen). Dazu lässt die Datei `files/ohne-unseal` (per
 `adb shell run-as … touch` angelegt) RestrictionBypass beim Start aus, um zu prüfen, ob LiLaunch
 ohne auskommt. Alle lesen keine Mitteilungen und senden nichts.
 

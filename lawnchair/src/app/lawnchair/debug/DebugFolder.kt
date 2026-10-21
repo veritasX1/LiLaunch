@@ -108,7 +108,31 @@ class DebugFolder(private val launcher: Launcher) {
                         "Nur zum Prüfen des Glases, keine Aktion.",
                         listOf(app.lawnchair.ui.CupertinoAlert.Action("OK") {}),
                     )
-                    else -> Log.d(TAG, "Blatt unbekannt: $which (anpassen|widgets|hinweis)")
+                    // Michelle 0.2.134 (b3a754d4): Aktionsblatt, Popover und Textfeld ohne Umweg prüfen;
+                    // keine der Aktionen tut etwas
+                    "aktionen", "popover" -> {
+                        val actions = listOf(
+                            app.lawnchair.ui.CupertinoAlert.Action("Erste Aktion") {},
+                            app.lawnchair.ui.CupertinoAlert.Action("Zweite Aktion") {},
+                            app.lawnchair.ui.CupertinoAlert.Action("Löschen", destructive = true) {},
+                        )
+                        // Gedachter Knopf oben rechts wie im Kit-Beispiel (12740:35185): 44 × 44 unter der Statusleiste
+                        val anchor = if (which == "popover") {
+                            val d = launcher.resources.displayMetrics.density
+                            val w = launcher.resources.displayMetrics.widthPixels
+                            android.graphics.Rect(w - (60 * d).toInt(), (62 * d).toInt(), w - (16 * d).toInt(), (106 * d).toInt())
+                        } else {
+                            null
+                        }
+                        app.lawnchair.ui.CupertinoActionSheet(launcher).show("Testblatt", actions, anchorOnScreen = anchor)
+                    }
+                    "eingabe" -> app.lawnchair.ui.CupertinoAlert(launcher).show(
+                        "Testeingabe",
+                        "„OK“ erst mit Text aktiv, keine Aktion.",
+                        listOf(app.lawnchair.ui.CupertinoAlert.Action.withText("OK") {}),
+                        textField = app.lawnchair.ui.CupertinoAlert.TextFieldSpec(hint = "Platzhalter", isValid = { it.isNotBlank() }),
+                    )
+                    else -> Log.d(TAG, "Blatt unbekannt: $which (anpassen|widgets|hinweis|aktionen|popover|eingabe)")
                 }
             }
             if (intent.hasExtra(EXTRA_GLAS_SIGMA)) {
@@ -193,9 +217,10 @@ class DebugFolder(private val launcher: Launcher) {
 
     fun register() {
         if (!BuildConfig.DEBUG || registered) return
-        // Exportiert, damit adb (Shell) senden kann – gibt es nur im Debug-Build
+        // Exportiert, damit adb (Shell) senden kann – gibt es nur im Debug-Build. Nur mit DUMP, das
+        // hat die Shell, aber keine normale App (6b933ebd, Richard/Michelle 21.10.)
         ContextCompat.registerReceiver(
-            launcher, receiver, IntentFilter(ACTION), ContextCompat.RECEIVER_EXPORTED,
+            launcher, receiver, IntentFilter(ACTION), android.Manifest.permission.DUMP, null, ContextCompat.RECEIVER_EXPORTED,
         )
         registered = true
     }

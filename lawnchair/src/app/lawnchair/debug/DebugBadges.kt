@@ -57,9 +57,10 @@ class DebugBadges(private val launcher: Launcher) {
 
     fun register() {
         if (!BuildConfig.DEBUG || registered) return
-        // Exportiert, damit adb (Shell) senden kann – gibt es nur im Debug-Build
+        // Exportiert, damit adb (Shell) senden kann – gibt es nur im Debug-Build. Nur mit DUMP, das
+        // hat die Shell, aber keine normale App (6b933ebd, Richard/Michelle 21.10.)
         ContextCompat.registerReceiver(
-            launcher, receiver, IntentFilter(ACTION), ContextCompat.RECEIVER_EXPORTED,
+            launcher, receiver, IntentFilter(ACTION), android.Manifest.permission.DUMP, null, ContextCompat.RECEIVER_EXPORTED,
         )
         registered = true
     }
