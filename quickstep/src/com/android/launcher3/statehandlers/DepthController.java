@@ -26,7 +26,6 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.view.View;
-import android.view.WindowManager;
 import android.view.ViewRootImpl;
 import android.view.ViewTreeObserver;
 
@@ -42,7 +41,8 @@ import com.android.launcher3.uioverrides.QuickstepLauncher;
 import com.android.quickstep.util.BaseDepthController;
 
 import java.io.PrintWriter;
-import java.util.function.Consumer;
+
+import li.material.LiMaterialRegel;
 
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.compat.LawnchairQuickstepCompat;
@@ -56,7 +56,9 @@ public class DepthController extends BaseDepthController implements StateHandler
     @VisibleForTesting
     final ViewTreeObserver.OnDrawListener mOnDrawListener = this::onLauncherDraw;
 
-    private final Consumer<Boolean> mCrossWindowBlurListener = this::setCrossWindowBlursEnabled;
+    // LiLaunch (ad026645): über LiMaterialRegel, damit auch erhöhter Kontrast („Transparenz
+    // reduzieren“) die Unschärfe abschaltet und nicht der rohe Wert des Systems sie zurückholt
+    private kotlin.jvm.functions.Function0<kotlin.Unit> mStopBlurWatch = null;
 
     private final Runnable mOpaquenessListener = this::applyDepthAndBlur;
 
@@ -111,9 +113,11 @@ public class DepthController extends BaseDepthController implements StateHandler
                 if (Utilities.ATLEAST_S) {
                     try {
                             // LiLaunch: öffentliche Schnittstelle (API 31), geht auch ohne RestrictionBypass
-                            mLauncher.getSystemService(WindowManager.class)
-                                    .addCrossWindowBlurEnabledListener(
-                                            mLauncher.getMainExecutor(), mCrossWindowBlurListener);
+                            if (mStopBlurWatch != null) mStopBlurWatch.invoke();
+                            mStopBlurWatch = LiMaterialRegel.beobachten(mLauncher, enabled -> {
+                                setCrossWindowBlursEnabled(enabled);
+                                return kotlin.Unit.INSTANCE;
+                            });
                     } catch (Throwable t) {
                         // LC-Ignored
                     }
@@ -150,8 +154,10 @@ public class DepthController extends BaseDepthController implements StateHandler
     private void removeSecondaryListeners() {
         if (Utilities.ATLEAST_S) {
             try {
-                mLauncher.getSystemService(WindowManager.class)
-                        .removeCrossWindowBlurEnabledListener(mCrossWindowBlurListener);
+                if (mStopBlurWatch != null) {
+                    mStopBlurWatch.invoke();
+                    mStopBlurWatch = null;
+                }
             } catch (Throwable t) {
                 // LC-Ignored
             }

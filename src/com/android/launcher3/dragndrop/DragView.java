@@ -311,8 +311,11 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
                     // TODO: Consider fade-in animation
                     // Assign the variable on the UI thread to avoid race conditions.
                     mScaledMaskPath = mask;
+                    // LiLaunch (ad026645): ohne Unschärfe (auch bei erhöhtem Kontrast)
+                    // die deckende Platte
                     if (adaptiveIcon instanceof FolderAdaptiveIcon folderIcon
-                            && folderIcon.usesBackdrop() && !info.isDisabled()) {
+                            && folderIcon.usesBackdrop() && !info.isDisabled()
+                            && li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())) {
                         mFolderBackdrop = new BackdropPainter();
                         mFolderBackdropTint = folderIcon.getBackdropTint();
                         mFolderBackdrop.watch(DragView.this);

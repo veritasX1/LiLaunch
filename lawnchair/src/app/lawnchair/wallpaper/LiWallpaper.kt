@@ -184,6 +184,14 @@ object LiWallpaper {
     fun currentBlurred(): Bitmap? = surface
 
     /**
+     * Steht das Bild beim Blättern still? Ab Werk ja (iOS); „Hintergrund beim Blättern bewegen“
+     * gilt nicht, solange „Animationen entfernen“ an ist (Bewegung reduzieren, ad026645).
+     */
+    private fun isStill(context: Context): Boolean =
+        !PreferenceManager.getInstance(context).wallpaperScrolling.get() ||
+            !android.animation.ValueAnimator.areAnimatorsEnabled()
+
+    /**
      * Vorschau für die Einstellungen (Dock, Raster, Symbole): die verkleinerte, scharfe Quelle des
      * in LiLaunch gesetzten Bilds, null bei fremdem Bild. LiLaunch liest das Hintergrundbild selbst
      * nie (keine Dateirechte, Kompass), deshalb gibt es sonst keine Vorschau.
@@ -257,8 +265,7 @@ object LiWallpaper {
             blurredIfCurrent(context)
         }
         // Bewegt sich das Bild beim Blättern, läge der Ausschnitt nicht mehr deckungsgleich
-        val still = !PreferenceManager.getInstance(context).wallpaperScrolling.get()
-        surface = if (still) blurred else null
+        surface = if (isStill(context)) blurred else null
         menuSurface = if (surface != null) cachedMenu else null
         glassSurface = if (surface != null) cachedGlass else null
         return surface !== before || screen != oldScreen || systemDimFactor != oldDim
@@ -326,7 +333,7 @@ object LiWallpaper {
         cached = id to blurred
         cachedMenu = menu
         cachedGlass = glass
-        surface = if (PreferenceManager.getInstance(context).wallpaperScrolling.get()) null else blurred
+        surface = if (isStill(context)) blurred else null
         menuSurface = if (surface != null) menu else null
         glassSurface = if (surface != null) glass else null
         screen = size

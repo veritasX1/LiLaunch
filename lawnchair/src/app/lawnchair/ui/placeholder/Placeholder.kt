@@ -16,6 +16,7 @@
 
 package app.lawnchair.ui.placeholder
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.InfiniteRepeatableSpec
 import androidx.compose.animation.core.MutableTransitionState
@@ -147,9 +148,12 @@ fun Modifier.placeholder(
         targetValueByState = { placeholderVisible -> if (placeholderVisible) 0f else 1f },
     )
 
-    // Run the optional animation spec and update the progress if the placeholder is visible
+    // Run the optional animation spec and update the progress if the placeholder is visible.
+    // LiLaunch (ad026645): no endless shimmer with "Remove animations" (reduce motion)
     val animationSpec = highlight?.animationSpec
-    if (animationSpec != null && (visible || placeholderAlpha >= 0.01f)) {
+    if (animationSpec != null && ValueAnimator.areAnimatorsEnabled() &&
+        (visible || placeholderAlpha >= 0.01f)
+    ) {
         val infiniteTransition = rememberInfiniteTransition(label = "")
         highlightProgress = infiniteTransition.animateFloat(
             initialValue = 0f,

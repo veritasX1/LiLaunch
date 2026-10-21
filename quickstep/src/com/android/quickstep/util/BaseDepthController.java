@@ -243,7 +243,10 @@ public class BaseDepthController {
         float depth = mDepth;
         // LiLaunch: Der Ordner macht nur unscharf und zoomt das Hintergrundbild nicht (iOS 18).
         // Den Zoom nur bei Änderung senden – jeder Aufruf ist ein Binder-Aufruf im UI-Thread.
-        float zoomDepth = Math.max(stateDepth.getValue(), widgetDepth.getValue());
+        // Mit „Animationen entfernen“ (Bewegung reduzieren, ad026645) zoomt das Bild nicht – auch
+        // nicht beim Wischen, das dem Finger folgt und deshalb nicht über Animatoren läuft.
+        float zoomDepth = android.animation.ValueAnimator.areAnimatorsEnabled()
+                ? Math.max(stateDepth.getValue(), widgetDepth.getValue()) : 0f;
         IBinder windowToken = mLauncher.getRootView().getWindowToken();
         if (windowToken != null && Utilities.ATLEAST_R && zoomDepth != mLastZoomDepth) {
             mLastZoomDepth = zoomDepth;

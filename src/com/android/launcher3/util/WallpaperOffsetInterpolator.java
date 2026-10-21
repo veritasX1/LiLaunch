@@ -74,8 +74,10 @@ public class WallpaperOffsetInterpolator {
     private void wallpaperOffsetForScroll(int scroll, int numScrollableScreens, final int[] out) {
         out[1] = 1;
 
-        // LiLaunch: stillstehender Hintergrund zeigt wie iOS 18 die Bildmitte
-        if (!prefs.getWallpaperScrolling().get()) {
+        // LiLaunch: stillstehender Hintergrund zeigt wie iOS 18 die Bildmitte; mit „Animationen
+        // entfernen“ (Androids Gegenstück zu „Bewegung reduzieren“, ad026645) immer still
+        if (!prefs.getWallpaperScrolling().get()
+                || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
             out[0] = 1;
             out[1] = 2;
             return;

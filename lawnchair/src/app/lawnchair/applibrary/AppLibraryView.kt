@@ -54,6 +54,7 @@ import com.android.launcher3.util.Executors
 import com.android.launcher3.util.Themes
 import com.android.launcher3.views.BaseDragLayer
 import kotlin.math.abs
+import li.material.LiMaterialRegel
 
 /**
  * LiLaunch (Karte 582a1950): App-Mediathek wie iOS 18 – rechts neben der letzten Seite, erreichbar
@@ -106,7 +107,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
 
     /** Hängt die (noch unsichtbare) Mediathek an und lädt die Kategorien. */
     fun attach() {
-        backdrop = LiWallpaper.currentBlurred()
+        // Ohne Unschärfe (Energiesparen, Kontrast erhöht – ad026645) die deckende Ersatzfläche
+        backdrop = LiWallpaper.currentBlurred()?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
         val dragLayer = launcher.dragLayer
         val lp = BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         lp.ignoreInsets = true

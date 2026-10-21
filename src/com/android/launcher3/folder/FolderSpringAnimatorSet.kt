@@ -26,7 +26,6 @@ import android.graphics.drawable.GradientDrawable
 import android.util.FloatProperty
 import android.util.Property
 import android.view.View
-import android.view.WindowManager
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_PIXELS
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
@@ -35,7 +34,6 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAnimUtils
 import com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY
 import com.android.launcher3.LauncherState
-import com.android.launcher3.Utilities
 import com.android.launcher3.Utilities.isDarkTheme
 import li.material.LiMaterial
 import com.android.launcher3.anim.SpringAnimationBuilder
@@ -346,8 +344,8 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             val blurOn = if (launcher.usesFolderBackdrop()) {
                 backdropReady
             } else {
-                Utilities.ATLEAST_S &&
-                    context.getSystemService(WindowManager::class.java).isCrossWindowBlurEnabled
+                // LiLaunch (ad026645): die eine Regel, auch für erhöhten Kontrast
+                li.material.LiMaterialRegel.unschaerfeMoeglich(context)
             }
             val dark = isDarkTheme(context)
             val finalScrimAlpha = when {
