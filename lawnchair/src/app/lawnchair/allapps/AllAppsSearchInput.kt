@@ -134,7 +134,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
         input = ViewCompat.requireViewById(this, R.id.input)
         // LiLaunch (c9d8ee28): Platzhalter im Ruhezustand wie iOS „App-Mediathek“ statt leer
         // (Michelle 0.2.119: Feld leer, für die Bedienungshilfe ohne Namen)
-        input.setHint(R.string.lilaunch_library_search)
+        input.setHint(if (onDarkGround) R.string.lilaunch_today_search else R.string.lilaunch_library_search)
         // LiLaunch (f5290c23): Auf dem dunklen Spotlight-Grund hell wie in iOS (Michelle 0.2.169:
         // Suchtext 2,29:1, Zahnrad 2,51:1); ohne Unschärfe bleibt die Lawnchair-Fläche und ihr Theme
         if (onDarkGround) {
@@ -298,7 +298,9 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
         input.onFocusChangeListener = { _, hasFocus ->
             if (hasFocus) {
-                if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
+                if (onDarkGround) {
+                    input.setHint(R.string.lilaunch_today_search)
+                } else if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
                     input.setHint(R.string.all_apps_device_search_hint)
                 } else {
                     input.setHint(R.string.all_apps_search_bar_hint)
@@ -324,8 +326,11 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                     animatePadding(currentPaddingLeft, currentPaddingRight)
                 }
                 focusedResultTitle = ""
-                input.setHint(R.string.lilaunch_library_search)
+                // Spotlight: Feld heißt weiter „Suchen“, und statt der A–Z-Liste bleiben die
+                // Vorschläge stehen wie am iPhone (Michelle 0.2.174)
+                input.setHint(if (onDarkGround) R.string.lilaunch_today_search else R.string.lilaunch_library_search)
                 hint.text = ""
+                if (onDarkGround && input.text.isNullOrEmpty()) searchAlgorithm?.doZeroStateSearch(this)
             }
 
             if (::appsView.isInitialized) {
