@@ -24,7 +24,6 @@ import android.graphics.RectF
 import androidx.core.content.ContextCompat
 import app.lawnchair.ui.popup.CupertinoMenuView
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
 import android.view.Gravity
@@ -558,16 +557,18 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             gravity = Gravity.CENTER
             // Tippfläche 34 dp, sichtbar nur eine flachere Kapsel – sie reicht nicht mehr über die Symbole
             val visualInset = ((dp(MIN_TOUCH_DP) - dp(PILL_HEIGHT_DP)) / 2f).toInt()
+            // Kleines Liquid Glass wie iOS 26/27 (5bcd0bf6, Michelle 0.2.130: bisher deckend); ohne
+            // Fassung die bisherige Kapselfarbe. 1c1dbf2f: Radius immer halbe Höhe (200 % Schrift)
+            val pillColor = ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA)
             background = InsetDrawable(
-                // 1c1dbf2f: Radius immer halbe Höhe – bei 200 % Schrift wird die Kapsel höher
-                object : GradientDrawable() {
-                    override fun onBoundsChange(r: Rect) {
-                        super.onBoundsChange(r)
-                        cornerRadius = r.height() / 2f
-                    }
-                }.apply {
-                    setColor(ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA))
-                },
+                app.lawnchair.wallpaper.MaterialPlateDrawable(
+                    this,
+                    li.material.LiMaterial.ULTRA_THIN,
+                    0f,
+                    glas = li.material.LiGlas.KLEIN,
+                    capsule = true,
+                    fallback = pillColor,
+                ),
                 0,
                 visualInset,
                 0,

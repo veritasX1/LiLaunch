@@ -97,6 +97,20 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Fassung Sigma ${if (sigma > 0f) sigma else 50f} dp: ${if (done) "neu gerechnet" else "keine Quelle (Bild vor 0.2.96 gesetzt?)"}")
                 }
             }
+            if (intent.hasExtra(EXTRA_SHEET)) {
+                // Nur zum Prüfen (5bcd0bf6): Blätter ohne Tippen auf Koordinaten öffnen
+                val l = launcher as? LawnchairLauncher
+                when (val which = intent.getStringExtra(EXTRA_SHEET)) {
+                    "anpassen" -> l?.let { app.lawnchair.jiggle.CustomizeSheet(it).show() }
+                    "widgets" -> l?.let { app.lawnchair.jiggle.WidgetGallery(it).show() }
+                    "hinweis" -> app.lawnchair.ui.CupertinoAlert(launcher).show(
+                        "Testhinweis",
+                        "Nur zum Prüfen des Glases, keine Aktion.",
+                        listOf(app.lawnchair.ui.CupertinoAlert.Action("OK") {}),
+                    )
+                    else -> Log.d(TAG, "Blatt unbekannt: $which (anpassen|widgets|hinweis)")
+                }
+            }
             if (intent.hasExtra(EXTRA_GLAS_SIGMA)) {
                 val sigma = intent.getFloatExtra(EXTRA_GLAS_SIGMA, 0f)
                 val appContext = context.applicationContext
@@ -205,5 +219,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_BACKDROP_LOG = "backdroplog"
         const val EXTRA_GLAS = "glas"
         const val EXTRA_GLAS_SIGMA = "glassigma"
+        const val EXTRA_SHEET = "blatt"
     }
 }
