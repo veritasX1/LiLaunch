@@ -28,7 +28,8 @@ import androidx.compose.ui.res.stringResource
  * LiLaunch: [CupertinoAlert] für Compose statt des Material-AlertDialog (c9d8ee28 A1). Die Box steht,
  * solange dies in der Komposition ist; nach jeder Aktion und bei „Abbrechen“ kommt [onDismiss].
  * Ändern sich Titel, Text oder Beschriftungen, öffnet sie neu – die Aktionen selbst gelten so, wie
- * sie beim Öffnen waren.
+ * sie beim Öffnen waren. [textField] wie in [CupertinoAlert.show]; das Feld behält seinen Text, bis
+ * die Box zugeht.
  */
 @Composable
 fun CupertinoAlertDialog(
@@ -37,6 +38,7 @@ fun CupertinoAlertDialog(
     actions: List<CupertinoAlert.Action>,
     onDismiss: () -> Unit,
     cancelLabel: String = stringResource(android.R.string.cancel),
+    textField: CupertinoAlert.TextFieldSpec? = null,
 ) {
     val context = LocalContext.current
     val latestOnDismiss by rememberUpdatedState(onDismiss)
@@ -45,13 +47,22 @@ fun CupertinoAlertDialog(
             title,
             message,
             actions.map { action ->
-                CupertinoAlert.Action(action.label, action.destructive) {
-                    action.onClick()
-                    latestOnDismiss()
+                val onText = action.onText
+                if (onText != null) {
+                    CupertinoAlert.Action.withText(action.label, action.destructive) {
+                        onText(it)
+                        latestOnDismiss()
+                    }
+                } else {
+                    CupertinoAlert.Action(action.label, action.destructive) {
+                        action.onClick()
+                        latestOnDismiss()
+                    }
                 }
             },
             cancelLabel,
             onCancel = { latestOnDismiss() },
+            textField = textField,
         )
         onDispose { dialog.dismiss() }
     }

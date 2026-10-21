@@ -26,13 +26,20 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
+import android.text.InputType
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.widget.doAfterTextChanged
 import com.android.launcher3.R
 import li.material.LiGlas
 import li.material.LiMaterial
@@ -48,7 +55,30 @@ import li.material.LiMaterialRegel
  */
 class CupertinoAlert(private val context: Context) {
 
-    class Action(val label: CharSequence, val destructive: Boolean = false, val onClick: () -> Unit)
+    class Action(val label: CharSequence, val destructive: Boolean = false, val onClick: () -> Unit) {
+        /** Bekommt statt [onClick] den Text des Felds ([TextFieldSpec]); nur mit [withText]. */
+        var onText: ((String) -> Unit)? = null
+            private set
+
+        companion object {
+            /** Aktion mit Zugriff auf den Text wie UIAlertAction + alert.textFields (c9d8ee28 A1). */
+            @JvmStatic
+            @JvmOverloads
+            fun withText(label: CharSequence, destructive: Boolean = false, onText: (String) -> Unit) =
+                Action(label, destructive) {}.also { it.onText = onText }
+        }
+    }
+
+    /**
+     * Textfeld unter dem Text wie UIAlertController.addTextField (c9d8ee28 A1). [isValid]: solange
+     * falsch, sind die Aktionen mit Text ausgegraut (iOS-Muster für Pflichtfelder).
+     */
+    class TextFieldSpec @JvmOverloads constructor(
+        val initial: CharSequence = "",
+        val hint: CharSequence? = null,
+        val inputType: Int = InputType.TYPE_CLASS_TEXT,
+        val isValid: (String) -> Boolean = { true },
+    )
 
     @JvmOverloads
     fun show(
@@ -57,6 +87,7 @@ class CupertinoAlert(private val context: Context) {
         actions: List<Action>,
         cancelLabel: CharSequence = context.getText(android.R.string.cancel),
         onCancel: () -> Unit = {},
+        textField: TextFieldSpec? = null,
     ): Dialog {
         // Durchscheinendes Theme: nur dann zeigt das System die Fensterunschärfe (Michelle 0.2.110, LiMenue)
         val dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar)
@@ -72,17 +103,29 @@ class CupertinoAlert(private val context: Context) {
             clipToOutline = true
         }
         val side = dp(TEXT_SIDE_DP).toInt()
+        // Kit 27: „Removed extra padding between message, text field, and buttons“
+        val textBottom = dp(if (textField != null) FIELD_TOP_DP else TEXT_BOTTOM_DP).toInt()
         box.addView(
             text(title, TITLE_SP, bold = true, color = context.getColor(R.color.lilaunch_jiggle_text)).apply {
-                setPadding(side, dp(TITLE_TOP_DP).toInt(), side, if (message == null) dp(TEXT_BOTTOM_DP).toInt() else 0)
+                setPadding(side, dp(TITLE_TOP_DP).toInt(), side, if (message == null) textBottom else 0)
             },
         )
         if (message != null) {
             box.addView(
                 text(message, MESSAGE_SP, bold = false, color = context.getColor(R.color.lilaunch_jiggle_text)).apply {
-                    setPadding(side, dp(MESSAGE_TOP_DP).toInt(), side, dp(TEXT_BOTTOM_DP).toInt())
+                    setPadding(side, dp(MESSAGE_TOP_DP).toInt(), side, textBottom)
                 },
             )
+        }
+        val field = textField?.let { spec ->
+            makeField(spec).also {
+                box.addView(
+                    it,
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                        setMargins(dp(BUTTON_INSET_DP).toInt(), 0, dp(BUTTON_INSET_DP).toInt(), dp(FIELD_BOTTOM_DP).toInt())
+                    },
+                )
+            }
         }
 
         // Ohne weitere Aktion wird „Abbrechen“ zum einzigen Knopf, z. B. „OK“ bei einer Meldung
@@ -97,16 +140,16 @@ class CupertinoAlert(private val context: Context) {
         // „Vom Home-Bildschirm entfernen“ brach dreizeilig um), sonst gestapelt
         if (actions.size == 1 && fitsHalf(cancel.label) && fitsHalf(actions[0].label)) {
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-            row.addView(button(dialog, cancel, isCancel = true), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(button(dialog, cancel, isCancel = true, field), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             row.addView(
-                button(dialog, actions[0], isCancel = false),
+                button(dialog, actions[0], isCancel = false, field),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = gap },
             )
             buttons.addView(row)
         } else {
             for ((index, action) in (actions + cancel).withIndex()) {
                 buttons.addView(
-                    button(dialog, action, isCancel = action === cancel),
+                    button(dialog, action, isCancel = action === cancel, field),
                     LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
                         if (index > 0) topMargin = gap
                     },
@@ -114,6 +157,7 @@ class CupertinoAlert(private val context: Context) {
             }
         }
         box.addView(buttons)
+        if (field != null && textField != null) bindField(dialog, field, textField, actions, buttons)
 
         dialog.setContentView(box)
         dialog.window?.apply {
@@ -130,8 +174,11 @@ class CupertinoAlert(private val context: Context) {
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(DIM)
             LiMaterialEffekt.fensterUnschaerfe(this, stufe().aufloesen(context))
+            // Tastatur gleich beim Öffnen wie iOS
+            if (field != null) setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
         dialog.show()
+        field?.requestFocus()
         return dialog
     }
 
@@ -150,7 +197,7 @@ class CupertinoAlert(private val context: Context) {
      * Kapsel wie iOS 26/27: graue Füllung (tertiarySystemFill) statt Glas – Glas auf Glas meidet die
      * HIG. „Abbrechen“ in Textfarbe, Aktionen blau, destruktive rot (Werte nicht belegt, Michelle misst).
      */
-    private fun button(dialog: Dialog, action: Action, isCancel: Boolean) = text(
+    private fun button(dialog: Dialog, action: Action, isCancel: Boolean, field: EditText?) = text(
         action.label,
         BUTTON_SP,
         bold = false,
@@ -166,9 +213,69 @@ class CupertinoAlert(private val context: Context) {
         minHeight = dp(BUTTON_HEIGHT_DP).toInt()
         setPadding(dp(BUTTON_SIDE_DP).toInt(), 0, dp(BUTTON_SIDE_DP).toInt(), 0)
         background = capsuleButtonBackground(context)
-        setOnClickListener {
-            dialog.dismiss()
-            action.onClick()
+        tag = action
+        setOnClickListener { perform(dialog, action, field) }
+    }
+
+    private fun perform(dialog: Dialog, action: Action, field: EditText?) {
+        dialog.dismiss()
+        val onText = action.onText
+        if (onText != null) onText(field?.text?.toString().orEmpty()) else action.onClick()
+    }
+
+    /**
+     * Feld wie iOS 26/27: graue Kapsel wie die Knöpfe, Text 17 pt, Platzhalter grau
+     * (Annahmen, nicht belegt – Michelle liest das Kit 27 aus, Werte an b3a754d4).
+     */
+    private fun makeField(spec: TextFieldSpec) = EditText(context).apply {
+        setText(spec.initial)
+        setSelection(text.length)
+        hint = spec.hint
+        inputType = spec.inputType
+        setSingleLine(true)
+        imeOptions = EditorInfo.IME_ACTION_DONE
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, FIELD_SP)
+        setTextColor(context.getColor(R.color.lilaunch_jiggle_text))
+        setHintTextColor(context.getColor(R.color.lilaunch_alert_secondary_text))
+        minHeight = dp(FIELD_HEIGHT_DP).toInt()
+        val pad = dp(FIELD_SIDE_DP).toInt()
+        setPadding(pad, 0, pad, 0)
+        background = object : GradientDrawable() {
+            override fun onBoundsChange(r: android.graphics.Rect) {
+                super.onBoundsChange(r)
+                cornerRadius = r.height() / 2f
+            }
+        }.apply { setColor(context.getColor(R.color.lilaunch_alert_button_fill)) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            textCursorDrawable = GradientDrawable().apply {
+                setColor(context.getColor(R.color.lilaunch_dialog_action))
+                setSize(dp(2f).toInt(), 0)
+            }
+        }
+    }
+
+    /**
+     * Aktionen mit Text nur bei gültigem Inhalt; Enter löst die bevorzugte Aktion aus – die erste mit
+     * Text, sonst die erste Aktion (UIAlertController.preferredAction).
+     */
+    private fun bindField(dialog: Dialog, field: EditText, spec: TextFieldSpec, actions: List<Action>, buttons: View) {
+        val preferred = actions.firstOrNull { it.onText != null } ?: actions.firstOrNull()
+        val textButtons = actions.filter { it.onText != null }.mapNotNull { buttons.findViewWithTag<View>(it) }
+        fun update() {
+            val ok = spec.isValid(field.text.toString())
+            textButtons.forEach {
+                it.isEnabled = ok
+                it.alpha = if (ok) 1f else DISABLED_ALPHA
+            }
+        }
+        update()
+        field.doAfterTextChanged { update() }
+        field.setOnEditorActionListener { _, actionId, event ->
+            // Hardware-Enter kommt als Ab und Auf – nur einmal auslösen, beide verbrauchen
+            val enter = actionId == EditorInfo.IME_ACTION_DONE || event?.keyCode == KeyEvent.KEYCODE_ENTER
+            val once = event == null || event.action == KeyEvent.ACTION_DOWN
+            if (enter && once && preferred != null && spec.isValid(field.text.toString())) perform(dialog, preferred, field)
+            enter
         }
     }
 
@@ -201,6 +308,14 @@ class CupertinoAlert(private val context: Context) {
         const val BUTTON_SIDE_DP = 8f
         const val TITLE_SP = 17f
         const val MESSAGE_SP = 13f
+
+        // Textfeld: Annahmen, bis Michelle die Werte aus dem Kit 27 anhängt (b3a754d4)
+        const val FIELD_TOP_DP = 12f
+        const val FIELD_BOTTOM_DP = 14f
+        const val FIELD_HEIGHT_DP = 36f
+        const val FIELD_SIDE_DP = 12f
+        const val FIELD_SP = 17f
+        const val DISABLED_ALPHA = 0.35f
         const val BUTTON_SP = 17f
         const val DIM = 0.3f
     }
