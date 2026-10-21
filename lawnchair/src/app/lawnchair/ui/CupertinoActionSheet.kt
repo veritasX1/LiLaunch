@@ -192,7 +192,7 @@ class CupertinoActionSheet(private val context: Context) {
                 it.y = y
             }
             LiMaterialEffekt.fensterUnschaerfe(this, stufe.aufloesen(context))
-            glassShadow(this, dp(CORNER_DP), LiMaterial.istDunkel(context))
+            glassShadow(this, dp(CORNER_DP))
         }
         dialog.show()
     }

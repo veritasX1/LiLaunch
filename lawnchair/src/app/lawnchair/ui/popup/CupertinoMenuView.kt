@@ -29,7 +29,6 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
-import android.text.TextPaint
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.MotionEvent
@@ -95,7 +94,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         // Kit: Schatten y 8, Blur 48, #000 25 % / 45 % – Annäherung wie glassShadow (b3a754d4)
         elevation = dp(ELEVATION_DP)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            val shadow = if (LiMaterial.istDunkel(context)) Color.BLACK else Color.argb(SHADOW_LIGHT_ALPHA, 0, 0, 0)
+            val shadow = Color.BLACK
             outlineSpotShadowColor = shadow
             outlineAmbientShadowColor = shadow
         }
@@ -152,23 +151,28 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         val bars = dragLayer.rootWindowInsets?.getInsets(WindowInsets.Type.systemBars())
         val minTop = (bars?.top ?: 0) + margin
         val maxBottom = dragLayer.height - (bars?.bottom ?: 0) - margin
-        val groupGaps = items.zipWithNext().count { (a, b) -> a.group != b.group }
-        val cardHeight = items.size * dp(ROW_HEIGHT_DP) * maxOf(1f, resources.configuration.fontScale) +
-            groupGaps * (1 + 2 * dp(DIVIDER_MARGIN_DP)) +
-            dp(CARD_TOP_DP) + dp(CARD_BOTTOM_DP)
+        // Kit 27: fest 250 breit, lange Texte brechen um (Michelle 0.2.135: mit dem Inhalt mitgewachsen
+        // auf 299). Die Höhe wird deshalb gemessen statt aus der Zeilenzahl geschätzt
+        val width = dp(WIDTH_DP).coerceAtMost(dragLayer.width - 2 * margin)
+        for ((index, item) in items.withIndex()) {
+            // Kit 27: keine Trennlinien zwischen den Aktionen, nur zwischen Gruppen
+            if (index > 0 && items[index - 1].group != item.group) card.addView(divider())
+            card.addView(row(item))
+        }
+        card.measure(
+            MeasureSpec.makeMeasureSpec(width.toInt(), MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+        )
+        val cardHeight = card.measuredHeight.toFloat()
         val roomBelow = maxBottom - anchor.bottom - gap
         val roomAbove = anchor.top - gap - minTop
         val below = roomBelow >= cardHeight || (roomAbove < cardHeight && roomBelow >= roomAbove)
-        val ordered = if (below) items else items.asReversed()
-        for ((index, item) in ordered.withIndex()) {
-            // Kit 27: keine Trennlinien zwischen den Aktionen, nur zwischen Gruppen
-            if (index > 0 && ordered[index - 1].group != item.group) card.addView(divider())
-            card.addView(row(item))
+        if (!below) {
+            // Nach oben geöffnet: Reihenfolge umdrehen, damit der erste Eintrag am Symbol liegt
+            val children = (0 until card.childCount).map { card.getChildAt(it) }
+            card.removeAllViews()
+            children.asReversed().forEach { card.addView(it) }
         }
-
-        // Mindestens 250 dp, breiter wenn ein Eintrag sonst nicht in eine Zeile passt
-        val width = maxOf(dp(WIDTH_DP), items.maxOf { neededWidth(it) })
-            .coerceAtMost(dragLayer.width - 2 * margin)
         addView(card, LinearLayout.LayoutParams(width.toInt(), ViewGroup.LayoutParams.WRAP_CONTENT))
         val left = (anchor.centerX() - width / 2).coerceIn(margin, dragLayer.width - margin - width)
         val top = (if (below) anchor.bottom + gap else anchor.top - gap - cardHeight)
@@ -219,15 +223,6 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         }
         super.dispatchDraw(canvas)
     }
-
-    private val textPaint = TextPaint().apply {
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, TEXT_SP, resources.displayMetrics)
-        typeface = Typeface.create("sans-serif", Typeface.NORMAL)
-    }
-
-    /** Text beginnt immer bei x 60 (Symbolspalte bleibt frei wie im Kit), rechts 26 Rand. */
-    private fun neededWidth(item: Item): Float =
-        dp(TEXT_START_DP) + textPaint.measureText(item.label.toString()) + dp(ROW_SIDE_DP) + 1
 
     private fun row(item: Item): View {
         // Rot auf der durchscheinenden Platte im Dunkeln als „accessible“ systemRed (Michelle 0.2.98: 1,17:1)
@@ -400,7 +395,6 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         const val GAP_DP = 8f
         const val SCREEN_MARGIN_DP = 16f
         const val ELEVATION_DP = 24f
-        const val SHADOW_LIGHT_ALPHA = 142
         const val SCRIM_ALPHA = 0x33
         const val START_SCALE = 0.85f
         const val OPEN_MS = 200L

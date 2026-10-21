@@ -188,7 +188,7 @@ class CupertinoAlert(private val context: Context) {
             addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             setDimAmount(DIM)
             LiMaterialEffekt.fensterUnschaerfe(this, stufe().aufloesen(context))
-            glassShadow(this, dp(CORNER_DP), LiMaterial.istDunkel(context))
+            glassShadow(this, dp(CORNER_DP))
             // Tastatur gleich beim Öffnen wie iOS
             if (field != null) setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
         }
@@ -392,7 +392,7 @@ private const val CAPSULE_MIN_SP = 12
  * der durchsichtige Fenstergrund meldet Deckkraft 0 und würfe keinen Schatten. Android rechnet mit
  * einer Lichtquelle statt Versatz und Blur – Höhe und Farben sind eine Annäherung (Annahme).
  */
-internal fun glassShadow(window: Window, cornerPx: Float, dunkel: Boolean) {
+internal fun glassShadow(window: Window, cornerPx: Float) {
     val decor = window.decorView
     decor.outlineProvider = object : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
@@ -401,17 +401,17 @@ internal fun glassShadow(window: Window, cornerPx: Float, dunkel: Boolean) {
         }
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        // Das System begrenzt mit spotShadowAlpha; hell deshalb anteilig 25/45 des dunklen Werts
-        val color = if (dunkel) Color.BLACK else Color.argb(SHADOW_LIGHT_ALPHA, 0, 0, 0)
+        // Das System begrenzt ohnehin mit spotShadowAlpha – hell gedämpft wirkte er kaum (Michelle 0.2.135:
+        // ≈ 10 % statt 25 %), deshalb in beiden Modi volles Schwarz; Feinabstimmung am Foto mit Olaf
+        val color = Color.BLACK
         decor.outlineSpotShadowColor = color
         decor.outlineAmbientShadowColor = color
     }
     window.setElevation(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, SHADOW_ELEVATION_DP, decor.resources.displayMetrics))
 }
 
-// Blur 48 ≈ halbe Höhe der Lichtquelle (Annahme); 142 = 25/45 von 255
+// Blur 48 ≈ halbe Höhe der Lichtquelle (Annahme)
 private const val SHADOW_ELEVATION_DP = 24f
-private const val SHADOW_LIGHT_ALPHA = 142
 
 /** Semibold (600) wie das Kit iOS 27 für Aktionen; vor Android 9 gibt es kein Gewicht, dann Medium. */
 internal fun semiboldTypeface(): Typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
