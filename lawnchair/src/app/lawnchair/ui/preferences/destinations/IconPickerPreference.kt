@@ -94,7 +94,7 @@ fun IconPickerPreference(
         modifier = modifier,
         onValueChange = { searchQuery = it },
         isExpandedScreen = LocalIsExpandedScreen.current,
-        placeholder = { Text(text = stringResource(id = R.string.label_search)) },
+        placeholder = stringResource(id = R.string.label_search),
         actions = {
             if (pickerComponent != null) {
                 // LiLaunch (c9d8ee28 A3): Pull-down wie iOS statt Material-Menü
