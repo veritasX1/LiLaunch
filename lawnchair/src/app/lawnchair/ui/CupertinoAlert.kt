@@ -453,7 +453,8 @@ class WindowMaterialDrawable @JvmOverloads constructor(
     override fun onBoundsChange(bounds: android.graphics.Rect) {
         rect.set(bounds)
         path.reset()
-        path.addRoundRect(rect, cornerPx, cornerPx, android.graphics.Path.Direction.CW)
+        // Figma-Eckenglättung 60 % wie im Kit 27 (5bcd0bf6)
+        li.material.LiEcke.rechteck(path, rect, cornerPx)
     }
 
     override fun draw(canvas: android.graphics.Canvas) {

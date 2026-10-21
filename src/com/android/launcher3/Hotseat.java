@@ -74,6 +74,7 @@ import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.wallpaper.BackdropPainter;
+import li.material.LiEcke;
 import li.material.LiGlas;
 import li.material.LiMaterial;
 import li.material.LiMaterialRegel;
@@ -140,10 +141,8 @@ public class Hotseat extends FrameLayout implements Insettable {
     private static final int FLOATING_DOCK_ICON_SHIFT_DP = 23;
     /** Vorgabe der Dock-Ecken (dp); steht sie unverändert, richten sich die Ecken nach der Dock-Höhe. */
     public static final float FLOATING_DOCK_DEFAULT_CORNER_DP = 44f;
-    /** iOS 18: Die Cupertino-Ecke reicht über ≈ 47 % der Dock-Höhe – fast eine Kapsel. */
-    private static final float FLOATING_DOCK_CORNER_HEIGHT_FACTOR = 0.47f;
-    /** Abstand der Kurven-Kontrollpunkte von der Ecke, Anteil der Eckenlänge (Kreisbogen ≈ 0,45). */
-    private static final float FLOATING_DOCK_CORNER_CONTROL = 0.36f;
+    /** Kit 27 (Richard 21.10.): Dock-Platte 368 × 103, Ecke 38, Glättung 60 % – Radius 38/103 der Höhe. */
+    private static final float FLOATING_DOCK_CORNER_HEIGHT_FACTOR = 38f / 103f;
     private @Nullable GradientDrawable mFloatingDockBackground;
     private float mFloatingDockCornerRadius;
     private boolean mFloatingDockCornerFollowsHeight;
@@ -836,10 +835,9 @@ public class Hotseat extends FrameLayout implements Insettable {
     }
 
     /**
-     * LiLaunch: Dock-Fläche mit iOS-Ecken. Je Ecke eine kubische Kurve über die volle Eckenlänge;
-     * die Kontrollpunkte liegen näher an der Ecke als beim Kreisbogen (0,45), dadurch läuft die Kante
-     * weich in die Gerade aus wie Apples „continuous corner“. Lawnchairs Cupertino-Ecke nutzt nur
-     * etwa die Hälfte der übergebenen Größe (am Gerät gemessen) und taugt dafür nicht.
+     * LiLaunch: Dock-Fläche mit iOS-Ecken. Seit 0.2.151 Figmas Eckenglättung wie im Kit 27 (LiEcke,
+     * 5bcd0bf6) statt der eigenen Kurve über 47 % der Höhe (iOS 18). Lawnchairs Cupertino-Ecke nutzt
+     * nur etwa die Hälfte der übergebenen Größe (am Gerät gemessen) und taugt dafür nicht.
      */
     private void drawFloatingDock(Canvas canvas) {
         Rect b = mFloatingDockBounds;
@@ -847,25 +845,15 @@ public class Hotseat extends FrameLayout implements Insettable {
                 ? b.height() * FLOATING_DOCK_CORNER_HEIGHT_FACTOR
                 : mFloatingDockCornerRadius;
         corner = Math.min(corner, Math.min(b.width(), b.height()) / 2f);
-        float c = corner * FLOATING_DOCK_CORNER_CONTROL;
-        float l = b.left, t = b.top, ri = b.right, bo = b.bottom;
         Path p = mFloatingDockPath;
         p.reset();
-        p.moveTo(l + corner, t);
-        p.lineTo(ri - corner, t);
-        p.cubicTo(ri - c, t, ri, t + c, ri, t + corner);
-        p.lineTo(ri, bo - corner);
-        p.cubicTo(ri, bo - c, ri - c, bo, ri - corner, bo);
-        p.lineTo(l + corner, bo);
-        p.cubicTo(l + c, bo, l, bo - c, l, bo - corner);
-        p.lineTo(l, t + corner);
-        p.cubicTo(l, t + c, l + c, t, l + corner, t);
-        p.close();
+        mFloatingDockGlassBounds.set(b);
+        // Figma-Eckenglättung 60 % wie im Kit (LiEcke); bei kleiner Höhe sinkt die Glättung wie in Figma
+        LiEcke.rechteck(p, mFloatingDockGlassBounds, corner);
         float alpha = mIconsContainer.getAlpha();
         // LiMaterial DOCK (54abdfce, Werte aus Apples Vorlage); ohne Systemunschärfe die Ersatzfläche wie iOS
         LiMaterial.Rezept rezept = LiMaterial.DOCK.rezept(getContext());
         // Liquid Glass wie iOS 27 (5bcd0bf6): Linse über dem Ausschnitt, Lichtkante über den Schichten
-        mFloatingDockGlassBounds.set(b);
         Paint backdrop = mFloatingDockMaterial && LiMaterialRegel.unschaerfeMoeglich(getContext())
                 ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung(),
                         rezept.getHelligkeit(), LiGlas.REGULAR, mFloatingDockGlassBounds, corner, canvas)

@@ -27,6 +27,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
+import li.material.LiEcke
 import li.material.LiGlas
 import li.material.LiMaterial
 import li.material.LiMaterialRegel
@@ -66,7 +67,13 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         corner = if (capsule) rect.height() / 2f else cornerPx
         val c = corner
         val bottom = if (onlyTop) 0f else c
-        path.addRoundRect(rect, floatArrayOf(c, c, c, c, bottom, bottom, bottom, bottom), Path.Direction.CW)
+        if (onlyTop || capsule) {
+            path.addRoundRect(rect, floatArrayOf(c, c, c, c, bottom, bottom, bottom, bottom), Path.Direction.CW)
+        } else {
+            // Figma-Eckenglättung 60 % wie im Kit 27 (5bcd0bf6); Umriss/Beschnitt bleibt der Kreisbogen,
+            // die geglättete Fläche liegt ganz darin
+            LiEcke.rechteck(path, rect, c)
+        }
     }
 
     override fun draw(canvas: Canvas) {
