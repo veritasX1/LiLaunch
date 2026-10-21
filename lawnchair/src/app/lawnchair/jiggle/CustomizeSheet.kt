@@ -88,7 +88,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             gravity = Gravity.CENTER_HORIZONTAL
             // Am unteren Rand anliegend, nur oben gerundet; LiMaterial THICK wie iOS-Blätter, nimmt
             // die Farbe des Hintergrunds an (4f88a970, Ars-Video)
-            background = MaterialPlateDrawable(this, LiMaterial.THICK, dp(CORNER_DP), onlyTop = true)
+            background = MaterialPlateDrawable(this, LiMaterial.THICK, dp(CORNER_DP), onlyTop = true, glas = li.material.LiGlas.GROSS)
         }
 
         // Größe: Segmente „Klein | Groß“ – klein mit Namen, groß ohne

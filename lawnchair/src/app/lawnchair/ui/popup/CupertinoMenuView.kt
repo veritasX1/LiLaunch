@@ -86,7 +86,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     // LiMaterial REGULAR wie iOS-Kontextmenüs: durchscheinend über der Unschärfe (4f88a970)
     private val card = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = MaterialPlateDrawable(this, LiMaterial.REGULAR, dp(CORNER_DP))
+        background = MaterialPlateDrawable(this, LiMaterial.REGULAR, dp(CORNER_DP), glas = li.material.LiGlas.GROSS)
         clipToOutline = true
         elevation = dp(ELEVATION_DP)
     }

@@ -94,7 +94,7 @@ class WidgetGallery(
         sheet.orientation = LinearLayout.VERTICAL
         sheet.isClickable = true
         // LiMaterial THICK wie iOS-Blätter (4f88a970)
-        sheet.background = MaterialPlateDrawable(sheet, LiMaterial.THICK, dp(SHEET_RADIUS_DP), onlyTop = true)
+        sheet.background = MaterialPlateDrawable(sheet, LiMaterial.THICK, dp(SHEET_RADIUS_DP), onlyTop = true, glas = li.material.LiGlas.GROSS)
         // Griff oben
         sheet.addView(View(launcher).apply {
             background = GradientDrawable().apply {

@@ -27,6 +27,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
+import li.material.LiGlas
 import li.material.LiMaterial
 import li.material.LiMaterialRegel
 
@@ -34,13 +35,16 @@ import li.material.LiMaterialRegel
  * LiLaunch: Hintergrund einer Fläche aus [stufe] (Menü, Blatt, Kachel) mit gerundeten Ecken –
  * Ausschnitt der vorab unscharfen Fassung ([BackdropPainter]) plus die Schichten des Rezepts, ohne
  * Systemunschärfe oder ohne Fassung die deckende Ersatzfläche (4f88a970). [host] ist die View,
- * deren Hintergrund dies ist. [onlyTop]: Blätter, die unten am Rand anliegen.
+ * deren Hintergrund dies ist. [onlyTop]: Blätter, die unten am Rand anliegen. Mit [glas] ist die
+ * Fläche Liquid Glass wie iOS 27 (5bcd0bf6): Linse, Füllung des Glases statt der Schichten von
+ * [stufe], Innenglanz, Lichtkante und Randlinie – [stufe] bleibt für Sättigung und Ersatzfläche.
  */
 class MaterialPlateDrawable @JvmOverloads constructor(
     private val host: View,
     private val stufe: LiMaterial,
     private val cornerPx: Float,
     private val onlyTop: Boolean = false,
+    private val glas: LiGlas? = null,
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
@@ -63,6 +67,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         val paint = if (LiMaterialRegel.unschaerfeMoeglich(context)) {
             backdrop.paint(
                 host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung, rezept.helligkeit,
+                glas, rect, cornerPx,
             )
         } else {
             null
@@ -70,10 +75,20 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         if (paint == null) {
             fill.color = stufe.ersatz(context)
             canvas.drawPath(path, fill)
+            drawGlassEdges(canvas)
             return
         }
         canvas.drawPath(path, paint)
-        rezept.zeichnen(canvas, path, layers)
+        val glassLayers = if (glas != null && LiGlas.moeglich()) glas.schichten(LiMaterial.istDunkel(context)) else null
+        (glassLayers ?: rezept).zeichnen(canvas, path, layers)
+        drawGlassEdges(canvas)
+    }
+
+    /** Innenglanz, Lichtkante und Randlinie des Glases, auch über der Ersatzfläche. */
+    private fun drawGlassEdges(canvas: Canvas) {
+        val glas = glas ?: return
+        backdrop.glasKante(host, glas, rect, cornerPx, 1f)?.let { canvas.drawPath(path, it) }
+        backdrop.glasRand(host, glas, 1f)?.let { canvas.drawPath(path, it) }
     }
 
     override fun getOutline(outline: Outline) {
