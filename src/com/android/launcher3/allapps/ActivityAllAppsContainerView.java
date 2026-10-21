@@ -1649,13 +1649,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private final Paint mSheetTint = new Paint(Paint.ANTI_ALIAS_FLAG);
     // Streifen-Mittel ≈ (135,130,160) × 0,6 ≈ (81,78,96)
     private static final int SHEET_DIM = 0x66000000;
+    private static final float SHEET_SATURATION = 0.5f;
 
     private boolean drawSheetBackdrop(Canvas canvas, float alpha) {
         if (mScrimView == null
                 || !li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())) {
             return false;
         }
-        Paint backdrop = mSheetBackdrop.paint(mScrimView, 0f, 0f, alpha);
+        // Entsättigt: am iPhone ist der Grund gleichmäßig grau-violett, bei uns waren die Streifen
+        // noch zu ahnen (Michelle 0.2.169)
+        Paint backdrop = mSheetBackdrop.paint(mScrimView, 0f, 0f, alpha, SHEET_SATURATION, 1f);
         if (backdrop == null) return false;
         canvas.drawPath(mTmpPath, backdrop);
         int tint = SHEET_DIM;
