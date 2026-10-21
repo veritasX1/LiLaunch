@@ -40,7 +40,8 @@ import li.material.LiMaterialRegel
  * Fläche Liquid Glass wie iOS 27 (5bcd0bf6): Linse, Füllung des Glases statt der Schichten von
  * [stufe], Innenglanz, Lichtkante und Randlinie – [stufe] bleibt für Sättigung und Ersatzfläche.
  * [capsule]: Rundung immer halbe Höhe (Kapsel-Knöpfe, auch bei großer Schrift). [fallback]: Farbe
- * ohne Fassung oder Unschärfe statt der deckenden Ersatzfläche, 0 = Ersatzfläche.
+ * ohne Fassung oder Unschärfe statt der deckenden Ersatzfläche, 0 = Ersatzfläche. [glassTint]: Tönung
+ * über dem Glas statt Füllung/Schichten (Clear-Glas mit Abdunklung, z. B. Widget-Platte), 0 = keine.
  */
 class MaterialPlateDrawable @JvmOverloads constructor(
     private val host: View,
@@ -50,6 +51,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     private val glas: LiGlas? = null,
     private val capsule: Boolean = false,
     private val fallback: Int = 0,
+    private val glassTint: Int = 0,
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
@@ -94,6 +96,12 @@ class MaterialPlateDrawable @JvmOverloads constructor(
             return
         }
         canvas.drawPath(path, paint)
+        if (glassTint != 0) {
+            fill.color = glassTint
+            canvas.drawPath(path, fill)
+            drawGlassEdges(canvas)
+            return
+        }
         val glassLayers = if (glas != null && LiGlas.moeglich() && canvas.isHardwareAccelerated) {
             glas.schichten(LiMaterial.istDunkel(context))
         } else {

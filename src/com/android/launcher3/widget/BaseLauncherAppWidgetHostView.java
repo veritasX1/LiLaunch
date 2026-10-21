@@ -295,10 +295,12 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             // Dunkle, durchscheinende Platte (Schwarz 40 %): Fremde Widgets ohne eigene Fläche tragen
             // fast immer weiße Schrift (Digitaluhr). Das helle THIN-Material bzw. seine deckende
             // Ersatzfläche #EDEDF0 machte die Uhrzeit unlesbar (Michelle 0.2.145, Olafs Startbildschirm)
-            android.graphics.drawable.GradientDrawable plate = new android.graphics.drawable.GradientDrawable();
-            plate.setColor(LILAUNCH_PLATE_COLOR);
-            plate.setCornerRadius(mEnforcedCornerRadius);
-            mLiLaunchPlate = plate;
+            // Seit 0.2.152 als Liquid Glass „Clear“ wie die Widgets in iOS 27 (5bcd0bf6, Michelle 0.2.150
+            // „flach“): unscharfer Ausschnitt mit Linse, darüber die Abdunklung, Innenglanz, Lichtkante
+            // und Rand; ohne Fassung (fremdes Bild) oder Unschärfe die bisherige Platte
+            mLiLaunchPlate = new app.lawnchair.wallpaper.MaterialPlateDrawable(this,
+                    li.material.LiMaterial.ULTRA_THIN, mEnforcedCornerRadius, false,
+                    li.material.LiGlas.CLEAR, false, LILAUNCH_PLATE_COLOR, LILAUNCH_PLATE_COLOR);
             setBackground(mLiLaunchPlate);
             setOutlineProvider(new ViewOutlineProvider() {
                 @Override
