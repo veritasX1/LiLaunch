@@ -372,7 +372,6 @@ fun LawnQsbUi(
                             .clip(shape)
                             .qsbClickable(
                                 onClick = actions.onStartIconClick,
-                                shape = shape,
                             )
                     } else {
                         Modifier
