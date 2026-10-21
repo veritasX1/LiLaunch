@@ -33,6 +33,7 @@ import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.android.launcher3.R
@@ -109,7 +110,15 @@ class CupertinoActionSheet(private val context: Context) {
             insets
         }
 
-        dialog.setContentView(column)
+        // Kit-Schatten um die schwebende Karte (Stufe GROSS, y 8 r 48); oben Platz im Fenster, Tippen in
+        // den Rand oder neben die Karte bricht ab wie bisher außerhalb (glas-schatten-notiz.md, Schritt 2).
+        // Seitlich bleibt nur SIDE_DP Rand – dort ist der Schatten beschnitten (Fensterbreite)
+        val frame = GlassShadowFrame(context, li.material.LiGlas.GROSS, dp(CORNER_DP), onlyTop = false) {
+            dialog.cancel()
+        }
+        frame.addView(column, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        frame.target = card
+        dialog.setContentView(frame)
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

@@ -188,8 +188,13 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             topMargin = dp(SECTION_GAP_DP).toInt()
         })
 
-        val frame = FrameLayout(launcher)
+        // Kit-Schatten des Blatts (GROSS, y 8 r 48) – der Rahmen hält oben Platz frei, ein Tippen dort
+        // schließt wie ein Tippen daneben (glas-schatten-notiz.md, Schritt 2)
+        val frame = app.lawnchair.ui.GlassShadowFrame(launcher, li.material.LiGlas.GROSS, dp(CORNER_DP), onlyTop = true) {
+            dialog.cancel()
+        }
         frame.addView(sheet, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        frame.target = sheet
         // Über die Gestenleiste heben (bei Gestensteuerung ist navigationBars 0)
         val navBottom = launcher.window?.decorView?.rootWindowInsets?.let {
             maxOf(
