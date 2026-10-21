@@ -101,6 +101,7 @@ class BackdropPainter {
         glasFlaeche: RectF? = null,
         glasEcke: Float = 0f,
         glasCanvas: Canvas? = null,
+        glasAufFlaeche: Boolean = false,
     ): Paint? {
         // Unter Liquid Glass die leicht unscharfe Fassung, damit die Brechung sichtbar ist
         // RuntimeShader nur auf Hardware-Leinwand: drawToBitmap (Menü-Bild des Ordners) zeichnet in
@@ -108,7 +109,14 @@ class BackdropPainter {
         val useGlass = glas != null && glasFlaeche != null && LiGlas.moeglich() && glasCanvas?.isHardwareAccelerated == true
         // Glas: Fassung nach Frost-Stufe des Kits; ist sie (noch) nicht da, z. B. kurz nach dem Start,
         // null = deckende Platte statt der weichen Material-Fassung (Michelle 0.2.152: ≈ 3 s Streifen)
-        val bitmap = if (useGlass) {
+        // [glasAufFlaeche]: Glas über einer Fläche, die selbst schon die unscharfe Fassung zeigt
+        // (geöffneter Ordner über dem weichgezeichneten Home-Bildschirm) – Linse auf derselben Fassung
+        val bitmap = if (useGlass && glasAufFlaeche) {
+            LiWallpaper.surfaceBitmap() ?: run {
+                drawnValid = false
+                return null
+            }
+        } else if (useGlass) {
             LiWallpaper.glassBitmap(glas!!.frostDp) ?: run {
                 drawnValid = false
                 return null

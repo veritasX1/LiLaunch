@@ -152,6 +152,13 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Glas-Fassung Sigma ${if (sigma > 0f) sigma else 20f} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
                 }
             }
+            if (intent.hasExtra(EXTRA_LINSE) || intent.hasExtra(EXTRA_STAERKE)) {
+                // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
+                if (intent.hasExtra(EXTRA_LINSE)) li.material.LiGlas.debugLinseDp = intent.getFloatExtra(EXTRA_LINSE, 0f)
+                if (intent.hasExtra(EXTRA_STAERKE)) li.material.LiGlas.debugStaerkeDp = intent.getFloatExtra(EXTRA_STAERKE, 0f)
+                (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
+                Log.d(TAG, "Linse ${li.material.LiGlas.debugLinseDp} dp, Stärke ${li.material.LiGlas.debugStaerkeDp} dp (0 = Stufe)")
+            }
             if (intent.hasExtra(EXTRA_SCHATTEN)) {
                 // Nur zum Prüfen (b3a754d4, helle Kapsel am Popover 0.2.136): Glasschatten aus/an
                 app.lawnchair.ui.glassShadowOff = !intent.getBooleanExtra(EXTRA_SCHATTEN, true)
@@ -285,6 +292,8 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_GLAS = "glas"
         const val EXTRA_SCHATTEN = "schatten"
         const val EXTRA_GLAS_SIGMA = "glassigma"
+        const val EXTRA_LINSE = "linse"
+        const val EXTRA_STAERKE = "staerke"
         const val EXTRA_SHEET = "blatt"
     }
 }
