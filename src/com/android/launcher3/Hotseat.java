@@ -32,6 +32,7 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
 import android.util.AttributeSet;
@@ -73,6 +74,7 @@ import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.wallpaper.BackdropPainter;
+import li.material.LiGlas;
 import li.material.LiMaterial;
 import li.material.LiMaterialRegel;
 
@@ -150,6 +152,8 @@ public class Hotseat extends FrameLayout implements Insettable {
     private int mLiLaunchDockTopFromBottom = -1;
     private final Path mFloatingDockPath = new Path();
     private final Rect mFloatingDockBounds = new Rect();
+    // LiLaunch: Liquid Glass (5bcd0bf6) braucht die Fläche als RectF
+    private final RectF mFloatingDockGlassBounds = new RectF();
     private final Rect mTempIconBounds = new Rect();
     // LiLaunch: Ausschnitt der unscharfen Fassung des Hintergrundbilds, nur bei Standardfarbe
     private final BackdropPainter mDockBackdrop = new BackdropPainter();
@@ -860,12 +864,17 @@ public class Hotseat extends FrameLayout implements Insettable {
         float alpha = mIconsContainer.getAlpha();
         // LiMaterial DOCK (54abdfce, Werte aus Apples Vorlage); ohne Systemunschärfe die Ersatzfläche wie iOS
         LiMaterial.Rezept rezept = LiMaterial.DOCK.rezept(getContext());
+        // Liquid Glass wie iOS 27 (5bcd0bf6): Linse über dem Ausschnitt, Lichtkante über den Schichten
+        mFloatingDockGlassBounds.set(b);
         Paint backdrop = mFloatingDockMaterial && LiMaterialRegel.unschaerfeMoeglich(getContext())
-                ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung())
+                ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung(),
+                        rezept.getHelligkeit(), LiGlas.REGULAR, mFloatingDockGlassBounds, corner)
                 : null;
         if (backdrop != null) {
             canvas.drawPath(mFloatingDockPath, backdrop);
             rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
+            Paint edge = mDockBackdrop.glasKante(this, LiGlas.REGULAR, mFloatingDockGlassBounds, corner, alpha);
+            if (edge != null) canvas.drawPath(mFloatingDockPath, edge);
             return;
         }
         int color = mFloatingDockBackground.getColor() != null

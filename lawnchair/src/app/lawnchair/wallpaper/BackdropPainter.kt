@@ -26,12 +26,17 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Shader
+import android.os.Build
 import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
+import androidx.annotation.RequiresApi
 import com.android.launcher3.Launcher
 import kotlin.math.roundToInt
+import li.material.LiGlas
+import li.material.LiMaterial
 
 /**
  * LiLaunch: Pinsel für eine Fläche (Dock, Ordnerplatte), der den Ausschnitt der vorab unscharfen
@@ -72,13 +77,27 @@ class BackdropPainter {
     private var filterDimmed = false
     private var filter: ColorFilter? = null
 
+    // Liquid Glass (5bcd0bf6), Typ Any, weil LiGlas.Pinsel erst ab Android 13 geladen werden darf
+    private var glasPinsel: Any? = null
+    private var glasArt: LiGlas? = null
+
     /**
      * Pinsel mit dem Ausschnitt oder null (Rückfall auf die bisherige Farbe). Die Leinwand steht in
      * den Koordinaten von [host], um ([dx], [dy]) verschoben. [saturation] und [brightness] wie im
      * LiMaterial-Rezept.
      */
     @JvmOverloads
-    fun paint(host: View, dx: Float, dy: Float, alpha: Float, saturation: Float = 1f, brightness: Float = 1f): Paint? {
+    fun paint(
+        host: View,
+        dx: Float,
+        dy: Float,
+        alpha: Float,
+        saturation: Float = 1f,
+        brightness: Float = 1f,
+        glas: LiGlas? = null,
+        glasFlaeche: RectF? = null,
+        glasEcke: Float = 0f,
+    ): Paint? {
         val bitmap = LiWallpaper.surfaceBitmap()
         val screen = LiWallpaper.screen
         if (bitmap == null || screen.x == 0 || screen.y == 0 || (!inLauncher(host) && previewRoot == null)) {
@@ -104,6 +123,14 @@ class BackdropPainter {
         local.postConcat(inverse)
         local.postTranslate(-dx, -dy)
         shader.setLocalMatrix(local)
+        // Liquid Glass (5bcd0bf6): Linse tastet den Ausschnitt am Rand verschoben ab
+        paint.shader = if (glas != null && glasFlaeche != null && LiGlas.moeglich() &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            pinsel(glas).linse(host.context, shader, glasFlaeche, glasEcke)
+        } else {
+            shader
+        }
         if (LiWallpaper.debugBackdropLog) {
             val text = "${host.javaClass.simpleName}@${System.identityHashCode(host)} " +
                 "${LiWallpaper.debugZoomState()} screen=${screen.x}x${screen.y} " +
@@ -116,6 +143,25 @@ class BackdropPainter {
         paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
         paint.colorFilter = filter(saturation, brightness, WallpaperDimView.isDimmed(host.context))
         return paint
+    }
+
+    /**
+     * Lichtkante des Glases über den Tönungsschichten, null ohne Glas (Android < 13, Messschalter).
+     * Nur nach [paint] mit demselben [glas] aufrufen.
+     */
+    fun glasKante(host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float): Paint? {
+        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        return pinsel(glas).kante(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun pinsel(glas: LiGlas): LiGlas.Pinsel {
+        val current = glasPinsel as LiGlas.Pinsel?
+        if (current != null && glasArt == glas) return current
+        return LiGlas.Pinsel(glas).also {
+            glasPinsel = it
+            glasArt = glas
+        }
     }
 
     /**

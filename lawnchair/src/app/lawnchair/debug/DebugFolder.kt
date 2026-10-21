@@ -97,6 +97,11 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Fassung Sigma ${if (sigma > 0f) sigma else 50f} dp: ${if (done) "neu gerechnet" else "keine Quelle (Bild vor 0.2.96 gesetzt?)"}")
                 }
             }
+            if (intent.hasExtra(EXTRA_GLAS)) {
+                li.material.LiGlas.aus = !intent.getBooleanExtra(EXTRA_GLAS, true)
+                (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
+                Log.d(TAG, "Liquid Glass: ${li.material.LiGlas.moeglich()}")
+            }
             if (intent.hasExtra(EXTRA_BACKDROP_LOG)) {
                 LiWallpaper.debugBackdropLog = intent.getBooleanExtra(EXTRA_BACKDROP_LOG, false)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
@@ -189,5 +194,6 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_SHUFFLE = "shuffle"
         const val EXTRA_SIGMA = "sigma"
         const val EXTRA_BACKDROP_LOG = "backdroplog"
+        const val EXTRA_GLAS = "glas"
     }
 }
