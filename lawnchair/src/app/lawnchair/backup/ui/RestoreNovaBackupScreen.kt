@@ -66,7 +66,7 @@ internal fun RestoreNovaBackupScreen(
     CollectEvents(viewModel.events)
 
     PreferenceLayout(
-        label = stringResource(id = R.string.restore_nova_backup),
+        label = stringResource(id = R.string.lilaunch_restore_nova_title),
         backArrowVisible = !LocalIsExpandedScreen.current,
         // LiLaunch (c9d8ee28): „Wiederherstellen“ oben rechts wie iOS statt Materials Knopf unten
         actions = {

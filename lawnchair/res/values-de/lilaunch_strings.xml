@@ -157,4 +157,6 @@
     <!-- Rückfrage vor dem Löschen eines Mediathek-Ordners (Michelle 0.2.148) -->
     <string name="lilaunch_delete_folder_title">„%1$s“ löschen?</string>
     <string name="lilaunch_delete_folder_message">Die Apps bleiben in der App-Mediathek.</string>
+    <string name="lilaunch_restore_title">Wiederherstellen</string>
+    <string name="lilaunch_restore_nova_title">Nova-Sicherung</string>
 </resources>

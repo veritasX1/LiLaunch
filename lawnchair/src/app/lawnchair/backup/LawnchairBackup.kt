@@ -129,7 +129,8 @@ class LawnchairBackup(
         )
 
         fun generateBackupFileName(): String {
-            val fileName = "Lawnchair_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
+            // LiLaunch: eigener Name (Michelle 0.2.149); Endung bleibt für ältere Sicherungen und Dateifilter
+            val fileName = "LiLaunch-Sicherung ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
             return "$fileName.lawnchairbackup"
         }
 

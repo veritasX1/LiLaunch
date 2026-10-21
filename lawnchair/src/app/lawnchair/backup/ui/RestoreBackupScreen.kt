@@ -86,7 +86,8 @@ fun RestoreBackupScreen(
     var restoreAction by remember { mutableStateOf<Pair<Boolean, () -> Unit>?>(null) }
 
     PreferenceLayout(
-        label = stringResource(id = R.string.restore_backup),
+        // LiLaunch: kurzer Seitentitel (HIG < 15 Zeichen); die Zeile in „Sicherung“ heißt weiter ausführlich
+        label = stringResource(id = R.string.lilaunch_restore_title),
         modifier = modifier,
         backArrowVisible = !LocalIsExpandedScreen.current,
         scrollState = if (isPortrait) null else scrollState,

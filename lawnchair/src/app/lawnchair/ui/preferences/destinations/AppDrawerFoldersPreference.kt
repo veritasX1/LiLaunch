@@ -37,6 +37,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -257,7 +258,10 @@ fun FolderEditSheet(
     hideAppPicker: Boolean = false,
 ) {
     val resources = LocalResources.current
-    var textFieldValue by remember { mutableStateOf(TextFieldValue(initialTitle)) }
+    // Neuer Ordner: Vorschlag ganz markiert, Tippen ersetzt ihn (Michelle 0.2.149: „TestordnerMein Ordner“)
+    var textFieldValue by remember {
+        mutableStateOf(TextFieldValue(initialTitle, TextRange(if (folderId == 0) 0 else initialTitle.length, initialTitle.length)))
+    }
     val canSave = textFieldValue.text.isNotBlank()
     val save = {
         onRename(folderId, textFieldValue.text)

@@ -154,4 +154,7 @@
     <!-- Rückfrage vor dem Löschen eines Mediathek-Ordners (Michelle 0.2.148) -->
     <string name="lilaunch_delete_folder_title">Delete “%1$s”?</string>
     <string name="lilaunch_delete_folder_message">The apps stay in the App Library.</string>
+    <!-- Seitentitel kurz nach HIG (< 15 Zeichen), Michelle 0.2.149: „Sicherung wiederherste…“ abgeschnitten -->
+    <string name="lilaunch_restore_title">Restore</string>
+    <string name="lilaunch_restore_nova_title">Nova Backup</string>
 </resources>
