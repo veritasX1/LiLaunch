@@ -571,18 +571,21 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             } else {
                 ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA)
             }
+            val plate = app.lawnchair.wallpaper.MaterialPlateDrawable(
+                this,
+                li.material.LiMaterial.ULTRA_THIN,
+                0f,
+                glas = if (prominent) li.material.LiGlas.GETOENT else li.material.LiGlas.KLEIN,
+                capsule = true,
+                fallback = pillColor,
+                // Kit Prominent: kein Spread-0,5-Rand, aber Seitenkanten außen und Schatten wie Active
+                rimOutside = prominent,
+                shadow = prominent,
+            )
+            // Prüfliste 15: Glas leuchtet unter dem Finger und federt beim Drücken (GlassPress)
+            app.lawnchair.ui.GlassPress.install(this) { x, y, s -> plate.setFinger(x, y, s) }
             background = InsetDrawable(
-                app.lawnchair.wallpaper.MaterialPlateDrawable(
-                    this,
-                    li.material.LiMaterial.ULTRA_THIN,
-                    0f,
-                    glas = if (prominent) li.material.LiGlas.GETOENT else li.material.LiGlas.KLEIN,
-                    capsule = true,
-                    fallback = pillColor,
-                    // Kit Prominent: kein Spread-0,5-Rand, aber Seitenkanten außen und Schatten wie Active
-                    rimOutside = prominent,
-                    shadow = prominent,
-                ),
+                plate,
                 0,
                 visualInset,
                 0,

@@ -182,6 +182,15 @@ class BackdropPainter {
         return pinsel(glas).kante(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
     }
 
+    /**
+     * Berührung des Glases (Prüfliste 15): Lichtfleck unter dem Finger für die folgenden [glasKante]
+     * dieser Stufe, Lage in Leinwandkoordinaten der Fläche, [staerke] 0–1 (0 = aus).
+     */
+    fun glasFinger(glas: LiGlas, x: Float, y: Float, staerke: Float) {
+        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        pinsel(glas).finger(x, y, staerke)
+    }
+
     /** BURN-Band des Kits (Clear, Ordner) oben innen, nach [glasKante] zeichnen; null ohne Band oder Glas. */
     fun glasBurn(canvas: Canvas, host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float): Paint? {
         if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null

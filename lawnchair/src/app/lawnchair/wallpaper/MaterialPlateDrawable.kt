@@ -91,6 +91,13 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         }
     }
 
+    /** Lichtfleck der Berührung (Prüfliste 15, [app.lawnchair.ui.GlassPress]); Lage in View-Koordinaten. */
+    fun setFinger(x: Float, y: Float, staerke: Float) {
+        val glas = glas ?: return
+        backdrop.glasFinger(glas, x, y, staerke)
+        invalidateSelf()
+    }
+
     override fun draw(canvas: Canvas) {
         val context = host.context
         val rezept = stufe.rezept(context)

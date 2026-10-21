@@ -235,6 +235,14 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         if (enabled && !mSearchPillBackdropWatched) {
             mSearchPillBackdropWatched = true;
             mSearchPillBackdrop.watch(this);
+            // Prüfliste 15: Glas leuchtet unter dem Finger und federt – nur auf der Kapsel, solange
+            // sie ein Knopf ist („Suchen“ bzw. Wackelmodus), nicht beim Wischen über die Seitenpunkte
+            app.lawnchair.ui.GlassPress press = app.lawnchair.ui.GlassPress.install(this, (x, y, s) -> {
+                mSearchPillBackdrop.glasFinger(li.material.LiGlas.DOCK, x, y, s);
+                invalidate();
+            });
+            press.setHitTest((x, y) -> (mSearchPill || mEditCapsule)
+                    && sCapsuleRect.contains(x, y));
         }
         mAlwaysVisible = true;
         setShouldAutoHide(false);
