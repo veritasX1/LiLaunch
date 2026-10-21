@@ -712,11 +712,6 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
-    val additionalFonts = preference(
-        key = stringPreferencesKey(name = "additional_fonts"),
-        defaultValue = "",
-    )
-
     val enableTaskbarOnPhone = preference(
         key = booleanPreferencesKey("enable_taskbar_on_phone"),
         defaultValue = false,

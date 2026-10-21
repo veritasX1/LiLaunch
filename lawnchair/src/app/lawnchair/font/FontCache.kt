@@ -25,13 +25,9 @@ import androidx.annotation.Keep
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font as ComposeFont
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.googlefonts.GoogleFont as ComposeGoogleFont
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.provider.FontRequest
 import androidx.core.provider.FontsContractCompat
-import app.lawnchair.font.googlefonts.GoogleFontsListing
 import app.lawnchair.util.getDisplayName
 import app.lawnchair.util.subscribeFiles
 import app.lawnchair.util.uiHelperHandler
@@ -52,7 +48,6 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.plus
-import org.json.JSONArray
 import org.json.JSONObject
 
 @LauncherAppSingleton
@@ -435,134 +430,9 @@ class FontCache @Inject constructor(
         }
     }
 
-    class GoogleFont(
-        private val context: Context,
-        private val family: String,
-        private val variant: String = "regular",
-        private val variants: Array<String> = emptyArray(),
-    ) : Font() {
-
-        private val hashCode = "GoogleFont|$family|$variant".hashCode()
-
-        override val displayName = createVariantName()
-        override val fullDisplayName = "$family $displayName"
-        override val familySorter = "${GoogleFontsListing.getWeight(variant)}${GoogleFontsListing.isItalic(variant)}"
-
-        override val composeFontFamily = FontFamily(
-            androidx.compose.ui.text.googlefonts.Font(
-                googleFont = ComposeGoogleFont(family),
-                fontProvider = provider,
-                weight = FontWeight(GoogleFontsListing.getWeight(variant).toInt()),
-                style = if (GoogleFontsListing.isItalic(variant)) FontStyle.Italic else FontStyle.Normal,
-            ),
-        )
-
-        private fun createVariantName(): String {
-            if (variant == "italic") return context.getString(R.string.font_variant_italic)
-            val weight = GoogleFontsListing.getWeight(variant)
-            val weightString = weightNameMap[weight]?.let(context::getString) ?: weight
-            val italicString = if (GoogleFontsListing.isItalic(variant)) {
-                " " + context.getString(R.string.font_variant_italic)
-            } else {
-                ""
-            }
-            return "$weightString$italicString"
-        }
-
-        override suspend fun load(): Typeface? {
-            val request = FontRequest(
-                // ProviderAuthority
-                "com.google.android.gms.fonts",
-                // ProviderPackage
-                "com.google.android.gms",
-                // Query
-                GoogleFontsListing.buildQuery(family, variant),
-                R.array.com_google_android_gms_fonts_certs,
-            )
-
-            return suspendCoroutine {
-                FontsContractCompat.requestFont(
-                    context,
-                    request,
-                    object : FontsContractCompat.FontRequestCallback() {
-                        override fun onTypefaceRetrieved(typeface: Typeface) {
-                            it.resume(typeface)
-                        }
-
-                        override fun onTypefaceRequestFailed(reason: Int) {
-                            it.resume(null)
-                        }
-                    },
-                    uiHelperHandler,
-                )
-            }
-        }
-
-        override fun saveToJson(obj: JSONObject) {
-            super.saveToJson(obj)
-            obj.put(KEY_FAMILY_NAME, family)
-            obj.put(KEY_VARIANT, variant)
-            val variantsArray = JSONArray()
-            variants.forEach { variantsArray.put(it) }
-            obj.put(KEY_VARIANTS, variantsArray)
-        }
-
-        override fun equals(other: Any?): Boolean {
-            return other is GoogleFont && family == other.family && variant == other.variant
-        }
-
-        override fun hashCode(): Int {
-            return hashCode
-        }
-
-        override fun createWithWeight(weight: Int): Font {
-            if (weight == -1) return this
-            val currentWeight = GoogleFontsListing.getWeight(variant).toInt()
-            if (weight == currentWeight) return this
-            val newVariant = if (weight > currentWeight) {
-                findHeavier(weight, currentWeight, GoogleFontsListing.isItalic(variant))
-            } else {
-                findLighter(weight, currentWeight, GoogleFontsListing.isItalic(variant))
-            }
-            if (newVariant != null) {
-                return GoogleFont(context, family, newVariant, variants)
-            }
-            return super.createWithWeight(weight)
-        }
-
-        private fun findHeavier(weight: Int, minWeight: Int, italic: Boolean): String? {
-            val variants = variants.filter { it.contains("italic") == italic }
-            return variants.lastOrNull {
-                val variantWeight = GoogleFontsListing.getWeight(it).toInt()
-                variantWeight in minWeight..weight
-            } ?: variants.firstOrNull {
-                GoogleFontsListing.getWeight(it).toInt() >= minWeight
-            }
-        }
-
-        private fun findLighter(weight: Int, maxWeight: Int, italic: Boolean): String? {
-            val variants = variants.filter { it.contains("italic") == italic }
-            return variants.firstOrNull {
-                val variantWeight = GoogleFontsListing.getWeight(it).toInt()
-                variantWeight in weight..maxWeight
-            } ?: variants.lastOrNull {
-                GoogleFontsListing.getWeight(it).toInt() <= maxWeight
-            }
-        }
-
-        companion object {
-
-            @Keep
-            @JvmStatic
-            fun fromJson(context: Context, obj: JSONObject): Font {
-                val family = obj.getString(KEY_FAMILY_NAME)
-                val variant = obj.getString(KEY_VARIANT)
-                val variantsArray = obj.optJSONArray(KEY_VARIANTS) ?: JSONArray()
-                val variants = Array<String>(variantsArray.length()) { variantsArray.getString(it) }
-                return GoogleFont(context, family, variant, variants)
-            }
-        }
-    }
+    // LiLaunch (c9d8ee28 A4): keine Google-Schriften über die Play-Dienste mehr (GoogleFont, Liste
+    // google_fonts.json und ui-text-google-fonts entfernt); gespeicherte GoogleFont-Werte fallen beim
+    // Lesen (FontPref.parse) auf die Vorgabe zurück
 
     class LoadedFont internal constructor(val typeface: Typeface)
 
@@ -573,28 +443,9 @@ class FontCache @Inject constructor(
         private const val KEY_CLASS_NAME = "className"
         private const val KEY_FAMILY_NAME = "family"
         private const val KEY_STYLE = "style"
-        private const val KEY_VARIANT = "variant"
-        private const val KEY_VARIANTS = "variants"
         private const val KEY_FONT_NAME = "font"
         private const val KEY_RESOURCE_ID = "resourceId"
 
-        private val weightNameMap: Map<String, Int> = mapOf(
-            Pair("100", R.string.font_weight_thin),
-            Pair("200", R.string.font_weight_extra_light),
-            Pair("300", R.string.font_weight_light),
-            Pair("400", R.string.font_weight_regular),
-            Pair("500", R.string.font_weight_medium),
-            Pair("600", R.string.font_weight_semi_bold),
-            Pair("700", R.string.font_weight_bold),
-            Pair("800", R.string.font_weight_extra_bold),
-            Pair("900", R.string.font_weight_extra_black),
-        )
-
-        val provider = ComposeGoogleFont.Provider(
-            providerAuthority = "com.google.android.gms.fonts",
-            providerPackage = "com.google.android.gms",
-            certificates = R.array.com_google_android_gms_fonts_certs,
-        )
     }
 
     class AddFontException(message: String) : Exception(message)

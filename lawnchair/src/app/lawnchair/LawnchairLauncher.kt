@@ -21,7 +21,6 @@ import android.app.ActivityOptions
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.util.Pair
@@ -48,6 +47,7 @@ import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import app.lawnchair.theme.ThemeProvider
+import app.lawnchair.ui.popup.CupertinoMenuView
 import app.lawnchair.ui.popup.LauncherOptionsPopup
 import app.lawnchair.ui.popup.LawnchairShortcut
 import app.lawnchair.util.getThemedIconPacksInstalled
@@ -69,7 +69,6 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.PredictedContainerInfo
 import com.android.launcher3.popup.SystemShortcut
-import com.android.launcher3.shortcuts.DeepShortcutView
 import com.android.launcher3.statemanager.StateManager
 import com.android.launcher3.statemanager.StateManager.StateHandler
 import com.android.launcher3.uioverrides.QuickstepLauncher
@@ -83,9 +82,7 @@ import com.android.launcher3.util.SystemUiController
 import com.android.launcher3.util.SystemUiController.UI_STATE_BASE_WINDOW
 import com.android.launcher3.util.Themes
 import com.android.launcher3.util.TouchController
-import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.views.OptionsPopupView
-import com.android.launcher3.views.OptionsPopupView.OptionItem
 import com.android.launcher3.widget.LauncherWidgetHolder
 import com.android.launcher3.widget.RoundedCornerEnforcement
 import com.android.systemui.plugins.shared.LauncherOverlayManager
@@ -438,50 +435,9 @@ class LawnchairLauncher : QuickstepLauncher() {
             jiggleMode.enter()
             return
         }
-        val showWallpaperCarousel = "+carousel" in preferenceManager2.launcherPopupOrder.firstCached()
-
-        if (showWallpaperCarousel) {
-            show<LawnchairLauncher>(
-                this,
-                getPopupTarget(x, y),
-                OptionsPopupView.getOptions(this),
-            )
-        } else {
-            super.showDefaultOptions(x, y)
-        }
-    }
-
-    private fun <T> show(
-        activityContext: ActivityContext?,
-        targetRect: RectF,
-        items: List<OptionItem>,
-        shouldAddArrow: Boolean = false,
-        width: Int = 0,
-    ): OptionsPopupView<T>? where T : Context?, T : ActivityContext? {
-        if (activityContext == null) return null
-
-        // LiLaunch (7c8daee0): kein Hintergrund-Verlauf (Karussell legte Bildkopien an), immer das Menü
-        val isEmpty = true
-        val layout = if (isEmpty) R.layout.longpress_options_menu else R.layout.wallpaper_options_popup
-
-        val popup = activityContext.layoutInflater.inflate(layout, activityContext.dragLayer, false) as OptionsPopupView<T>
-        popup.setTargetRect(targetRect)
-        popup.setShouldAddArrow(shouldAddArrow)
-
-        for (item in items) {
-            val deepLayout = if (isEmpty) R.layout.system_shortcut else R.layout.wallpaper_options_popup_item
-
-            val view = popup.inflateAndAdd<DeepShortcutView>(deepLayout, popup)
-            if (width > 0) view.layoutParams.width = width
-            view.iconView.setBackgroundDrawable(item.icon)
-            view.bubbleText.text = item.label
-            view.setOnClickListener(popup)
-            view.setOnLongClickListener(popup)
-            popup.mItemMap[view] = item
-        }
-
-        popup.show()
-        return popup
+        // LiLaunch (36df8ebd): außerhalb des Home-Bildschirms iOS-Menü statt OptionsPopupView (auch
+        // ohne „+carousel“, das nur das Aussehen der alten Liste wählte)
+        CupertinoMenuView.showOptions(this, getPopupTarget(x, y), OptionsPopupView.getOptions(this))
     }
 
     fun createAppWidgetHolder(): LauncherWidgetHolder {

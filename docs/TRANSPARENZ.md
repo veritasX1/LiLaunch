@@ -29,7 +29,7 @@ des Repos wird dieser Bericht fertiggestellt.
 | Info-Meldungen | lawnchair.app (Abruf beim Öffnen der Einstellungen) | entfernt, ab Werk aus |
 | Updater für Testfassungen, Mitwirkende | api.github.com, lädt APK-Dateien | entfernt |
 | Suchvorschläge | Google, DuckDuckGo, Startpage, Kagi oder eigener Anbieter (jeder getippte Suchbegriff) | entfernt; ab Werk aus |
-| Google-Schriften | Google-Play-Dienste (Schriftname) | entfernt |
+| Google-Schriften | Google-Play-Dienste (Schriftname) | entfernt; seit 0.2.140 auch die mitgelieferte Liste aller Google-Schriften (`google_fonts.json`), der Code zum Laden über die Play-Dienste und die Bibliothek `ui-text-google-fonts`. Die mitgelieferte Schrift Google Sans Flex ist seit 0.2.139 entfernt. Es gibt nur Systemschriften und selbst gewählte Schriftdateien |
 | Bibliotheken retrofit, okhttp, coil | – | entfernt; im APK sind keine okhttp-, retrofit- oder coil-Klassen mehr |
 | Root-Hilfe libsu (Ausschalten, Bildschirmfoto über Root) | – | entfernt |
 | Dateisuche über alle Dateien, Fotos/Videos und Musik | – (lokal, aber Vollzugriff) | ersetzt: nur selbst freigegebene Ordner, siehe unten |
@@ -54,6 +54,10 @@ den Fokusverlust beim Ziehen nach und löst mit `a11yremove` die Bedienungshilfe
 und Maße der Unschärfe-Ausschnitte ins Protokoll. `glas` schaltet Liquid Glass ab und wieder an,
 `glassigma` rechnet die Glas-Fassung mit anderem Radius neu, und `blatt` öffnet Prüfblätter ohne
 Tippen (`anpassen`, `widgets`, `hinweis`, `aktionen`, `popover`, `eingabe`; deren Knöpfe tun nichts).
+`schatten` schaltet den Schatten unter Hinweisbox und Popover ab und wieder an. `a11yaction`
+löst eine Bedienungshilfen-Aktion mit dieser Beschriftung am genannten Symbol oder Widget der
+sichtbaren Seite bzw. im Dock aus, so wie ein Bildschirmleser es täte, aber ohne TalkBack (z. B.
+„Größe ändern“ öffnet nur das Menü dazu; was die Aktion sonst tut, tut sie auch hier).
 Seit 0.2.136 nehmen beide Empfänger Befehle nur von Absendern mit dem Recht
 `android.permission.DUMP` an – das hat die `adb`-Shell, aber keine gewöhnliche App (Befund
 6b933ebd: vorher konnte jede App auf dem Gerät sie auslösen). Dazu lässt die Datei `files/ohne-unseal` (per

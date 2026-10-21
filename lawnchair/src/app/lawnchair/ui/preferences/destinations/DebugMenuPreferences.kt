@@ -167,7 +167,7 @@ private val PreferenceManager2.debugFlags: List<Preference<Boolean, Boolean, Pre
     get() = listOf(showComponentNames, legacyPopupOptionsMigrated)
 
 private val PreferenceManager2.textFlags: List<Preference<String, String, Preferences.Key<String>>>
-    get() = listOf(additionalFonts, launcherPopupOrder)
+    get() = listOf(launcherPopupOrder)
 
 private val PreferenceManager.debugFlags
     get() = listOf(ignoreFeedWhitelist, hideVersionInfo)
