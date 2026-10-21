@@ -17,11 +17,18 @@
 
 package app.lawnchair.ui
 
+import android.graphics.Rect
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -66,4 +73,31 @@ fun CupertinoAlertDialog(
         )
         onDispose { dialog.dismiss() }
     }
+}
+
+/**
+ * Lage eines Compose-Elements auf dem Bildschirm, als Auslöser für das Popover von
+ * [CupertinoActionSheet] (b3a754d4): [modifier] an das Element hängen, beim Tippen [bounds] mitgeben.
+ */
+class ScreenAnchor internal constructor(private val view: View) {
+    var bounds: Rect? = null
+        private set
+
+    val modifier: Modifier = Modifier.onGloballyPositioned { coordinates ->
+        // boundsInWindow ist fensterbezogen – Lage des Fensters auf dem Bildschirm dazurechnen
+        val window = IntArray(2).also { view.rootView.getLocationOnScreen(it) }
+        val r = coordinates.boundsInWindow()
+        bounds = Rect(
+            window[0] + r.left.toInt(),
+            window[1] + r.top.toInt(),
+            window[0] + r.right.toInt(),
+            window[1] + r.bottom.toInt(),
+        )
+    }
+}
+
+@Composable
+fun rememberScreenAnchor(): ScreenAnchor {
+    val view = LocalView.current
+    return remember(view) { ScreenAnchor(view) }
 }

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.CupertinoActionSheet
 import app.lawnchair.ui.CupertinoAlert
 import app.lawnchair.ui.ModalBottomSheetContent
+import app.lawnchair.ui.rememberScreenAnchor
 import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.ui.theme.LawnchairTheme
@@ -56,18 +57,21 @@ fun ClickablePreference(
 ) {
     val context = LocalContext.current
     val mMSDLPlayerWrapper = MSDLPlayerWrapper.INSTANCE.get(context)
+    val anchor = rememberScreenAnchor()
     PreferenceTemplate(
         title = { Text(text = label) },
-        modifier = modifier,
+        modifier = modifier.then(anchor.modifier),
         description = subtitle?.let { { Text(text = it) } },
         onClick = {
             if (confirmationText != null) {
                 mMSDLPlayerWrapper.playToken(MSDLToken.TAP_MEDIUM_EMPHASIS)
                 // LiLaunch: Bestätigt wird hier nur Entfernen/Zurücksetzen – iOS-Aktionsblatt mit
-                // roter Aktion und „Abbrechen“ statt Material-Blatt (HIG „Action sheets“, 57e94363)
+                // roter Aktion statt Material-Blatt (HIG „Action sheets“, 57e94363), als Popover an
+                // der Zeile wie iOS 26/27 (b3a754d4)
                 CupertinoActionSheet(context).show(
                     confirmationText,
                     listOf(CupertinoAlert.Action(label, destructive = true, onClick = onClick)),
+                    anchorOnScreen = anchor.bounds,
                 )
             } else {
                 hapticToken?.let { mMSDLPlayerWrapper.playToken(it) }

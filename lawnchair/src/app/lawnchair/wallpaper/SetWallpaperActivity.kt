@@ -197,6 +197,7 @@ class SetWallpaperActivity : Activity() {
 
     private fun askHowToSet() {
         if (busy || preview == null) return
+        // Popover am Knopf „Hinzufügen“ wie iOS 26/27 (b3a754d4)
         CupertinoActionSheet(this).show(
             null,
             listOf(
@@ -207,6 +208,7 @@ class SetWallpaperActivity : Activity() {
                 },
                 CupertinoAlert.Action(getText(R.string.lilaunch_wallpaper_set_customize)) { showEditor(true) },
             ),
+            anchor = add,
         )
     }
 

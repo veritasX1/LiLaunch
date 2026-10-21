@@ -18,6 +18,7 @@
 package app.lawnchair.ui.preferences.destinations
 
 import android.content.Context
+import android.graphics.Rect
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.CupertinoActionSheet
 import app.lawnchair.ui.CupertinoAlert
+import app.lawnchair.ui.rememberScreenAnchor
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.LiCupertino
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
@@ -122,7 +124,8 @@ fun LiModellePreferences(
         }
     }
 
-    fun loeschen(modell: LiModelle.Modell) {
+    // Popover an der roten Taste „Löschen“ wie iOS 26/27 (b3a754d4)
+    fun loeschen(modell: LiModelle.Modell, anker: Rect?) {
         CupertinoActionSheet(context).show(
             context.getString(R.string.lilaunch_models_remove_confirm, modell.name),
             listOf(
@@ -141,6 +144,7 @@ fun LiModellePreferences(
                     }
                 },
             ),
+            anchorOnScreen = anker,
         )
     }
 
@@ -161,7 +165,7 @@ fun LiModellePreferences(
                         LiModelle.setzeAktiv(context, aufgabe, modell.id)
                         aktivId = modell.id
                     },
-                    onLoeschen = { loeschen(modell) },
+                    onLoeschen = { anker -> loeschen(modell, anker) },
                 )
             }
             PreferenceTemplate(
@@ -196,13 +200,14 @@ private fun ModellZeile(
     modell: LiModelle.Modell,
     ausgewaehlt: Boolean,
     onAuswaehlen: () -> Unit,
-    onLoeschen: () -> Unit,
+    onLoeschen: (Rect?) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val maxPx = with(LocalDensity.current) { LoeschenBreite.toPx() }
     val versatz = remember { Animatable(0f) }
     val loeschenText = stringResource(R.string.lilaunch_models_delete)
+    val anker = rememberScreenAnchor()
 
     fun schliessen() = scope.launch { versatz.animateTo(0f) }
 
@@ -213,10 +218,11 @@ private fun ModellZeile(
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
                 .width(LoeschenBreite)
+                .then(anker.modifier)
                 .background(LiCupertino.destructive())
                 .clickable {
                     schliessen()
-                    onLoeschen()
+                    onLoeschen(anker.bounds)
                 },
         ) {
             Text(text = loeschenText, color = Color.White)
@@ -265,7 +271,7 @@ private fun ModellZeile(
                     selected = ausgewaehlt
                     customActions = listOf(
                         CustomAccessibilityAction(loeschenText) {
-                            onLoeschen()
+                            onLoeschen(anker.bounds)
                             true
                         },
                     )

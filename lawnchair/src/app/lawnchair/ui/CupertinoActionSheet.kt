@@ -21,17 +21,24 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.android.launcher3.R
+import li.material.LiGlas
+import li.material.LiMaterial
+import li.material.LiMaterialEffekt
 
 /**
  * LiLaunch: Aktionsblatt wie iOS 26/27 (UIAlertController, Stil „actionSheet“, HIG „Action sheets“,
@@ -40,12 +47,28 @@ import com.android.launcher3.R
  * abgesetzt (HIG: „Place the Cancel button at the bottom“). Belegt (Kit iOS 27): Knöpfe Semibold,
  * keine 10-pt-Lücke mehr zwischen Titel und Aktionen, Glas groß 34 pt Ecke, Glas klein 48 pt hoch.
  * Annahmen bis Michelle am iPhone misst: Abstände, Schrift 17 pt, Seitenrand, „Abbrechen“ in
- * derselben Karte. iOS 26 zeigt Rückfragen am Auslöser als Blase – die Aufrufer übergeben keinen
- * Auslöser, deshalb bleibt das Blatt unten.
+ * derselben Karte.
+ *
+ * Mit Auslöser ([show] mit `anchor` oder `anchorOnScreen`) ist es ein Popover wie im Kit 27 (Action
+ * Sheets 507:24669, Beispiel 12740:35185): 300 breit, Glas wie die Hinweisbox, Innenabstand 14,
+ * Kapseln 272 × 48 mit 8 Abstand, Titel links 17/22, ohne „Abbrechen“ – ein Tipp daneben schließt.
+ * Es steht unter dem Auslöser, rechtsbündig, 4 dp vom Bildschirmrand, und nach oben, wenn unten
+ * kein Platz ist.
  */
 class CupertinoActionSheet(private val context: Context) {
 
-    fun show(title: CharSequence?, actions: List<CupertinoAlert.Action>) {
+    @JvmOverloads
+    fun show(
+        title: CharSequence?,
+        actions: List<CupertinoAlert.Action>,
+        anchor: View? = null,
+        anchorOnScreen: Rect? = null,
+    ) {
+        val bounds = anchorOnScreen ?: anchor?.let { screenBounds(it) }
+        if (bounds != null) showPopover(title, actions, bounds) else showSheet(title, actions)
+    }
+
+    private fun showSheet(title: CharSequence?, actions: List<CupertinoAlert.Action>) {
         val dialog = Dialog(context)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
@@ -96,6 +119,98 @@ class CupertinoActionSheet(private val context: Context) {
             setDecorFitsSystemWindows(false)
         }
         dialog.show()
+    }
+
+    /**
+     * Popover am Auslöser ([anchor] in Bildschirmkoordinaten). Annahmen (nicht im Kit): kein
+     * Abdunkeln, 8 dp Abstand zum Auslöser, Titel in secondaryLabel, kein Schatten unter dem Glas.
+     */
+    private fun showPopover(title: CharSequence?, actions: List<CupertinoAlert.Action>, anchor: Rect) {
+        // Durchscheinendes Theme: nur dann zeigt das System die Fensterunschärfe (wie CupertinoAlert)
+        val dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setCanceledOnTouchOutside(true)
+        val stufe = if (LiMaterial.istDunkel(context)) LiMaterial.THICK else LiMaterial.REGULAR
+
+        val card = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = WindowMaterialDrawable(context, stufe, dp(CORNER_DP), LiGlas.GROSS)
+            clipToOutline = true
+            val inset = dp(POPOVER_INSET_DP).toInt()
+            setPadding(inset, inset, inset, inset)
+        }
+        if (title != null) {
+            card.addView(
+                text(title, POPOVER_TITLE_SP, color = context.getColor(R.color.lilaunch_alert_secondary_text)).apply {
+                    gravity = Gravity.START
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) lineHeight = dp(POPOVER_LINE_DP).toInt()
+                    val side = dp(POPOVER_TITLE_SIDE_DP).toInt()
+                    setPadding(side, dp(POPOVER_TITLE_TOP_DP).toInt(), side, dp(POPOVER_TITLE_BOTTOM_DP).toInt())
+                },
+            )
+        }
+        actions.forEachIndexed { i, action ->
+            card.addView(button(dialog, action), buttonParams(if (i > 0) GAP_DP else 0f))
+        }
+
+        // Höhe vorab messen, um zwischen unten und oben zu wählen
+        val width = dp(POPOVER_WIDTH_DP).toInt()
+        card.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val height = card.measuredHeight
+        val area = usableScreen()
+        val margin = dp(POPOVER_MARGIN_DP).toInt()
+        val gap = dp(POPOVER_GAP_DP).toInt()
+        val x = (anchor.right - width).coerceIn(area.left + margin, maxOf(area.left + margin, area.right - margin - width))
+        val below = anchor.bottom + gap
+        val y = when {
+            below + height <= area.bottom - margin -> below
+            anchor.top - gap - height >= area.top + margin -> anchor.top - gap - height
+            else -> (area.bottom - margin - height).coerceAtLeast(area.top + margin)
+        }
+
+        dialog.setContentView(card)
+        dialog.window?.apply {
+            // Umriss mit Ecken gibt der Unschärfe die Form des Glases
+            setBackgroundDrawable(
+                GradientDrawable().apply {
+                    cornerRadius = dp(CORNER_DP)
+                    setColor(Color.TRANSPARENT)
+                },
+            )
+            setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.TOP or Gravity.START)
+            // Bildschirmkoordinaten: das Fenster liegt unabhängig von Status- und Gestenleiste
+            addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            attributes = attributes.also {
+                it.x = x
+                it.y = y
+            }
+            LiMaterialEffekt.fensterUnschaerfe(this, stufe.aufloesen(context))
+        }
+        dialog.show()
+    }
+
+    /** Bildschirmfläche ohne Status- und Gestenleiste, aus dem aufrufenden Fenster (wie oben). */
+    private fun usableScreen(): Rect {
+        val decor = (context as? Activity)?.window?.decorView
+        if (decor == null || decor.width == 0) {
+            val metrics = context.resources.displayMetrics
+            return Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+        }
+        val at = IntArray(2).also { decor.getLocationOnScreen(it) }
+        val insets = decor.rootWindowInsets
+        val top = insets?.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())?.top ?: 0
+        val bottom = insets?.let(::bottomInset) ?: 0
+        return Rect(at[0], at[1] + top, at[0] + decor.width, at[1] + decor.height - bottom)
+    }
+
+    private fun screenBounds(view: View): Rect {
+        val at = IntArray(2).also { view.getLocationOnScreen(it) }
+        return Rect(at[0], at[1], at[0] + view.width, at[1] + view.height)
     }
 
     private fun bottomInset(insets: WindowInsets) = maxOf(
@@ -158,5 +273,16 @@ class CupertinoActionSheet(private val context: Context) {
         const val TITLE_TOP_DP = 8f
         const val TITLE_BOTTOM_DP = 8f
         const val DIM = 0.3f
+
+        // Popover am Auslöser, Kit 27 (507:24669 / 12740:35185); Annahmen: Rand, Abstand, Titelränder
+        const val POPOVER_WIDTH_DP = 300f
+        const val POPOVER_INSET_DP = 14f
+        const val POPOVER_TITLE_SP = 17f
+        const val POPOVER_LINE_DP = 22f
+        const val POPOVER_TITLE_SIDE_DP = 8f
+        const val POPOVER_TITLE_TOP_DP = 8f
+        const val POPOVER_TITLE_BOTTOM_DP = 14f
+        const val POPOVER_MARGIN_DP = 4f
+        const val POPOVER_GAP_DP = 8f
     }
 }
