@@ -1667,6 +1667,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private final android.graphics.Canvas mRubberBandCanvas = new android.graphics.Canvas();
     private float mRubberBandPx = 0f;
     private static final float RUBBER_BAND_FACTOR = 0.5f;
+    /** Messschalter (DEBUG_FOLDER --ef verschub <px>): Seiten fest um so viel verschoben, 0 = aus. */
+    public static volatile float sDebugVerschubPx = 0f;
 
     @Override
     protected void drawEdgeEffect(android.graphics.Canvas canvas) {
@@ -1683,7 +1685,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 pull -= mEdgeGlowRight.getDistance();
             }
         }
-        float px = pull * getWidth() * RUBBER_BAND_FACTOR;
+        float px = sDebugVerschubPx != 0f ? sDebugVerschubPx : pull * getWidth() * RUBBER_BAND_FACTOR;
         if (px != mRubberBandPx) {
             mRubberBandPx = px;
             for (int i = 0; i < getChildCount(); i++) {

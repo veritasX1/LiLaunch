@@ -180,6 +180,13 @@ class DebugFolder(private val launcher: Launcher) {
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Compositor-Unschärfe: ${SystemBlur.enabled}, Faktor ${SystemBlur.radiusScale}")
             }
+            if (intent.hasExtra(EXTRA_VERSCHUB)) {
+                // Gummiband prüfen (1f1d6ac8): Startseite steht verschoben, das Glas muss die Tapete an der
+                // neuen Stelle zeigen – mit --ez muster true bleiben die Streifen am Bildschirm stehen
+                com.android.launcher3.Workspace.sDebugVerschubPx = intent.getFloatExtra(EXTRA_VERSCHUB, 0f)
+                launcher.workspace.invalidate()
+                Log.d(TAG, "Verschiebung: ${com.android.launcher3.Workspace.sDebugVerschubPx} px")
+            }
             if (intent.hasExtra(EXTRA_MUSTER)) {
                 LiWallpaper.debugMuster = intent.getBooleanExtra(EXTRA_MUSTER, false)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
@@ -313,6 +320,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_STAERKE = "staerke"
         const val EXTRA_INNEN = "innen"
         const val EXTRA_MUSTER = "muster"
+        const val EXTRA_VERSCHUB = "verschub"
         const val EXTRA_WOELBUNG = "woelbung"
         const val EXTRA_SHEET = "blatt"
         const val EXTRA_SF_BLUR = "sfblur"
