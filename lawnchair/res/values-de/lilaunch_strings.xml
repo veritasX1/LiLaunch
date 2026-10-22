@@ -94,6 +94,7 @@
     <string name="lilaunch_widget_remove_message">Durch Entfernen dieses Widgets werden keine Apps oder Daten gelöscht.</string>
     <string name="lilaunch_today">Heute</string>
     <string name="lilaunch_today_search">Suchen</string>
+    <string name="lilaunch_spotlight_suggestions">Vorschläge</string>
     <string name="lilaunch_today_add_widget">Widget hinzufügen</string>
     <string name="lilaunch_library_no_results">Keine Ergebnisse</string>
     <string name="lilaunch_widget_search">In Widgets suchen</string>

@@ -152,11 +152,13 @@ class PreferenceManager @Inject constructor(
 
     // TODO REMOVE
     val deviceSearch = BoolPref("device_search", false, recreate)
-    val searchResultShortcuts = BoolPref("pref_searchResultShortcuts", false)
-    val searchResultPeople = BoolPref("pref_searchResultPeople", false, recreate)
+    // LiLaunch (f5290c23, Olaf 22.10.): Spotlight sucht ab Werk wie iOS über Apps hinaus – App-Aktionen,
+    // Kontakte, Einstellungen, Rechner, letzte Suchen; alles auf dem Gerät (Web/Dateien bleiben aus)
+    val searchResultShortcuts = BoolPref("pref_searchResultShortcuts", true)
+    val searchResultPeople = BoolPref("pref_searchResultPeople", true, recreate)
     val searchResultPixelTips = BoolPref("pref_searchResultPixelTips", false)
-    val searchResultSettings = BoolPref("pref_searchResultSettings", false)
-    val searchResultCalculator = BoolPref("pref_searchResultCalculator", false)
+    val searchResultSettings = BoolPref("pref_searchResultSettings", true)
+    val searchResultCalculator = BoolPref("pref_searchResultCalculator", true)
 
     val searchResultApps = BoolPref("pref_searchResultApps", true, recreate)
     val searchResultFilesToggle = BoolPref("pref_searchResultFiles", false, recreate)
@@ -166,7 +168,7 @@ class PreferenceManager @Inject constructor(
     // LiLaunch: Websuche-Vorschläge ab Werk aus
     val searchResultStartPageSuggestion = BoolPref("pref_searchResultStartPageSuggestion", false, recreate)
     val searchResultSettingsEntry = BoolPref("pref_searchResultSettingsEntry", false, recreate)
-    val searchResulRecentSuggestion = BoolPref("pref_searchResultRecentSuggestion", false, recreate)
+    val searchResulRecentSuggestion = BoolPref("pref_searchResultRecentSuggestion", true, recreate)
 
     val themedIcons = BoolPref("themed_icons", false, reloadIcons)
 

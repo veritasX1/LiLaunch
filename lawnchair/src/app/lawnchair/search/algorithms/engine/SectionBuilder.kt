@@ -186,6 +186,23 @@ data object ActionsSectionBuilder : SectionBuilder {
     }
 }
 
+/** LiLaunch (f5290c23): Spotlight-Startzustand wie iOS – Überschrift „Vorschläge“ und eine Reihe Symbole. */
+data object SuggestionsSectionBuilder : SectionBuilder {
+    override fun build(
+        context: Context,
+        factory: SearchTargetFactory,
+        results: List<SearchResult>,
+    ): List<SearchTargetCompat> {
+        val apps = results.filterIsInstance<SearchResult.Suggestion>()
+        if (apps.isEmpty()) return emptyList()
+        val targets = mutableListOf<SearchTargetCompat>()
+        targets.add(factory.createHeaderTarget(context.getString(R.string.lilaunch_spotlight_suggestions)))
+        targets.addAll(apps.map { factory.createAppSearchTarget(it.data, asRow = false) })
+        targets.add(factory.createHeaderTarget(SPACE))
+        return targets
+    }
+}
+
 data object AppsAndShortcutsSectionBuilder : SectionBuilder {
     override fun build(
         context: Context,

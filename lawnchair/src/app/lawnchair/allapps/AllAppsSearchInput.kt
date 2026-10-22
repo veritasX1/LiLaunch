@@ -300,6 +300,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
             if (hasFocus) {
                 if (onDarkGround) {
                     input.setHint(R.string.lilaunch_today_search)
+                    askContactsOnce()
                 } else if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
                     input.setHint(R.string.all_apps_device_search_hint)
                 } else {
@@ -421,6 +422,23 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
     override fun refreshResults() {
         onAppsUpdated()
+    }
+
+    /**
+     * LiLaunch (f5290c23): Spotlight findet Kontakte wie iOS. Android verlangt dafür die Berechtigung –
+     * einmal beim ersten Öffnen fragen, die Entscheidung trifft der Nutzer im Systemdialog.
+     */
+    private fun askContactsOnce() {
+        if (!prefs.searchResultPeople.get()) return
+        if (context.checkSelfPermission(android.Manifest.permission.READ_CONTACTS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val hints = context.getSharedPreferences(HINTS_PREFS, Context.MODE_PRIVATE)
+        if (hints.getBoolean(HINT_CONTACTS_ASKED, false)) return
+        hints.edit().putBoolean(HINT_CONTACTS_ASKED, true).apply()
+        launcher.requestPermissions(arrayOf(android.Manifest.permission.READ_CONTACTS), REQUEST_CONTACTS)
     }
 
     private fun updateHint() {
@@ -625,3 +643,6 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
 
 private const val SPOTLIGHT_FIELD = 0xFF2F2E3C.toInt()
 private const val SPOTLIGHT_MARGIN_DP = 8f
+private const val HINTS_PREFS = "lilaunch_hints"
+private const val HINT_CONTACTS_ASKED = "contacts_asked"
+private const val REQUEST_CONTACTS = 7101
