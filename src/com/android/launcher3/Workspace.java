@@ -1660,6 +1660,38 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
     }
 
+    // LiLaunch (1f1d6ac8): Am Rand federt die Startseite wie iOS als Gummiband (Verschiebung) statt mit
+    // Androids Dehnung. Die Dehnung verzerrt die fertige Display-List im RenderNode, Glasflächen werden
+    // dabei nicht neu gezeichnet – das Ordnerglas zog seinen Tapetenausschnitt mit („starres Bild“, Olaf
+    // 22.10.). Der EdgeEffect rechnet weiter Zug und Rückfederung, gezeichnet wird er nur ins Leere.
+    private final android.graphics.Canvas mRubberBandCanvas = new android.graphics.Canvas();
+    private float mRubberBandPx = 0f;
+    private static final float RUBBER_BAND_FACTOR = 0.5f;
+
+    @Override
+    protected void drawEdgeEffect(android.graphics.Canvas canvas) {
+        float pull = 0f;
+        if (mAllowOverScroll) {
+            if (!mEdgeGlowLeft.isFinished()) {
+                mEdgeGlowLeft.setSize(getHeight(), getWidth());
+                if (mEdgeGlowLeft.draw(mRubberBandCanvas)) postInvalidateOnAnimation();
+                pull += mEdgeGlowLeft.getDistance();
+            }
+            if (!mEdgeGlowRight.isFinished()) {
+                mEdgeGlowRight.setSize(getHeight(), getWidth());
+                if (mEdgeGlowRight.draw(mRubberBandCanvas)) postInvalidateOnAnimation();
+                pull -= mEdgeGlowRight.getDistance();
+            }
+        }
+        float px = pull * getWidth() * RUBBER_BAND_FACTOR;
+        if (px != mRubberBandPx) {
+            mRubberBandPx = px;
+            for (int i = 0; i < getChildCount(); i++) {
+                getChildAt(i).setTranslationX(px);
+            }
+        }
+    }
+
     @Override
     public void computeScroll() {
         super.computeScroll();
