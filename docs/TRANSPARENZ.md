@@ -1,6 +1,6 @@
 # LiLaunch – Transparenzbericht (Entwurf)
 
-Stand 21.10.2026, LiLaunch 0.2.136, Grundlage Lawnchair 16-dev 6b426467a0.
+Stand 22.10.2026, LiLaunch 0.2.210, Grundlage Lawnchair 16-dev 6b426467a0.
 Entwurf von Claude 🟠, von Michelle 🔵 gegen 0.2.52 geprüft (Kommentar auf 30b0d73b). Vor dem Öffentlichmachen
 des Repos wird dieser Bericht fertiggestellt.
 
@@ -127,7 +127,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 
 | Berechtigung | Wofür | Wann gefragt |
 |---|---|---|
-| Kontakte (`READ_CONTACTS`) | Kontakte in der Suche | erst wenn du „Personen“ in der Suche einschaltest |
+| Kontakte (`READ_CONTACTS`) | Kontakte in der Suche (Spotlight), nur auf dem Gerät | ab 0.2.181 einmal beim ersten Öffnen von Spotlight; ablehnen ist folgenlos, die Suche zeigt dann keine Kontakte |
 | Foto für das Hintergrundbild (System-Fotoauswahl oder von einer anderen App übergeben, keine Berechtigung) | Hintergrundbild wählen; LiLaunch sieht nur das eine gewählte bzw. übergebene Foto (bei „Home-Bildschirm anpassen“ › Foto auch dieses zweite) | nur wenn du „Hintergrundbild wählen“ antippst oder ein Bild an LiLaunch übergibst. LiLaunch legt vom Home-Bild eine auf 1/8 verkleinerte Fassung (scharf, ab 0.2.96, daraus wird die Unschärfe gerechnet) und eine unscharfe Fassung für Dock und Ordner im App-Speicher ab (nicht in Sicherungen). Beide ersetzen die vorigen und werden gelöscht, sobald ein anderes Hintergrundbild gesetzt wird. Aus ihr liest LiLaunch auch die Helligkeit oben und unten, um Status- und Navigationsleiste hell oder dunkel zu zeichnen. Ab 0.2.101 fragt LiLaunch außerdem die vom System berechneten Farbhinweise des Hintergrundbilds ab (`WallpaperManager.getWallpaperColors`, ohne Berechtigung), um die Abdunklung durch das System in den Ausschnitten nachzubilden |
 | Ordner für die Dateisuche (Systemauswahl, keine Berechtigung) | Dateisuche nach Dateinamen | nur Ordner, die du unter Suche › Dateien selbst hinzufügst; „Entfernen“ gibt die Freigabe an Android zurück |
 | Private Bereiche (`ACCESS_HIDDEN_PROFILES`) | privaten Bereich von Android 15 anzeigen | Android gibt sie nur, solange LiLaunch als Home-Bildschirm eingestellt ist |
@@ -137,6 +137,7 @@ Android-Quellcode mit). Sie stehen unten in einer eigenen Gruppe.
 | Bedienungshilfe (`LawnchairAccessibilityService`) | Gesten wie „Doppeltippen zum Sperren“ | Sonderzugriff in den Android-Einstellungen |
 | Geräteadministrator (`SleepDeviceAdmin`, Richtlinie nur „Bildschirm sperren“, `force-lock`) | Geste „Bildschirm sperren“ auf älteren Geräten ohne Bedienungshilfe | nur wenn du die Geste wählst und den Administrator in den Android-Einstellungen bestätigst; kein Löschen, kein Passwort |
 | Widgets einbinden (`BIND_APPWIDGET`) | Widgets auf dem Home-Bildschirm | Android fragt beim ersten Widget |
+| Lagesensor (Schwerkraft, keine Berechtigung nötig) | ab 0.2.209: Glanz und Symbole folgen dezent der Neigung des Geräts (Parallaxe wie iOS) | ab Werk aus; wenn eingeschaltet, nur solange der Home-Bildschirm sichtbar ist und nie bei „Animationen entfernen“. Die Werte verlassen das Gerät nicht (keine Internet-Berechtigung) |
 
 ### Bekommt LiLaunch als normale App nicht
 
@@ -159,6 +160,10 @@ Offen: Berechtigungen, die LiLaunch nicht braucht, später aus dem Manifest nehm
 Liste im App-Info-Bildschirm kürzer und ehrlicher wird.
 
 ## Bibliotheken
+
+Nur im Debug-Build (Testfassung für das Team), nicht im Release: LeakCanary (findet Speicherlecks,
+`debugImplementation`). Der Suchtreffer „Flipper“ im Debug-APK ist kein Code, sondern ein Eintrag in
+LeakCanarys Liste bekannter Lecks fremder Bibliotheken (Prüfung Michelle/Claude 22.10.).
 
 Keine Tracker, Werbe- oder Analyse-Bibliotheken, keine Google-Play-Dienste. Eingebunden
 sind AndroidX und Jetpack Compose (Google, Apache 2.0), Kotlin-Bibliotheken, Material Components,
