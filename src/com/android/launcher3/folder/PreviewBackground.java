@@ -350,11 +350,12 @@ public class PreviewBackground extends DelegatedCellDrawing {
     /**
      * LiLaunch (f4de4c32, Michelle 22.10. am iPhone): Der geschlossene Ordner ist bei iOS neutral-dunkel,
      * gleich wie bunt die Tapete ist – stark entsättigt, die Rasterlinie bleibt als weicher Schatten.
-     * Bis 0.2.192 ohne Entsättigung: auf buntem Foto zu bunt, auf dunklem Raster zu dunkel. Sättigung 0,35
-     * auf Olafs echtem Foto (0,1 war flaches Grau, Michelle 22.10.); Messschalter --ef ordnersat / --ef ordnerhell.
+     * Seit 0.2.212 klar wie die physischen Vorlagen (58b4ac27, Olaf: „flache, milchig-graue Kachel“):
+     * Sättigung und Helligkeit unverändert (vorher 0,35/1,2 nach dem iPhone-Ordner); Messschalter
+     * --ef ordnersat / --ef ordnerhell.
      */
-    public static volatile float sFolderSaturation = 0.35f;
-    public static volatile float sFolderBrightness = 1.2f;
+    public static volatile float sFolderSaturation = 1f;
+    public static volatile float sFolderBrightness = 1f;
 
     /**
      * LiLaunch: Platte mit dem Ausschnitt der unscharfen Fassung, der auf dem Bildschirm hinter ihr

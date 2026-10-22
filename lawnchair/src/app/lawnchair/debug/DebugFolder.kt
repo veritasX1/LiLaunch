@@ -155,7 +155,8 @@ class DebugFolder(private val launcher: Launcher) {
             if (intent.hasExtra(EXTRA_LINSE) || intent.hasExtra(EXTRA_STAERKE) || intent.hasExtra(EXTRA_INNEN) ||
                 intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM) || intent.hasExtra(EXTRA_LINSE_ANTEIL) ||
                 intent.hasExtra(EXTRA_FLAECHEN_GLANZ) || intent.hasExtra(EXTRA_RAND_GLANZ) ||
-                intent.hasExtra(EXTRA_FUELLUNG) || intent.hasExtra(EXTRA_RADIAL)
+                intent.hasExtra(EXTRA_FUELLUNG) || intent.hasExtra(EXTRA_RADIAL) || intent.hasExtra(EXTRA_LUPE) ||
+                intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE)
             ) {
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
                 if (intent.hasExtra(EXTRA_LINSE)) li.material.LiGlas.debugLinseDp = intent.getFloatExtra(EXTRA_LINSE, 0f)
@@ -168,6 +169,9 @@ class DebugFolder(private val launcher: Launcher) {
                 if (intent.hasExtra(EXTRA_RAND_GLANZ)) li.material.LiGlas.debugRandGlanz = intent.getFloatExtra(EXTRA_RAND_GLANZ, -1f)
                 if (intent.hasExtra(EXTRA_FUELLUNG)) li.material.LiGlas.debugFuellung = intent.getFloatExtra(EXTRA_FUELLUNG, -1f)
                 if (intent.hasExtra(EXTRA_RADIAL)) li.material.LiGlas.debugRadial = intent.getFloatExtra(EXTRA_RADIAL, -1f)
+                if (intent.hasExtra(EXTRA_LUPE)) li.material.LiGlas.debugLupe = intent.getFloatExtra(EXTRA_LUPE, -1f)
+                if (intent.hasExtra(EXTRA_FUNKELN)) li.material.LiGlas.debugFunkeln = intent.getFloatExtra(EXTRA_FUNKELN, -1f)
+                if (intent.hasExtra(EXTRA_STAERKE_ZU_FASE)) li.material.LiGlas.debugStaerkeZuFase = intent.getFloatExtra(EXTRA_STAERKE_ZU_FASE, -1f)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Linse ${li.material.LiGlas.debugLinseDp} dp, Stärke ${li.material.LiGlas.debugStaerkeDp} dp (0 = Stufe), innen ${li.material.LiGlas.debugInnen}, Wölbung ${li.material.LiGlas.debugWoelbung} (< 0 = Stufe)")
             }
@@ -377,6 +381,9 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_RAND_GLANZ = "randglanz"
         const val EXTRA_FUELLUNG = "fuellung"
         const val EXTRA_RADIAL = "radial"
+        const val EXTRA_LUPE = "lupe"
+        const val EXTRA_FUNKELN = "funkeln"
+        const val EXTRA_STAERKE_ZU_FASE = "staerkezufase"
         const val EXTRA_WIDGET_TOENUNG = "widgettoenung"
         const val EXTRA_WIDGET_KONTRAST = "widgetkontrast"
         const val EXTRA_ORDNER_STUFEN = "ordnerstufen"
