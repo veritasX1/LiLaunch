@@ -28,6 +28,7 @@ sealed class GestureHandlerOption(
     data object OpenNotifications : Simple(GestureHandlerConfig.OpenNotifications)
     data object OpenQuickSettings : Simple(GestureHandlerConfig.OpenQuickSettings)
     data object OpenAppDrawer : Simple(GestureHandlerConfig.OpenAppDrawer)
+    data object OpenAppLibrary : Simple(GestureHandlerConfig.OpenAppLibrary)
     data object OpenAppSearch : Simple(GestureHandlerConfig.OpenAppSearch)
     data object OpenSearch : Simple(GestureHandlerConfig.OpenSearch)
     data object OpenAssistant : Simple(GestureHandlerConfig.OpenAssistant)

@@ -48,7 +48,8 @@ class VerticalSwipeTouchController(
     init {
         launcher.lifecycleScope.launch {
             prefs.swipeUpGestureHandler.get()
-                .onEach { overrideSwipeUp = it != prefs.swipeUpGestureHandler.defaultValue }
+                // Nur der Drawer läuft über Launcher3s eigenen Zug, alles andere (Vorgabe: Mediathek) hier
+                .onEach { overrideSwipeUp = it != GestureHandlerConfig.OpenAppDrawer }
                 .launchIn(this)
             // LiLaunch: Wie iOS 18 öffnet ein Zug nach unten in der Mitte nie die Mitteilungen (die
             // kommen vom oberen Rand, das macht das System). Gilt auch für gespeicherte Werte älterer

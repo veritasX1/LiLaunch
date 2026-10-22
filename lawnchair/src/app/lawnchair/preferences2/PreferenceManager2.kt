@@ -821,7 +821,8 @@ class PreferenceManager2 @Inject constructor(
 
     val swipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("swipe_up_gesture_handler"),
-        defaultValue = GestureHandlerConfig.OpenAppDrawer,
+        // LiLaunch (5d02e19a, Olaf 22.10.): App-Mediathek statt des Android-Drawers
+        defaultValue = GestureHandlerConfig.OpenAppLibrary,
     )
 
     val swipeDownGestureHandler = serializablePreference<GestureHandlerConfig>(

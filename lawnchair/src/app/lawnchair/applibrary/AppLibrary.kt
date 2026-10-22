@@ -35,6 +35,22 @@ class AppLibrary(private val launcher: LawnchairLauncher) : LauncherOverlayTouch
     private var velocity = 0f
     private var progress = 0f
 
+    /**
+     * Öffnet die Mediathek ohne Wischen nach links (5d02e19a, Olaf 22.10.: sie ersetzt den Android-
+     * Drawer, Wisch nach oben auf der Startseite). Gleiche Bedingungen wie beim Wischen.
+     */
+    fun open() {
+        if (!launcher.isInState(LauncherState.NORMAL) || launcher.jiggleMode.isActive ||
+            AbstractFloatingView.getTopOpenView(launcher) != null
+        ) {
+            return
+        }
+        AppLibraryView(launcher).also {
+            it.attach()
+            it.settle(true)
+        }
+    }
+
     override fun onFlingVelocity(velocity: Float) {
         this.velocity = velocity
     }

@@ -171,7 +171,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         debugBadges.register()
         debugFolder.register()
         // LiLaunch (Karte 582a1950): App-Mediathek rechts der letzten Seite wie iOS 18
-        workspace.setRightOverlay(app.lawnchair.applibrary.AppLibrary(this))
+        workspace.setRightOverlay(appLibrary)
         applySearchPill()
         // Ansicht „Heute“ links der ersten Seite, wenn sie eingeschaltet ist
         applyTodayPage(preferenceManager2.enableFeed.firstCached())
@@ -593,6 +593,9 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
+
+    /** LiLaunch: App-Mediathek rechts der letzten Seite, auch per Geste zu öffnen (5d02e19a). */
+    val appLibrary by lazy { app.lawnchair.applibrary.AppLibrary(this) }
 
     // LiLaunch: Bildwechsel (auch durch andere Apps) – die alte Fassung nicht bis zum ersten Ordner liegen lassen
     private val wallpaperColorsListener = WallpaperManager.OnColorsChangedListener { _, which ->

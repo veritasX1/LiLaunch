@@ -99,6 +99,7 @@
     <string name="lilaunch_today">Today</string>
     <string name="lilaunch_today_search">Search</string>
     <string name="lilaunch_spotlight_suggestions">Suggestions</string>
+    <string name="lilaunch_gesture_open_app_library">Open App Library</string>
     <string name="lilaunch_today_add_widget">Add Widget</string>
     <string name="lilaunch_library_no_results">No Results</string>
     <string name="lilaunch_widget_search">Search Widgets</string>
