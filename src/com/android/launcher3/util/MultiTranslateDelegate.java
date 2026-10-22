@@ -50,6 +50,10 @@ public class MultiTranslateDelegate {
     // Specific for hotseat items when adjusting for bubbles
     public static final int INDEX_BUBBLE_ADJUSTMENT_ANIM = 3;
 
+    // LiLaunch (663929d8): kreisende Verschiebung beim Wackeln, nur Startseite/Dock im Wackelmodus
+    // (der Index gehört sonst der Taskleiste, die es auf der Startseite nicht gibt)
+    public static final int INDEX_WIGGLE_ORBIT = 5;
+
     public static final int COUNT = 9;
 
     private final MultiPropertyFactory<View> mTranslationX;

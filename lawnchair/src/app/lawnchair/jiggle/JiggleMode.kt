@@ -212,7 +212,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         if (paused) {
             animator?.cancel()
             animator = null
-            forEachItemView { it.rotation = 0f }
+            forEachItemView { resetWiggle(it) }
             showStatusBar()
         } else {
             hideStatusBar()
@@ -334,7 +334,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         isActive = false
         animator?.cancel()
         animator = null
-        forEachItemView { it.rotation = 0f }
+        forEachItemView { resetWiggle(it) }
         for ((view, badge) in badges) {
             view.overlay.remove(badge)
             view.setOnTouchListener(null)
@@ -366,7 +366,11 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                 // Neu sichtbare Seiten (Blättern) bekommen ihre Abzeichen beim nächsten Bild.
                 updateBadges()
                 val seconds = (android.view.animation.AnimationUtils.currentAnimationTimeMillis() - startMs) / 1000.0
-                forEachItemView { view -> view.rotation = wiggleAngle(view, seconds, cell) }
+                val density = launcher.resources.displayMetrics.density
+                forEachItemView { view ->
+                    view.rotation = wiggleAngle(view, seconds, cell)
+                    wiggleOrbit(view, seconds, density)
+                }
             }
             start()
         }
@@ -391,6 +395,31 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         val size = maxOf(view.width, view.height).toFloat()
         val scale = if (size > cell && cell > 0f) (cell / size).coerceAtLeast(0.35f) else 1f
         return direction * scale * (amplitude * shape).toFloat()
+    }
+
+    /**
+     * Kleine elliptische Kreisbahn des Mittelpunkts zur Drehung (Michelle 22.10., iPhone-Video über dem
+     * Gitter: Schwerpunkt wandert x ±0,9 px, y ±1,3 px auf dem SE 2, phasenverschoben – „Epizykel“,
+     * Olaf: „wie zwei rotierende Punkte“). Gleiche Periode und Phase wie [wiggleAngle], x und y um 90°
+     * versetzt. Über den eigenen Verschiebe-Kanal, damit das Umsortieren seine Kanäle behält.
+     */
+    private fun wiggleOrbit(view: View, seconds: Double, density: Float) {
+        val delegate = (view as? com.android.launcher3.Reorderable)?.translateDelegate ?: return
+        val seed = System.identityHashCode(view)
+        val period = (WIGGLE_PERIOD_MS - WIGGLE_PERIOD_SPREAD_MS / 2 + WIGGLE_PERIOD_SPREAD_MS * hash01(seed, -1)) / 1000.0
+        val x = 2 * PI * (seconds / period + hash01(seed, -2))
+        val direction = if (seed and 1 == 0) 1.0 else -1.0
+        delegate.setTranslation(
+            com.android.launcher3.util.MultiTranslateDelegate.INDEX_WIGGLE_ORBIT,
+            (WIGGLE_ORBIT_X_DP * density * kotlin.math.cos(x)).toFloat(),
+            (WIGGLE_ORBIT_Y_DP * density * direction * sin(x)).toFloat(),
+        )
+    }
+
+    private fun resetWiggle(view: View) {
+        view.rotation = 0f
+        (view as? com.android.launcher3.Reorderable)?.translateDelegate
+            ?.setTranslation(com.android.launcher3.util.MultiTranslateDelegate.INDEX_WIGGLE_ORBIT, 0f, 0f)
     }
 
     /** Gleichmäßig verteilte Pseudozufallszahl in [0, 1) aus Symbol und Zyklus, ohne Zuteilung. */
@@ -690,6 +719,9 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val WIGGLE_PERIOD_SPREAD_MS = 25.0
         // Anteil der dritten Oberschwingung: flacht die Spitzen ab (Verweilen an den Umkehrpunkten)
         private const val WIGGLE_DWELL = 0.12
+        // Kreisbahn des Mittelpunkts (SE 2: ±0,9 / ±1,3 px = ±0,45 / ±0,65 pt), Erstwerte zum Eichen
+        private const val WIGGLE_ORBIT_X_DP = 0.5
+        private const val WIGGLE_ORBIT_Y_DP = 0.7
         private const val BAR_SIDE_MARGIN_DP = 50f
         // HIG „Accessibility“: Tippfläche 44 × 44 (Minimum 28) – „Bearbeiten“/„Fertig“, „–“ und Bogen
         private const val MIN_TOUCH_DP = 44f
