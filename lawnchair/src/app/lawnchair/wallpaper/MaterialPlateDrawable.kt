@@ -111,8 +111,16 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         }
         if (shadow && glas != null) backdrop.glasSchattenZeichnen(canvas, host, glas, path, rect, corner, 1f)
         if (paint == null) {
-            fill.color = if (fallback != 0) fallback else stufe.ersatz(context)
-            canvas.drawPath(path, fill)
+            // Versuch 9e35469c: ohne Fassung Unschärfe des Compositors, darüber die Füllung des Kits
+            val sfLayers = glas?.takeIf {
+                LiMaterialRegel.unschaerfeMoeglich(context) && backdrop.systemBlur(canvas, host, it, rect, corner, 1f)
+            }?.schichten(LiMaterial.istDunkel(context))
+            if (sfLayers != null) {
+                sfLayers.zeichnen(canvas, path, layers)
+            } else {
+                fill.color = if (fallback != 0) fallback else stufe.ersatz(context)
+                canvas.drawPath(path, fill)
+            }
             drawGlassEdges(canvas)
             return
         }

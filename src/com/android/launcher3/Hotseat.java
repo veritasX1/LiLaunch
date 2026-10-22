@@ -903,7 +903,15 @@ public class Hotseat extends FrameLayout implements Insettable {
             mDockBackdrop.glasSchattenZeichnen(canvas, this, LiGlas.DOCK, mFloatingDockPath,
                     mFloatingDockGlassBounds, corner, alpha);
         }
-        canvas.drawPath(mFloatingDockPath, mFloatingDockPaint);
+        // Versuch 9e35469c: ohne Fassung Unschärfe des Compositors, darüber die Füllung des Kits
+        LiMaterial.Rezept sfFill = mFloatingDockMaterial && LiMaterialRegel.unschaerfeMoeglich(getContext())
+                && mDockBackdrop.systemBlur(canvas, this, LiGlas.DOCK, mFloatingDockGlassBounds, corner, alpha)
+                ? LiGlas.DOCK.schichten(LiMaterial.Companion.istDunkel(getContext())) : null;
+        if (sfFill != null) {
+            sfFill.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
+        } else {
+            canvas.drawPath(mFloatingDockPath, mFloatingDockPaint);
+        }
         // Ohne Fassung (fremdes Hintergrundbild, ab Android 13 nicht lesbar) keine Brechung, aber
         // Innenglanz, Lichtkante und Randlinie wie das Glas (5bcd0bf6, Michelle 0.2.122)
         if (mFloatingDockMaterial) {

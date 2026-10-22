@@ -473,6 +473,8 @@ dependencies {
     implementation libs.kotlinx.serialization.json
     implementation libs.chickenhook.restrictionbypass
     implementation libs.rikka.refine.runtime
+    // Versuch 9e35469c (Olaf 22.10.): Compositor-Unschärfe trotz Hidden-API-Sperre, Apache 2.0, siehe SystemBlur
+    implementation "org.lsposed.hiddenapibypass:hiddenapibypass:6.1"
 
     implementation libs.androidx.activity.compose
     implementation libs.androidx.constraintlayout

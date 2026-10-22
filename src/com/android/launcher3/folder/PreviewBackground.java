@@ -373,6 +373,11 @@ public class PreviewBackground extends DelegatedCellDrawing {
                 if (LiMaterialRegel.unschaerfeMoeglich(host.getContext())) {
                     plate = ColorUtils.setAlphaComponent(plate, FALLBACK_TRANSLUCENT_ALPHA);
                 }
+                // Versuch 9e35469c: ohne Fassung Unschärfe des Compositors, darüber die Füllung des Kits
+                if (LiMaterialRegel.unschaerfeMoeglich(host.getContext())
+                        && backdrop.systemBlur(canvas, host, li.material.LiGlas.ORDNER, mGlassBounds, corner, 1f)) {
+                    plate = li.material.LiGlas.ORDNER.fuellung(LiMaterial.Companion.istDunkel(host.getContext()));
+                }
                 mPaint.setColor(plate);
                 getShape().drawShape(canvas, offsetX, offsetY, radius, mPaint);
                 drawGlassEdges(canvas, backdrop, host, offsetX, offsetY, radius, corner);

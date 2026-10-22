@@ -1028,6 +1028,10 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             mSearchPillBackdrop.tint.setBlendMode(android.graphics.BlendMode.SRC_OVER);
             mSearchPillBackdrop.tint.setColor(li.material.LiMaterial.DOCK.ersatz(getContext()));
             canvas.drawPath(mSearchPillPath, mSearchPillBackdrop.tint);
+        } else if (mSearchPillBackdrop.systemBlur(canvas, this, glas, sCapsuleRect, halfH, 1f)
+                && glas.schichten(dark) != null) {
+            // Versuch 9e35469c: ohne Fassung Unschärfe des Compositors, darüber die Füllung des Kits
+            glas.schichten(dark).zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
         } else {
             canvas.drawRoundRect(sCapsuleRect, halfH, halfH, fallback);
         }
