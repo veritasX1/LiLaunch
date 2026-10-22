@@ -96,8 +96,10 @@ public class BaseDepthController {
     private static final float FOLDER_FADE_MIN_ALPHA = 0.15f;
     private static final float FOLDER_BLUR_FADE_MIN_ALPHA = 0.7f;
     public static int sDebugFolderBlurMode = FOLDER_BLUR_NORMAL;
-    // Der Ordner ändert den Radius in so vielen Stufen statt bei jedem Bild
-    private static final int FOLDER_BLUR_STEPS = 6;
+    // Der Ordner ändert den Radius in so vielen Stufen statt bei jedem Bild. Bis 0.2.200 sechs: Seit die
+    // Startseite beim Ordner weichgezeichnet wird (8d0f6020), sprang die Unschärfe beim Schließen sichtbar
+    // stufenweise zurück, die letzte Stufe nach dem Ordner – „zwei Animationen nacheinander“ (Olaf 22.10.)
+    private static final int FOLDER_BLUR_STEPS = 24;
 
     // b/291401432
     private static final String TAG = "BaseDepthController";
