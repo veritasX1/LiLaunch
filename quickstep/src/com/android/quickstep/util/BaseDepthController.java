@@ -161,6 +161,9 @@ public class BaseDepthController {
     // LiLaunch: Fenster-Unschärfe beim Ordner erlaubt (ab Start des Öffnens bis Start des Schließens)
     private boolean mFolderWindowBlurEnabled = false;
     private boolean mFolderBackdropActive = false;
+    // LiLaunch (8d0f6020): Schnappschuss der Startseite liegt in FolderBackdropView – dann keine
+    // RenderEffect-Unschärfe, Startseite und Dock blenden ganz aus
+    private boolean mFolderHomeSnapshot = false;
     // LiLaunch: zuletzt über das Fenster gesetzte Unschärfe des Ordners (Window-API)
     private int mFolderWindowRadius = 0;
     // Ab diesem Ordner-Fortschritt setzt die Fenster-Unschärfe ein
@@ -288,7 +291,11 @@ public class BaseDepthController {
                 && !hasOpaqueBg && !mPauseBlurs
                 ? (int) (blurAmount * mMaxBlurRadius) : 0;
         boolean folderDriven = isFolderDriven();
-        if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
+        if (folderDriven && sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive
+                && mFolderHomeSnapshot) {
+            // LiLaunch (8d0f6020): Der weichgezeichnete Schnappschuss ersetzt die RenderEffect-Unschärfe
+            newBlur = 0;
+        } else if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
             // LiLaunch (8d0f6020, Olaf 22.10.): Startseite und Dock per RenderEffect weich wie iOS – mit
             // Fassung liefert FolderBackdropView die unscharfe Tapete darunter (keine Fenster-Unschärfe),
             // bis 0.2.199 wurden Symbole nur auf 15 % abgeblendet und fehlten unter der Platte.
@@ -531,8 +538,8 @@ public class BaseDepthController {
         boolean fade = sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET
                 || (sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive);
         // Mit Fassung bleibt die weichgezeichnete Startseite sichtbar wie bei iOS, nur leicht abgeblendet
-        float minAlpha = sDebugFolderBlurMode == FOLDER_BLUR_NORMAL ? FOLDER_BLUR_FADE_MIN_ALPHA
-                : FOLDER_FADE_MIN_ALPHA;
+        float minAlpha = sDebugFolderBlurMode != FOLDER_BLUR_NORMAL ? FOLDER_FADE_MIN_ALPHA
+                : mFolderHomeSnapshot ? 0f : FOLDER_BLUR_FADE_MIN_ALPHA;
         float alpha = fade ? 1f - (1f - minAlpha) * progress : 1f;
         mLauncher.getDepthBlurTargets().forEach(target -> {
             if (target.getTransitionAlpha() != alpha) {
@@ -548,6 +555,14 @@ public class BaseDepthController {
      */
     public void setFolderBackdropActive(boolean active) {
         mFolderBackdropActive = active;
+    }
+
+    /** LiLaunch (8d0f6020): Schnappschuss der Startseite bereit (true) oder verworfen. */
+    public void setFolderHomeSnapshot(boolean ready) {
+        if (mFolderHomeSnapshot == ready) return;
+        mFolderHomeSnapshot = ready;
+        applyFolderFade(folderDepth.getValue());
+        applyDepthAndBlur(null, /* applyImmediately */ false, /* skipSimilarBlur */ false);
     }
 
     /** LiLaunch: true, wenn gerade der geöffnete Ordner die Tiefe bestimmt (nicht Alle Apps o. Ä.). */

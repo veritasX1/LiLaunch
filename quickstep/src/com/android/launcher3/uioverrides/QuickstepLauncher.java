@@ -1075,6 +1075,21 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
+    public void captureFolderHome() {
+        FolderBackdropView backdrop = getFolderBackdrop();
+        getDepthController().setFolderHomeSnapshot(false);
+        if (backdrop == null || !usesFolderBackdrop()) return;
+        backdrop.captureHome(getWindow(), ok -> getDepthController().setFolderHomeSnapshot(ok));
+    }
+
+    @Override
+    public void releaseFolderHome() {
+        FolderBackdropView backdrop = getFolderBackdrop();
+        if (backdrop != null) backdrop.releaseHome();
+        getDepthController().setFolderHomeSnapshot(false);
+    }
+
+    @Override
     public boolean prepareMenuBackdrop() {
         FolderBackdropView backdrop = getFolderBackdrop();
         boolean ready = backdrop != null && backdrop.prepare(

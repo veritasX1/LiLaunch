@@ -2784,6 +2784,14 @@ public class Launcher extends StatefulActivity<LauncherState>
         return false;
     }
 
+    /** LiLaunch (8d0f6020): Startseite einmal für die Ordner-Unschärfe abfotografieren (beim Öffnen). */
+    public void captureFolderHome() {
+    }
+
+    /** LiLaunch (8d0f6020): Schnappschuss der Startseite verwerfen (Ordner geschlossen). */
+    public void releaseFolderHome() {
+    }
+
     /**
      * LiLaunch: wie {@link #prepareFolderBackdrop()}, aber für Schnellaktionen (Kontextmenü am
      * Symbol): schwächere Unschärfe mit den Schichten aus Apples Vorlage.

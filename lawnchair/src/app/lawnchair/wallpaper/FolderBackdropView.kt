@@ -48,6 +48,15 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
     private val layers = Paint(Paint.ANTI_ALIAS_FLAG)
     private val full = Path()
 
+    // Schnappschuss der Startseite (Symbole, Widgets, Dock – ohne Tapete), einmal beim Öffnen eines
+    // Ordners verkleinert und weichgezeichnet (8d0f6020): ersetzt die RenderEffect-Unschärfe, die die GPU
+    // in jedem Bild der Animation neu rechnete (21 ms GPU je Bild, Olaf: Ruckeln beim Öffnen/Schließen)
+    private var home: Bitmap? = null
+    private val homePaint = Paint(Paint.FILTER_BITMAP_FLAG).apply { alpha = (HOME_ALPHA * 255).roundToInt() }
+    private val homeSrc = Rect()
+    private val homeDst = RectF()
+    private val windowLocation = IntArray(2)
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         full.reset()
         full.addRect(0f, 0f, w.toFloat(), h.toFloat(), Path.Direction.CW)
@@ -82,6 +91,46 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
         return next != null
     }
 
+    /**
+     * Fotografiert den Fensterinhalt (die Startseite ohne Tapete) per PixelCopy, verkleinert ihn auf 1/8 und
+     * zeichnet ihn weich. [onReady] meldet auf dem Hauptthread, ob der Schnappschuss bereitsteht.
+     */
+    fun captureHome(window: android.view.Window, onReady: java.util.function.Consumer<Boolean>) {
+        val root = window.decorView
+        val w = root.width
+        val h = root.height
+        if (w <= 0 || h <= 0) {
+            onReady.accept(false)
+            return
+        }
+        val voll = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val density = resources.displayMetrics.density
+        android.view.PixelCopy.request(window, voll, { result ->
+            if (result != android.view.PixelCopy.SUCCESS) {
+                voll.recycle()
+                onReady.accept(false)
+                return@request
+            }
+            com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
+                val klein = Bitmap.createScaledBitmap(voll, maxOf(1, w / HOME_SCALE), maxOf(1, h / HOME_SCALE), true)
+                    .copy(Bitmap.Config.ARGB_8888, true)
+                voll.recycle()
+                LiWallpaper.blurSmall(klein, density, HOME_SIGMA_DP, HOME_SCALE)
+                post {
+                    home = klein
+                    invalidate()
+                    onReady.accept(true)
+                }
+            }
+        }, handler ?: android.os.Handler(android.os.Looper.getMainLooper()))
+    }
+
+    /** Schnappschuss verwerfen (Ordner ganz geschlossen). */
+    fun releaseHome() {
+        home = null
+        invalidate()
+    }
+
     /** 0 = unsichtbar, 1 = ganz eingeblendet. */
     fun setProgress(progress: Float) {
         val show = progress > 0f && bitmap != null
@@ -113,6 +162,22 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
             paint.colorFilter = if (dim == 1f) null else LightingColorFilter(Color.rgb(c, c, c), 0)
         }
         canvas.drawBitmap(bitmap, src, dst, paint)
+        home?.let { snapshot ->
+            // Fensterinhalt deckungsgleich: der Schnappschuss beginnt an der Fensterecke
+            getLocationInWindow(windowLocation)
+            homeSrc.set(0, 0, snapshot.width, snapshot.height)
+            val fw = (snapshot.width * HOME_SCALE).toFloat()
+            val fh = (snapshot.height * HOME_SCALE).toFloat()
+            homeDst.set(-windowLocation[0].toFloat(), -windowLocation[1].toFloat(), fw - windowLocation[0], fh - windowLocation[1])
+            canvas.drawBitmap(snapshot, homeSrc, homeDst, homePaint)
+        }
         rezept?.zeichnen(canvas, full, layers)
+    }
+
+    private companion object {
+        const val HOME_SCALE = 8
+        // Unschärfe und Deckkraft der Startseite hinter dem offenen Ordner (bisher RenderEffect + 70 %)
+        const val HOME_SIGMA_DP = 14f
+        const val HOME_ALPHA = 0.7f
     }
 }

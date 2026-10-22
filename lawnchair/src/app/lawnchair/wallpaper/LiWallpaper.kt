@@ -611,6 +611,10 @@ object LiWallpaper {
         return result
     }
 
+    /** Weichzeichnen einer schon verkleinerten, veränderbaren Bitmap an Ort und Stelle (Schnappschuss der Startseite). */
+    @WorkerThread
+    fun blurSmall(small: Bitmap, density: Float, sigmaDp: Float, scale: Int): Bitmap = blur(small, density, sigmaDp, scale)
+
     /** Weichgezeichnete Vorschau für „Weichzeichnen“ (gleiches Verfahren wie beim Setzen). */
     fun softenedPreview(bitmap: Bitmap, density: Float): Bitmap = blur(downscale(bitmap), density, SOFTEN_SIGMA_DP)
 

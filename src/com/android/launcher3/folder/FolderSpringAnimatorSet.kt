@@ -341,6 +341,8 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
             // die vorab unscharfe Fassung des Hintergrundbilds. Ohne sie stärker, damit der
             // Ordner sich trotzdem abhebt.
             val backdropReady = launcher.prepareFolderBackdrop()
+            // LiLaunch (8d0f6020): Startseite einmal abfotografieren statt sie je Bild unscharf zu rechnen
+            if (isOpening && backdropReady) launcher.captureFolderHome()
             val blurOn = if (launcher.usesFolderBackdrop()) {
                 backdropReady
             } else {
