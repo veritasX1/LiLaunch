@@ -324,6 +324,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             // Glas am iPhone ≈ +27 je Kanal heller als der Grund (Michelle 21.10.) ≈ Weiß 14 %
             glassTint = 0x24FFFFFF,
             lichtSeitlich = seitlich,
+            // Die Mediathek liegt auf der Glas-Fassung Frost 16 – Glas darf nicht schärfer werden als sie
+            aufUnscharfemGrund = true,
         )
 
     private fun tile(category: Category, apps: List<AppInfo>, u: Float): View {

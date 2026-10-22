@@ -102,6 +102,9 @@ class BackdropPainter {
         glasEcke: Float = 0f,
         glasCanvas: Canvas? = null,
         glasAufFlaeche: Boolean = false,
+        // Radialer Frost nur, wo direkt die Tapete dahinter liegt: auf einem schon unscharfen Grund
+        // (Mediathek) machte die schärfere Randfassung das Glas schärfer als den Grund (Olaf 22.10.)
+        radialErlaubt: Boolean = true,
     ): Paint? {
         // Unter Liquid Glass die leicht unscharfe Fassung, damit die Brechung sichtbar ist
         // RuntimeShader nur auf Hardware-Leinwand: drawToBitmap (Menü-Bild des Ordners) zeichnet in
@@ -154,7 +157,7 @@ class BackdropPainter {
         // Liquid Glass (5bcd0bf6): Linse tastet den Ausschnitt am Rand verschoben ab; zum Rand hin aus der
         // schärfsten Glas-Fassung (radialer Frost, be035c82), gleiche Größe und Lage wie [bitmap]
         paint.shader = if (useGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke, scharfShader(bitmap, glasAufFlaeche))
+            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke, scharfShader(bitmap, glasAufFlaeche || !radialErlaubt))
         } else {
             shader
         }

@@ -63,6 +63,8 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     private val shadow: Boolean = false,
     /** Glanz an den senkrechten Kanten (Licht von der Seite), z. B. Kacheln der App-Mediathek. */
     private val lichtSeitlich: Boolean = false,
+    /** Liegt auf einem schon unscharfen Grund (Mediathek): kein radialer Frost, nie schärfer als der Grund. */
+    private val aufUnscharfemGrund: Boolean = false,
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
@@ -106,7 +108,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         val paint = if (LiMaterialRegel.unschaerfeMoeglich(context)) {
             backdrop.paint(
                 host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung, rezept.helligkeit,
-                glas, rect, corner, canvas,
+                glas, rect, corner, canvas, radialErlaubt = !aufUnscharfemGrund,
             )
         } else {
             null
