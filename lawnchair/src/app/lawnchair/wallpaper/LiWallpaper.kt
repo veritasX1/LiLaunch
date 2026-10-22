@@ -84,6 +84,7 @@ object LiWallpaper {
     // Bis 0.2.153 σ 20 dp für alle – Milchglas wie iOS 18, die Linse verschob nur gleichförmige Fläche
     // (Michelle 0.2.152: 24 statt 124 Stufen Restkontrast, Olaf „frosted glass, nicht liquid glass“)
     val GLASS_FROSTS = floatArrayOf(3f, 6f, 16f)
+    private const val GLASS_SIGMA_DP = 1f
 
     // Messschalter (DEBUG_FOLDER --ef glassigma <dp>): ein σ für alle Stufen, 0 = Kit
     @Volatile
@@ -354,7 +355,13 @@ object LiWallpaper {
             else -> return null
         }
         return GLASS_FROSTS.associateWith { frost ->
-            val sigma = if (glassSigmaOverrideDp > 0f) glassSigmaOverrideDp else frost / 2f
+            val sigma = when {
+                glassSigmaOverrideDp > 0f -> glassSigmaOverrideDp
+                // Glas sehr dezent unscharf (be035c82, Michelle 22.10.: σ 1); Frost 16 bleibt beim Kit, weil
+                // diese Fassung auch Grund der Mediathek und des offenen Ordners ist (dort σ ≈ 8 gemessen)
+                frost < GLASS_FROSTS.last() -> min(GLASS_SIGMA_DP, frost / 2f)
+                else -> frost / 2f
+            }
             blur(source.copy(Bitmap.Config.ARGB_8888, true), density, sigma, scale)
         }
     }
