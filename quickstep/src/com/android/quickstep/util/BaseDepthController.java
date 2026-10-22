@@ -94,6 +94,7 @@ public class BaseDepthController {
     public static final int FOLDER_BLUR_WINDOW_LATE = 5;
     // Deckkraft von Startseite/Dock bei ganz geöffnetem Ordner (Modus 4)
     private static final float FOLDER_FADE_MIN_ALPHA = 0.15f;
+    private static final float FOLDER_BLUR_FADE_MIN_ALPHA = 0.7f;
     public static int sDebugFolderBlurMode = FOLDER_BLUR_NORMAL;
     // Der Ordner ändert den Radius in so vielen Stufen statt bei jedem Bild
     private static final int FOLDER_BLUR_STEPS = 6;
@@ -281,10 +282,11 @@ public class BaseDepthController {
                 && !hasOpaqueBg && !mPauseBlurs
                 ? (int) (blurAmount * mMaxBlurRadius) : 0;
         boolean folderDriven = isFolderDriven();
-        if (folderDriven && sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive) {
-            // LiLaunch: Der Ordner rechnet nichts unscharf, siehe FolderBackdropView
-            newBlur = 0;
-        } else if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
+        if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
+            // LiLaunch (8d0f6020, Olaf 22.10.): Startseite und Dock per RenderEffect weich wie iOS – mit
+            // Fassung liefert FolderBackdropView die unscharfe Tapete darunter (keine Fenster-Unschärfe),
+            // bis 0.2.199 wurden Symbole nur auf 15 % abgeblendet und fehlten unter der Platte.
+            // Ohne Fassung (9e35469c) kommt die Tapete per Fenster-Unschärfe
             // LiLaunch (9e35469c): ohne Fassung (Bild über das System gesetzt) Startseite per
             // RenderEffect und Hintergrundbild per Fenster-Unschärfe, sonst bliebe alles scharf
             int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
@@ -309,7 +311,8 @@ public class BaseDepthController {
             // LiLaunch (9e35469c): Transaction.setBackgroundBlurRadius ist für Apps gesperrt
             // (Android 16: BLOCKED), daher die öffentliche Fenster-Unschärfe
             int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
-            int radius = !folderDriven || sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY ? 0
+            int radius = !folderDriven || sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY
+                    || (sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive) ? 0
                     : sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET ? mCurrentBlur
                     : Math.round(mCurrentBlur * folderWindowBlurFactor() / step) * step;
             if (radius != mFolderWindowRadius) {
@@ -517,7 +520,10 @@ public class BaseDepthController {
     public void applyFolderFade(float progress) {
         boolean fade = sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET
                 || (sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive);
-        float alpha = fade ? 1f - (1f - FOLDER_FADE_MIN_ALPHA) * progress : 1f;
+        // Mit Fassung bleibt die weichgezeichnete Startseite sichtbar wie bei iOS, nur leicht abgeblendet
+        float minAlpha = sDebugFolderBlurMode == FOLDER_BLUR_NORMAL ? FOLDER_BLUR_FADE_MIN_ALPHA
+                : FOLDER_FADE_MIN_ALPHA;
+        float alpha = fade ? 1f - (1f - minAlpha) * progress : 1f;
         mLauncher.getDepthBlurTargets().forEach(target -> {
             if (target.getTransitionAlpha() != alpha) {
                 target.setTransitionAlpha(alpha);

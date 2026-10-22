@@ -2202,6 +2202,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * Fassung und die fast deckende GROSS-Füllung: eine gleichmäßig helle Karte (Michelle). Ohne
      * Fassung/Glas die bisherige Fläche.
      */
+    /** Messschalter (DEBUG_FOLDER --ez ordnerlinse true): Platte wieder mit eigener Tapeten-Linse wie bis 0.2.199. */
+    public static volatile boolean sGlassOwnBackdrop = false;
+
     private void drawGlassPlate(Canvas canvas) {
         if (isInAppDrawer() || mBackground.getBounds().isEmpty()) {
             mBackground.draw(canvas);
@@ -2223,7 +2226,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         mGlassPath.reset();
         li.material.LiEcke.rechteck(mGlassPath, mGlassRect, corner);
-        canvas.drawPath(mGlassPath, plate);
+        // LiLaunch (8d0f6020, Olaf 22.10.): Liegt darunter die weichgezeichnete Startseite (Fassung als
+        // FolderBackdropView, Symbole/Widget/Dock per RenderEffect), malt die Platte nicht noch einmal
+        // nur die Tapete – sonst „verschwanden“ die Symbole hinter ihr. Sie lässt den Frost durch wie iOS
+        if (!sGlassOwnBackdrop) {
+            canvas.drawPath(mGlassPath, plate);
+        }
         fill.zeichnen(canvas, mGlassPath, mGlassFill, alpha);
     }
 

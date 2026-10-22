@@ -188,6 +188,10 @@ class DebugFolder(private val launcher: Launcher) {
                 Log.d(TAG, "Ordner: Sättigung ${com.android.launcher3.folder.PreviewBackground.sFolderSaturation}, " +
                     "Helligkeit ${com.android.launcher3.folder.PreviewBackground.sFolderBrightness}")
             }
+            if (intent.hasExtra(EXTRA_ORDNER_LINSE)) {
+                com.android.launcher3.folder.Folder.sGlassOwnBackdrop = intent.getBooleanExtra(EXTRA_ORDNER_LINSE, false)
+                Log.d(TAG, "Offener Ordner mit eigener Tapeten-Linse: ${com.android.launcher3.folder.Folder.sGlassOwnBackdrop}")
+            }
             if (intent.hasExtra(EXTRA_VERSCHUB)) {
                 // Gummiband prüfen (1f1d6ac8): Startseite steht verschoben, das Glas muss die Tapete an der
                 // neuen Stelle zeigen – mit --ez muster true bleiben die Streifen am Bildschirm stehen
@@ -336,6 +340,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_RAND_GLANZ = "randglanz"
         const val EXTRA_ORDNER_SAT = "ordnersat"
         const val EXTRA_ORDNER_HELL = "ordnerhell"
+        const val EXTRA_ORDNER_LINSE = "ordnerlinse"
         const val EXTRA_SHEET = "blatt"
     }
 }
