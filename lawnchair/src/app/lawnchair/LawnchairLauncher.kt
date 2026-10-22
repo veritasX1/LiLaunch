@@ -546,6 +546,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onPause() {
         // LiLaunch: wie iOS endet der Wackelmodus, sobald man den Startbildschirm verlässt
         jiggleMode.exit()
+        neigung.stop()
         super.onPause()
         app.lawnchair.lock.AppLock.endSession()
     }
@@ -553,6 +554,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         restartIfPending()
+        neigung.start()
         applySearchPill()
         // Foto-Shuffle: stündlich/täglich beim Zurückkehren prüfen
         val shuffleContext = applicationContext
@@ -610,6 +612,18 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
+
+    /** LiLaunch (9030f59b): Glanz folgt der Neigung des Geräts, nur solange der Startbildschirm sichtbar ist. */
+    val neigung by lazy {
+        app.lawnchair.wallpaper.LiNeigung(this) {
+            invalidateWallpaperSurfaces()
+            workspace.mapOverItems { _, view ->
+                view.background?.invalidateSelf()
+                false
+            }
+            (workspace.pageIndicator as? android.view.View)?.invalidate()
+        }
+    }
 
     /** LiLaunch: App-Mediathek rechts der letzten Seite, auch per Geste zu öffnen (5d02e19a). */
     val appLibrary by lazy { app.lawnchair.applibrary.AppLibrary(this) }
