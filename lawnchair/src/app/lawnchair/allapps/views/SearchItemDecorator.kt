@@ -64,10 +64,22 @@ class SearchItemDecorator(private val appsView: ActivityAllAppsContainerView<*>)
         val bg = background ?: return
         // Platte über die volle Breite der Liste wie bei iOS, nicht nur über die belegten Zellen
         val side = searchDecorationPadding.toFloat()
-        for (rect in platterRows.values) {
+        // Untereinanderliegende Reihen bilden eine Platte wie bei iOS (acht Vorschläge = zwei Reihen,
+        // eine Fläche); getrennt nur durch eine Überschrift oder andere Ergebnisse dazwischen
+        val gap = PLATTER_MERGE_GAP_DP * resources.displayMetrics.density
+        val merged = ArrayList<android.graphics.RectF>()
+        for (rect in platterRows.values.sortedBy { it.top }) {
+            val last = merged.lastOrNull()
+            if (last != null && rect.top - last.bottom <= gap) last.union(rect) else merged.add(android.graphics.RectF(rect))
+        }
+        for (rect in merged) {
             rect.left = parent.paddingLeft + side
             rect.right = parent.width - parent.paddingRight - side
             if (!bg.drawIconPlatter(c, parent, rect)) return
         }
+    }
+
+    private companion object {
+        const val PLATTER_MERGE_GAP_DP = 16f
     }
 }
