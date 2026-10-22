@@ -56,6 +56,12 @@ class BackdropPainter {
     @JvmField
     val tint = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    // In Bewegung (Wischen, Federn, Parallaxe) rechnet die Linse vereinfacht: ohne Farbsaum und radiale
+    // Mischung eine statt bis zu sechs Abtastungen je Pixel (1b292501, Michelle 22.10.: Glas ≈ 7 ms je Bild
+    // beim Wischen). Danach zeichnet die Fläche einmal in voller Qualität nach.
+    private var bewegtBis = 0L
+    private var nachzeichnen: Runnable? = null
+
     private var shader: BitmapShader? = null
     private var shaderBitmap: Bitmap? = null
     private val local = Matrix()
@@ -161,7 +167,12 @@ class BackdropPainter {
         // Liquid Glass (5bcd0bf6): Linse tastet den Ausschnitt am Rand verschoben ab; zum Rand hin aus der
         // schärfsten Glas-Fassung (radialer Frost, be035c82), gleiche Größe und Lage wie [bitmap]
         paint.shader = if (useGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke, scharfShader(bitmap, glasAufFlaeche || !radialErlaubt || quelle != null))
+            val bewegt = android.os.SystemClock.uptimeMillis() < bewegtBis
+            pinsel(glas!!).linse(
+                host.context, shader, glasFlaeche!!, glasEcke,
+                if (bewegt) null else scharfShader(bitmap, glasAufFlaeche || !radialErlaubt || quelle != null),
+                bewegt,
+            )
         } else {
             shader
         }
@@ -290,6 +301,10 @@ class BackdropPainter {
                 toScreen(host, check)
                 val scale = if (previewRoot != null) 1f else LiWallpaper.wallpaperScale()
                 if (check != drawn || scale != drawnScale) {
+                    bewegtBis = android.os.SystemClock.uptimeMillis() + BEWEGT_MS
+                    val nach = nachzeichnen ?: Runnable { host.invalidate() }.also { nachzeichnen = it }
+                    host.removeCallbacks(nach)
+                    host.postDelayed(nach, BEWEGT_MS + 16)
                     // Nur einmal je Änderung: Ist die Fläche ausgeblendet (z. B. Dock beim offenen
                     // Ordner), zeichnet sie nicht – sonst würde jedes Bild erneut invalidiert
                     // (Michelle 0.2.20: 120 Bilder/s bei ruhig offenem Ordner)
@@ -356,5 +371,6 @@ class BackdropPainter {
 
     private companion object {
         const val LOG_TAG = "LiLaunchBackdrop"
+        const val BEWEGT_MS = 150L
     }
 }
