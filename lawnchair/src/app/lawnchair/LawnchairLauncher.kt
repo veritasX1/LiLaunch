@@ -375,11 +375,28 @@ class LawnchairLauncher : QuickstepLauncher() {
             getString(R.string.lilaunch_today_search),
             getDrawable(R.drawable.ic_allapps_search)?.mutate(),
         ) {
-            val searchUiManager = appsView.searchUiManager
-            searchUiManager.setDirectFocus(true)
-            searchUiManager.editText?.showKeyboard()
-            stateManager.goToState(com.android.launcher3.LauncherState.ALL_APPS)
+            openSpotlight()
         }
+    }
+
+    /**
+     * LiLaunch (63d348d6, Olaf 22.10.): Spotlight erscheint an Ort und Stelle und sinkt leicht von oben
+     * ein wie bei iOS, statt als Blatt vom unteren Rand hochzufahren – die Bewegung passt zum Wisch nach
+     * unten, und unten gehört dem System. Für Wisch nach unten und die Kapsel „Suchen“.
+     */
+    fun openSpotlight() {
+        if (isInState(com.android.launcher3.LauncherState.ALL_APPS)) return
+        val searchUiManager = appsView.searchUiManager
+        searchUiManager.setDirectFocus(true)
+        searchUiManager.editText?.showKeyboard()
+        stateManager.goToState(com.android.launcher3.LauncherState.ALL_APPS, false)
+        val drop = -SPOTLIGHT_DROP_DP * resources.displayMetrics.density
+        val ease = android.view.animation.PathInterpolator(0.25f, 0.1f, 0.25f, 1f)
+        appsView.alpha = 0f
+        appsView.translationY = drop
+        appsView.animate().alpha(1f).translationY(0f).setDuration(SPOTLIGHT_IN_MS).setInterpolator(ease).start()
+        scrimView.alpha = 0f
+        scrimView.animate().alpha(1f).setDuration(SPOTLIGHT_IN_MS).setInterpolator(ease).start()
     }
 
     /** LiLaunch (582a1950): Ansicht „Heute“ links der ersten Seite wie iOS 18. */
@@ -731,6 +748,8 @@ class LawnchairLauncher : QuickstepLauncher() {
     companion object {
         private const val FLAG_RECREATE = 1 shl 0
         private const val FLAG_RESTART = 1 shl 1
+        private const val SPOTLIGHT_DROP_DP = 24f
+        private const val SPOTLIGHT_IN_MS = 220L
         private const val HINTS_PREFS = "lilaunch_hints"
         private const val HINT_GLASS_WALLPAPER_ID = "glass_wallpaper_id"
         private const val GLASS_HINT_RETRY_MS = 600L

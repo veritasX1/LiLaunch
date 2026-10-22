@@ -821,8 +821,10 @@ class PreferenceManager2 @Inject constructor(
 
     val swipeUpGestureHandler = serializablePreference<GestureHandlerConfig>(
         key = stringPreferencesKey("swipe_up_gesture_handler"),
-        // LiLaunch (5d02e19a, Olaf 22.10.): App-Mediathek statt des Android-Drawers
-        defaultValue = GestureHandlerConfig.OpenAppLibrary,
+        // LiLaunch (63d348d6, Olaf 22.10.): wie iOS nichts – die Mediathek kam von rechts (Richtung passte
+        // nicht) und der Zug nach oben gehört am unteren Rand dem System (Übersicht der Apps). Mediathek nur
+        // per Wisch hinter die letzte Seite; „App-Mediathek öffnen“ bleibt wählbar
+        defaultValue = GestureHandlerConfig.NoOp,
     )
 
     val swipeDownGestureHandler = serializablePreference<GestureHandlerConfig>(

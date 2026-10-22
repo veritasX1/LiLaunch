@@ -2,14 +2,11 @@ package app.lawnchair.gestures.handlers
 
 import android.content.Context
 import app.lawnchair.LawnchairLauncher
-import app.lawnchair.animateToAllApps
 
 class OpenAppSearchGestureHandler(context: Context) : GestureHandler(context) {
 
     override suspend fun onTrigger(launcher: LawnchairLauncher) {
-        val searchUiManager = launcher.appsView.searchUiManager
-        searchUiManager.setDirectFocus(true)
-        searchUiManager.editText?.showKeyboard()
-        launcher.animateToAllApps()
+        // LiLaunch (63d348d6): wie iOS von oben einblenden, nicht vom unteren Rand hochfahren
+        launcher.openSpotlight()
     }
 }
