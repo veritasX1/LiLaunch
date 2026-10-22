@@ -23,14 +23,13 @@ import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import java.lang.reflect.Method
-import org.lsposed.hiddenapibypass.HiddenApiBypass
 
 /**
  * LiLaunch (Versuch 9e35469c, Olaf 22.10. „versuche das umgehen der sperre mal“): Unschärfe des
  * Compositors für einzelne Flächen, wenn es keine eigene Fassung gibt (Bild über das System gesetzt).
  * ViewRootImpl.createBackgroundBlurDrawable liefert eine Blur-Region des Fensters, die SurfaceFlinger
  * unter dem Fensterinhalt zeichnet und die der RenderThread mit der Fläche mitbewegt. Die Schnittstelle
- * ist für Apps gesperrt (Android 16: BLOCKED); HiddenApiBypass hebt die Sperre nur für diese Klassen auf.
+ * ist für Apps gesperrt (Android 16: BLOCKED); nutzbar nur, weil Lawnchairs RestrictionBypass sie beim Start freigibt.
  * Kann mit jedem Android-Update brechen – dann bleibt es still bei der Ersatzplatte.
  */
 object SystemBlur {
@@ -57,11 +56,9 @@ object SystemBlur {
         if (state == 0) {
             state = try {
                 check(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-                HiddenApiBypass.addHiddenApiExemptions(
-                    "Landroid/view/View;->getViewRootImpl",
-                    "Landroid/view/ViewRootImpl;->createBackgroundBlurDrawable",
-                    "Lcom/android/internal/graphics/drawable/BackgroundBlurDrawable;",
-                )
+                // Keine eigene Freigabe: setHiddenApiExemptions ERSETZT die Liste, die Lawnchairs
+                // RestrictionBypass beim Start setzt – 0.2.178 sperrte damit alles andere wieder
+                // (Widget-Absturz in Schleife, df678bb6). Ohne Freigabe: still die Ersatzplatte
                 getViewRootImpl = View::class.java.getDeclaredMethod("getViewRootImpl")
                 createDrawable = Class.forName("android.view.ViewRootImpl").getDeclaredMethod("createBackgroundBlurDrawable")
                 val blur = Class.forName("com.android.internal.graphics.drawable.BackgroundBlurDrawable")
