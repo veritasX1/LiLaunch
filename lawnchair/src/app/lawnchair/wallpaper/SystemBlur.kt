@@ -36,10 +36,15 @@ object SystemBlur {
 
     private const val TAG = "LiLaunchSystemBlur"
 
-    /** Messschalter (DEBUG_FOLDER --ez sfblur false): Versuch aus, Ersatzplatte wie 0.2.176. */
+    /**
+     * Ab Werk AUS (84c4b547): Blur-Regionen zwingen SurfaceFlinger, Tapete und Launcher in jedem Bild
+     * per GPU zusammenzusetzen (forceClientComposition, ~12 ms je Bild) – LiLaunch wartete darauf, bei
+     * 120 Hz ~30 ms je Bild statt 5 ms wie Trebuchet. Die Regionen entstanden schon beim Start, solange
+     * die eigene Fassung noch lud, und blieben danach registriert. Messschalter DEBUG_FOLDER --ez sfblur true.
+     */
     @Volatile
     @JvmStatic
-    var enabled = true
+    var enabled = false
 
     /** Messschalter (DEBUG_FOLDER --ef sfblurscale <f>): Radius = Frost (dp) × Dichte × Faktor. */
     @Volatile
