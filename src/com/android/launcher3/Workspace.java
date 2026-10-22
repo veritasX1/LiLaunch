@@ -67,6 +67,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -1664,33 +1665,50 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     // Androids Dehnung. Die Dehnung verzerrt die fertige Display-List im RenderNode, Glasflächen werden
     // dabei nicht neu gezeichnet – das Ordnerglas zog seinen Tapetenausschnitt mit („starres Bild“, Olaf
     // 22.10.). Der EdgeEffect rechnet weiter Zug und Rückfederung, gezeichnet wird er nur ins Leere.
+    // Die Verschiebung entsteht im PreDraw vor den Glas-Wächtern (sonst lief das Glas ein Bild hinterher,
+    // Geisterbilder, 0.2.189) und nur aus den einfachen Kanteneffekten, nicht aus denen der Mediathek
+    // oder von „Heute“ – die verschieben die Startseite selbst.
     private final android.graphics.Canvas mRubberBandCanvas = new android.graphics.Canvas();
     private float mRubberBandPx = 0f;
     private static final float RUBBER_BAND_FACTOR = 0.5f;
     /** Messschalter (DEBUG_FOLDER --ef verschub <px>): Seiten fest um so viel verschoben, 0 = aus. */
     public static volatile float sDebugVerschubPx = 0f;
+    private final ViewTreeObserver.OnPreDrawListener mRubberBandListener = () -> {
+        updateRubberBand();
+        return true;
+    };
+
+    private float rubberBandPull(EdgeEffectCompat edge) {
+        if (edge == null || edge instanceof OverlayEdgeEffect || edge.isFinished()) return 0f;
+        edge.setSize(getHeight(), getWidth());
+        if (edge.draw(mRubberBandCanvas)) postInvalidateOnAnimation();
+        return edge.getDistance();
+    }
+
+    private void updateRubberBand() {
+        float pull = mAllowOverScroll ? rubberBandPull(mEdgeGlowLeft) - rubberBandPull(mEdgeGlowRight) : 0f;
+        float px = sDebugVerschubPx != 0f ? sDebugVerschubPx : pull * getWidth() * RUBBER_BAND_FACTOR;
+        if (px == mRubberBandPx) return;
+        if (app.lawnchair.wallpaper.LiWallpaper.getDebugBackdropLog()) {
+            Log.d("LiLaunchGummiband", "Zug " + pull + " → " + px + " px");
+        }
+        mRubberBandPx = px;
+        for (int i = 0; i < getChildCount(); i++) {
+            getChildAt(i).setTranslationX(px);
+        }
+    }
 
     @Override
     protected void drawEdgeEffect(android.graphics.Canvas canvas) {
-        float pull = 0f;
-        if (mAllowOverScroll) {
-            if (!mEdgeGlowLeft.isFinished()) {
-                mEdgeGlowLeft.setSize(getHeight(), getWidth());
-                if (mEdgeGlowLeft.draw(mRubberBandCanvas)) postInvalidateOnAnimation();
-                pull += mEdgeGlowLeft.getDistance();
-            }
-            if (!mEdgeGlowRight.isFinished()) {
-                mEdgeGlowRight.setSize(getHeight(), getWidth());
-                if (mEdgeGlowRight.draw(mRubberBandCanvas)) postInvalidateOnAnimation();
-                pull -= mEdgeGlowRight.getDistance();
-            }
+        // Keine Dehnung zeichnen: einfache Kanteneffekte laufen in updateRubberBand, die der Mediathek
+        // und von „Heute“ wie bisher
+        if (mOverlayEdgeEffect != null && !mOverlayEdgeEffect.isFinished()
+                && mOverlayEdgeEffect.draw(canvas)) {
+            postInvalidateOnAnimation();
         }
-        float px = sDebugVerschubPx != 0f ? sDebugVerschubPx : pull * getWidth() * RUBBER_BAND_FACTOR;
-        if (px != mRubberBandPx) {
-            mRubberBandPx = px;
-            for (int i = 0; i < getChildCount(); i++) {
-                getChildAt(i).setTranslationX(px);
-            }
+        if (mRightOverlayEdgeEffect != null && !mRightOverlayEdgeEffect.isFinished()
+                && mRightOverlayEdgeEffect.draw(canvas)) {
+            postInvalidateOnAnimation();
         }
     }
 
@@ -1744,6 +1762,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        getViewTreeObserver().addOnPreDrawListener(mRubberBandListener);
         mWallpaperOffset.setWindowToken(getWindowToken());
         computeScroll();
         mLauncher.getStateManager().addStateListener(mAccessibilityDropListener);
@@ -1760,6 +1779,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        getViewTreeObserver().removeOnPreDrawListener(mRubberBandListener);
         mWallpaperOffset.setWindowToken(null);
         mLauncher.getStateManager().removeStateListener(mAccessibilityDropListener);
     }
