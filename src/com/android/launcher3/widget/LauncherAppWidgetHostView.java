@@ -115,16 +115,25 @@ public class LauncherAppWidgetHostView extends BaseLauncherAppWidgetHostView
 
         // LC-Note: Fix widget idmap theming issue
         if (Utilities.ATLEAST_U) {
-            // LC-Note: Yes, this exists, don't get fool by your language processor.
-            // Since Android 13 Initial
-            RemoteViews.ColorResources colorResources = RemoteViews.ColorResources.create(getContext(), colors);
-            if (colorResources == null) {
-                resetColorResources();
-                return;
+            // LiLaunch (df678bb6): ColorResources.create und setColorResources(ColorResources) sind für
+            // Apps gesperrt (Android 16, targetSdk 37: BLOCKED) – NoSuchMethodError ließ LiLaunch beim
+            // Start in Schleife abstürzen (Uhr-Widget, 0.2.178). Dann die öffentliche Schnittstelle
+            try {
+                // LC-Note: Yes, this exists, don't get fool by your language processor.
+                // Since Android 13 Initial
+                RemoteViews.ColorResources colorResources =
+                        RemoteViews.ColorResources.create(getContext(), colors);
+                if (colorResources == null) {
+                    resetColorResources();
+                    return;
+                }
+                // LC-Note: Yes, this super also exists.
+                // Since Android 14 Initial
+                super.setColorResources(colorResources);
+            } catch (LinkageError | RuntimeException e) {
+                Log.w(TAG, "Widget-Farben über die öffentliche Schnittstelle", e);
+                super.setColorResources(colors);
             }
-            // LC-Note: Yes, this super also exists.
-            // Since Android 14 Initial
-            super.setColorResources(colorResources);
         } else {
             // LC-Note: Fall back for Android 12 impl
             super.setColorResources(colors);
