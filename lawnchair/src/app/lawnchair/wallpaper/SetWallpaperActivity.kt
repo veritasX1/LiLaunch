@@ -88,6 +88,60 @@ class SetWallpaperActivity : Activity() {
     private lateinit var soften: TextView
     private val choices = HashMap<LiWallpaper.HomeStyle, View>()
     private var editing = false
+    private val crop = Ausschnitt()
+
+    /** Zoom und Verschiebung des Bilds; [anpassbar] nur, solange das Sperrbild (bzw. das Paar) zu sehen ist. */
+    private inner class Ausschnitt {
+        var userScale = 1f
+        var panX = 0f
+        var panY = 0f
+        val anpassbar get() = !editing || style == LiWallpaper.HomeStyle.PAIR
+
+        /** Matrix für ein Bild [dw]×[dh] in einer Fläche [vw]×[vh]; verschiebt nie über den Rand hinaus. */
+        fun matrix(dw: Float, dh: Float, vw: Float, vh: Float, out: android.graphics.Matrix) {
+            val s = maxOf(vw / dw, vh / dh) * (if (anpassbar) userScale else 1f)
+            val maxX = (dw * s - vw) / 2f
+            val maxY = (dh * s - vh) / 2f
+            if (anpassbar) {
+                panX = panX.coerceIn(-maxX, maxX)
+                panY = panY.coerceIn(-maxY, maxY)
+            }
+            out.setScale(s, s)
+            out.postTranslate((vw - dw * s) / 2f + (if (anpassbar) panX else 0f), (vh - dh * s) / 2f + (if (anpassbar) panY else 0f))
+        }
+
+        /** Sichtbarer Ausschnitt als Anteile des Bilds (für LiWallpaper), null = mittig wie bisher. */
+        fun anteile(dw: Float, dh: Float, vw: Float, vh: Float): android.graphics.RectF? {
+            if (userScale == 1f && panX == 0f && panY == 0f) return null
+            val m = android.graphics.Matrix()
+            matrix(dw, dh, vw, vh, m)
+            val inv = android.graphics.Matrix()
+            if (!m.invert(inv)) return null
+            val r = android.graphics.RectF(0f, 0f, vw, vh)
+            inv.mapRect(r)
+            return android.graphics.RectF(r.left / dw, r.top / dh, r.right / dw, r.bottom / dh)
+        }
+    }
+
+    /** ImageView, die ihr Bild nach [crop] zeichnet (Farbflächen füllen einfach die Fläche). */
+    private inner class CropImageView(context: android.content.Context) : ImageView(context) {
+        private val m = android.graphics.Matrix()
+
+        init {
+            scaleType = ScaleType.MATRIX
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            val d = drawable
+            if (d != null && d.intrinsicWidth > 0 && d.intrinsicHeight > 0 && width > 0 && height > 0) {
+                crop.matrix(d.intrinsicWidth.toFloat(), d.intrinsicHeight.toFloat(), width.toFloat(), height.toFloat(), m)
+                imageMatrix = m
+            } else if (d != null) {
+                d.setBounds(0, 0, width, height)
+            }
+            super.onDraw(canvas)
+        }
+    }
     private var style = LiWallpaper.HomeStyle.PAIR
     private var softened = false
     private var homeColor = Color.DKGRAY
@@ -126,7 +180,8 @@ class SetWallpaperActivity : Activity() {
 
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         // Mittig auf Bildschirmgröße zugeschnitten – genau so setzt LiWallpaper.set das Bild
-        image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
+        // „Bewegen und skalieren“ wie iOS (6b77851c): zwei Finger zoomen, ein Finger verschiebt
+        image = CropImageView(this)
         // Bühne mit Bild und Symbolen: im Editor verkleinert, damit die Wahl darunter frei liegt
         stage = FrameLayout(this).apply {
             outlineProvider = object : ViewOutlineProvider() {
@@ -136,6 +191,27 @@ class SetWallpaperActivity : Activity() {
             }
         }
         root.addView(stage, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val zoom = android.view.ScaleGestureDetector(this, object : android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: android.view.ScaleGestureDetector): Boolean {
+                crop.userScale = (crop.userScale * detector.scaleFactor).coerceIn(1f, MAX_ZOOM)
+                image.invalidate()
+                return true
+            }
+        })
+        val pan = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onScroll(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, dx: Float, dy: Float): Boolean {
+                crop.panX -= dx
+                crop.panY -= dy
+                image.invalidate()
+                return true
+            }
+        })
+        stage.setOnTouchListener { _, event ->
+            if (!crop.anpassbar) return@setOnTouchListener false
+            zoom.onTouchEvent(event)
+            pan.onTouchEvent(event)
+            true
+        }
         stage.addView(image, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Home-Bildschirm-Vorschau mit den echten Symbolen und dem Dock (Michelle 0.2.53)
         homeIcons = ImageView(this).apply {
@@ -439,11 +515,18 @@ class SetWallpaperActivity : Activity() {
         if (busy) return
         busy = true
         val appContext = applicationContext
+        // Ausschnitt in Anteilen des Vorschaubilds (gleiches Seitenverhältnis wie das Original)
+        val base = preview
+        val anteile = if (base != null && image.width > 0) {
+            crop.anteile(base.width.toFloat(), base.height.toFloat(), image.width.toFloat(), image.height.toFloat())
+        } else {
+            null
+        }
         worker.execute {
             val ok = if (editing) {
-                LiWallpaper.setCustom(appContext, target, style, homeColor, homeUri, softened)
+                LiWallpaper.setCustom(appContext, target, style, homeColor, homeUri, softened, anteile)
             } else {
-                LiWallpaper.set(appContext, target)
+                LiWallpaper.set(appContext, target, anteile)
             }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
@@ -502,11 +585,14 @@ class SetWallpaperActivity : Activity() {
         gravity = Gravity.CENTER
         minHeight = dp(44f)
         setPadding(dp(16f), 0, dp(16f), 0)
-        background = GradientDrawable().apply {
-            cornerRadius = dp(22f).toFloat()
-            // Graues Material wie die Knöpfe im iOS-Hintergrund-Editor
-            setColor(ColorUtils.setAlphaComponent(Color.rgb(0x3A, 0x3A, 0x3C), 0xB3))
-        }
+        // Glas-Kapsel wie die Knöpfe im iOS-27-Hintergrund-Editor (6b77851c): helle, durchscheinende Füllung
+        // mit Lichtkante, Glanz und Rand von LiGlas.KLEIN – außerhalb des Launchers ohne Tapeten-Ausschnitt
+        background = MaterialPlateDrawable(
+            this, li.material.LiMaterial.REGULAR, dp(22f).toFloat(),
+            glas = li.material.LiGlas.KLEIN,
+            capsule = true,
+            fallback = ColorUtils.setAlphaComponent(Color.WHITE, 0x3D),
+        )
         setOnClickListener(onClick)
     }
 
@@ -534,6 +620,7 @@ class SetWallpaperActivity : Activity() {
         private const val REQUEST_HOME_PHOTO = 41
         private const val REQUEST_PICK = 42
         private const val STAGE_SCALE = 0.62f
+        private const val MAX_ZOOM = 5f
         private const val STAGE_CORNER_DP = 40f
         private const val STAGE_GAP_DP = 12f
         private const val STAGE_MS = 250L

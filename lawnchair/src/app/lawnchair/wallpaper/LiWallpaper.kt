@@ -421,7 +421,9 @@ object LiWallpaper {
      * zugeschnitten) und legt die unscharfe Fassung ab. Gibt false zurück, wenn es nicht geklappt hat.
      */
     @WorkerThread
-    fun set(context: Context, uri: Uri): Boolean = setCustom(context, uri, HomeStyle.PAIR, 0, null, false)
+    @JvmOverloads
+    fun set(context: Context, uri: Uri, crop: android.graphics.RectF? = null): Boolean =
+        setCustom(context, uri, HomeStyle.PAIR, 0, null, false, crop)
 
     /** Hintergrund des Home-Bildschirms nach „Home-Bildschirm anpassen“ (iOS 18). */
     enum class HomeStyle { PAIR, COLOR, PHOTO }
@@ -439,10 +441,12 @@ object LiWallpaper {
         color: Int,
         homeUri: Uri?,
         soften: Boolean,
+        // Ausschnitt des Bilds als Anteile 0–1 („Bewegen und skalieren“, 6b77851c), null = mittig
+        lockCrop: android.graphics.RectF? = null,
     ): Boolean = try {
         val size = screenSize(context)
         val density = context.resources.displayMetrics.density
-        val lock = cropToScreen(decode(context, lockUri, size), size)
+        val lock = cropToScreen(decode(context, lockUri, size), size, lockCrop)
         var home = when (style) {
             HomeStyle.PAIR -> lock
             HomeStyle.COLOR -> Bitmap.createBitmap(size.x, size.y, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
@@ -607,13 +611,20 @@ object LiWallpaper {
     }
 
     /** Mittig auf das Seitenverhältnis des Bildschirms zuschneiden und auf seine Größe bringen. */
-    private fun cropToScreen(source: Bitmap, size: Point): Bitmap {
-        val scale = max(size.x / source.width.toFloat(), size.y / source.height.toFloat())
-        val cropW = (size.x / scale).roundToInt().coerceAtMost(source.width)
-        val cropH = (size.y / scale).roundToInt().coerceAtMost(source.height)
-        val cropped = Bitmap.createBitmap(
-            source, (source.width - cropW) / 2, (source.height - cropH) / 2, cropW, cropH,
-        )
+    private fun cropToScreen(source: Bitmap, size: Point, crop: android.graphics.RectF? = null): Bitmap {
+        val cropped = if (crop != null && crop.width() > 0f && crop.height() > 0f) {
+            // Vom Nutzer gewählter Ausschnitt (Anteile des Bilds)
+            val left = (crop.left * source.width).roundToInt().coerceIn(0, source.width - 1)
+            val top = (crop.top * source.height).roundToInt().coerceIn(0, source.height - 1)
+            val w = (crop.width() * source.width).roundToInt().coerceIn(1, source.width - left)
+            val h = (crop.height() * source.height).roundToInt().coerceIn(1, source.height - top)
+            Bitmap.createBitmap(source, left, top, w, h)
+        } else {
+            val scale = max(size.x / source.width.toFloat(), size.y / source.height.toFloat())
+            val cropW = (size.x / scale).roundToInt().coerceAtMost(source.width)
+            val cropH = (size.y / scale).roundToInt().coerceAtMost(source.height)
+            Bitmap.createBitmap(source, (source.width - cropW) / 2, (source.height - cropH) / 2, cropW, cropH)
+        }
         val result = Bitmap.createScaledBitmap(cropped, size.x, size.y, true)
         if (cropped !== source && cropped !== result) cropped.recycle()
         if (source !== result) source.recycle()
