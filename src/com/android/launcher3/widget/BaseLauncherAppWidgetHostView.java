@@ -283,7 +283,9 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
     }
 
     @androidx.annotation.Nullable private Drawable mLiLaunchPlate;
-    private static final int LILAUNCH_PLATE_COLOR = 0x66000000; // Schwarz 40 % (Michelle 0.2.147: 30 % gab über hellem Grund nur 3,62:1)
+    // Schwarz 20 % als Mindesttönung wie die übrigen Glasflächen; die Schrift sichert die Abdunklung nach
+    // Kontrast (3:1, MaterialPlateDrawable). Bis 0.2.197 40 % – zu dunkel gegenüber Dock und Ordner (Olaf 22.10.)
+    private static final int LILAUNCH_PLATE_COLOR = 0x33000000;
     // Fokusrahmen von LauncherAppWidgetHostView, kommt zurück, wenn die Platte wegfällt
     @androidx.annotation.Nullable private Drawable mBackgroundBeforePlate;
 

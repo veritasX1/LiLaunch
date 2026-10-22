@@ -134,14 +134,15 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     }
 
     /**
-     * Abdunklung (0–1), damit Weiß über der hellsten Stelle hinter der Fläche ≥ 4,5:1 erreicht:
-     * L·(1 − a) ≤ 1,05/4,5 − 0,05; höchstens 65 %.
+     * Abdunklung (0–1), damit Weiß über der hellsten Stelle hinter der Fläche ≥ 3:1 erreicht (WCAG für
+     * große Schrift – Uhr-Widget): L·(1 − a) ≤ 1,05/3 − 0,05; höchstens 65 %. Bis 0.2.197 4,5:1 – das
+     * Widget wurde deutlich dunkler und blauer als Dock und Ordner (Olaf 22.10.: „farblich anders“).
      */
     private fun contrastAlpha(glas: LiGlas): Float {
         val base = (glassTint ushr 24) / 255f
         val hellste = LiWallpaper.luminanzUnter(host, rect, glas.frostDp, true)
         if (hellste < 0) return base
-        val ziel = 1.05 / 4.5 - 0.05
+        val ziel = 1.05 / 3.0 - 0.05
         val noetig = if (hellste <= ziel) 0.0 else 1.0 - ziel / hellste
         return maxOf(base, noetig.toFloat()).coerceAtMost(0.65f)
     }
