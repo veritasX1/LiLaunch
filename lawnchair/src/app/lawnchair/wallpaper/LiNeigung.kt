@@ -31,8 +31,8 @@ import li.material.LiGlas
 /**
  * LiLaunch (9030f59b, Olaf 22.10.): Neigung des Geräts aus dem Schwerkraftsensor, stark gedämpft, für
  * einen Glanz, der dem Licht dezent folgt wie bei echtem Glas. Läuft nur, solange der Startbildschirm
- * sichtbar ist ([start]/[stop]), und nie bei „Animationen entfernen“. Ab Werk aus, bis die Werte am iPhone
- * gemessen sind; Messschalter DEBUG_FOLDER --ez neigung true, --ef neigungmax <Grad>, --ef parallax <dp> (negativ =
+ * sichtbar ist ([start]/[stop]), und nie bei „Animationen entfernen“. Ab Werk an (Olaf 22.10.);
+ * Messschalter DEBUG_FOLDER --ez neigung true, --ef neigungmax <Grad>, --ef parallax <dp> (negativ =
  * umgekehrte Richtung, 0 = aus). Parallaxe nur der Symbol-Ebene; Tapete und Dock stehen wie bei iOS.
  *
  * [onChange] wird höchstens alle [MIN_ABSTAND_MS] und nur bei spürbarer Änderung gerufen, damit die
@@ -133,10 +133,10 @@ class LiNeigung(
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     companion object {
-        /** Messschalter: Neigung an/aus (ab Werk aus bis zur Eichung). */
+        /** Neigung an/aus; ab Werk an seit Olafs Fühltest 22.10. („sieht gut aus“), Messschalter --ez neigung. */
         @JvmStatic
         @Volatile
-        var enabled = false
+        var enabled = true
 
         /** Größte Drehung der Lichtachse in Bogenmaß bei voller Seitenneigung (≈ 20°), Erstwert. */
         @JvmStatic
