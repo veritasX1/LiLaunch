@@ -177,6 +177,12 @@ class DebugFolder(private val launcher: Launcher) {
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Compositor-Unschärfe: ${SystemBlur.enabled}, Faktor ${SystemBlur.radiusScale}")
             }
+            if (intent.hasExtra(EXTRA_MUSTER)) {
+                LiWallpaper.debugMuster = intent.getBooleanExtra(EXTRA_MUSTER, false)
+                (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
+                launcher.dragLayer?.invalidate()
+                Log.d(TAG, "Messmuster: ${LiWallpaper.debugMuster}")
+            }
             if (intent.hasExtra(EXTRA_BACKDROP_LOG)) {
                 LiWallpaper.debugBackdropLog = intent.getBooleanExtra(EXTRA_BACKDROP_LOG, false)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
@@ -303,6 +309,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_LINSE = "linse"
         const val EXTRA_STAERKE = "staerke"
         const val EXTRA_INNEN = "innen"
+        const val EXTRA_MUSTER = "muster"
         const val EXTRA_SHEET = "blatt"
         const val EXTRA_SF_BLUR = "sfblur"
         const val EXTRA_SF_BLUR_SCALE = "sfblurscale"

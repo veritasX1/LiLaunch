@@ -250,7 +250,55 @@ object LiWallpaper {
     private const val BAR_LIGHT_THRESHOLD = 0.6
 
     /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
-    fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else surface
+    fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else muster() ?: surface
+
+    /**
+     * Messschalter (nur Debug, DEBUG_FOLDER --ez muster true, e5f3627c): Glas und Ordner tasten statt des
+     * Hintergrundbilds ein scharfes Streifenmuster ab – Gold (174,161,121) und Blau (50,57,150) wie auf
+     * Michelles iPhone-Testbild, dazu weiße senkrechte Linien –, um Brechung und Glanz zu eichen, ohne
+     * das Bild auf Olafs Handy zu wechseln. Gilt bis zum Ausschalten oder Neustart der App.
+     */
+    @Volatile
+    @JvmStatic
+    var debugMuster = false
+
+    @Volatile
+    private var musterBitmap: Bitmap? = null
+
+    private fun muster(): Bitmap? {
+        if (!debugMuster) return null
+        val s = screen
+        if (s.x == 0 || s.y == 0) return null
+        musterBitmap?.let { if (it.width == s.x / GLASS_SCALE) return it }
+        val w = s.x / GLASS_SCALE
+        val h = s.y / GLASS_SCALE
+        val density = Resources.getSystem().displayMetrics.density / GLASS_SCALE
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint()
+        val band = MUSTER_BAND_DP * density
+        var y = 0f
+        var gold = true
+        while (y < h) {
+            paint.color = if (gold) Color.rgb(174, 161, 121) else Color.rgb(50, 57, 150)
+            canvas.drawRect(0f, y, w.toFloat(), y + band, paint)
+            y += band
+            gold = !gold
+        }
+        paint.color = Color.WHITE
+        val linie = (MUSTER_LINIE_DP * density).coerceAtLeast(1f)
+        var x = 0f
+        while (x < w) {
+            canvas.drawRect(x, 0f, x + linie, h.toFloat(), paint)
+            x += MUSTER_ABSTAND_DP * density
+        }
+        musterBitmap = bitmap
+        return bitmap
+    }
+
+    private const val MUSTER_BAND_DP = 24f
+    private const val MUSTER_ABSTAND_DP = 16f
+    private const val MUSTER_LINIE_DP = 1f
 
     /**
      * Relative Leuchtdichte (0–1, WCAG) der Glas-Fassung [frost] unter [rect] (Koordinaten von [host]),
@@ -293,7 +341,7 @@ object LiWallpaper {
     }
 
     /** Fassung unter Liquid Glass für die Frost-Stufe [frost] (Kit-Wert), null = keine (dann deckend). */
-    fun glassBitmap(frost: Float): Bitmap? = if (debugSurfacesOff) null else glassSurface?.get(frost)
+    fun glassBitmap(frost: Float): Bitmap? = if (debugSurfacesOff) null else muster() ?: glassSurface?.get(frost)
 
     /**
      * Glas-Fassungen aus der Quelle in halber Auflösung [half] oder – Bild vor 0.2.154 gesetzt, nur die
