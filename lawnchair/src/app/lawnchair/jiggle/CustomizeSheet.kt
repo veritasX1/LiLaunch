@@ -94,9 +94,9 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
         // Größe: Segmente „Klein | Groß“ – klein mit Namen, groß ohne
         val sizes = LinearLayout(launcher).apply {
             orientation = LinearLayout.HORIZONTAL
-            // Beide Segmente gleich breit, auch bei großer Schrift
+            // Beide Segmente gleich breit, auch bei großer Schrift. Die Mindestbreite tragen die Segmente selbst:
+            // minimumWidth am Container ließ den Überschuss rechts leer stehen (6d191e64, „Groß“ mit Luft rechts)
             isMeasureWithLargestChildEnabled = true
-            minimumWidth = dp(SEGMENTED_WIDTH_DP).toInt()
             val inset = dp(SEGMENT_INSET_DP).toInt()
             setPadding(inset, inset, inset, inset)
             background = GradientDrawable().apply {
@@ -111,6 +111,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
                 setTextColor(launcher.getColor(R.color.lilaunch_jiggle_text))
                 gravity = Gravity.CENTER
                 minHeight = dp(SEGMENTED_HEIGHT_DP - 2 * SEGMENT_INSET_DP).toInt()
+                minWidth = (dp(SEGMENTED_WIDTH_DP) / 2 - dp(SEGMENT_INSET_DP)).toInt()
                 val h = dp(SEGMENT_PADDING_DP).toInt()
                 setPadding(h, 0, h, 0)
                 setOnClickListener { setLarge(large) }
