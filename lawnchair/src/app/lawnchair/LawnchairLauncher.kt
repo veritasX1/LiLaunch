@@ -615,14 +615,26 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     /** LiLaunch (9030f59b): Glanz folgt der Neigung des Geräts, nur solange der Startbildschirm sichtbar ist. */
     val neigung by lazy {
-        app.lawnchair.wallpaper.LiNeigung(this) {
-            invalidateWallpaperSurfaces()
-            workspace.mapOverItems { _, view ->
-                view.background?.invalidateSelf()
-                false
-            }
-            (workspace.pageIndicator as? android.view.View)?.invalidate()
-        }
+        app.lawnchair.wallpaper.LiNeigung(
+            this,
+            onChange = {
+                invalidateWallpaperSurfaces()
+                workspace.mapOverItems { _, view ->
+                    view.background?.invalidateSelf()
+                    false
+                }
+                (workspace.pageIndicator as? android.view.View)?.invalidate()
+            },
+            // Parallaxe wie iOS: nur die Symbol-Ebene der Seiten, Tapete und Dock stehen (Michelle 22.10.)
+            onParallax = { x, y ->
+                for (i in 0 until workspace.childCount) {
+                    (workspace.getChildAt(i) as? com.android.launcher3.CellLayout)?.shortcutsAndWidgets?.apply {
+                        translationX = x
+                        translationY = y
+                    }
+                }
+            },
+        )
     }
 
     /** LiLaunch: App-Mediathek rechts der letzten Seite, auch per Geste zu öffnen (5d02e19a). */

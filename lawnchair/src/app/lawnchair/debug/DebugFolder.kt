@@ -212,13 +212,21 @@ class DebugFolder(private val launcher: Launcher) {
                 com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps = intent.getIntExtra(EXTRA_ORDNER_STUFEN, 0)
                 Log.d(TAG, "Ordner-Unschärfe in ${com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps} Stufen (≤ 0 = 12)")
             }
-            if (intent.hasExtra(EXTRA_NEIGUNG) || intent.hasExtra(EXTRA_NEIGUNG_MAX)) {
+            if (intent.hasExtra(EXTRA_NEIGUNG) || intent.hasExtra(EXTRA_NEIGUNG_MAX) || intent.hasExtra(EXTRA_PARALLAX)) {
                 // Bewegungspaket (9030f59b): Glanz folgt der Neigung; Größte Drehung in Grad
                 app.lawnchair.wallpaper.LiNeigung.enabled = intent.getBooleanExtra(EXTRA_NEIGUNG, app.lawnchair.wallpaper.LiNeigung.enabled)
+                if (intent.hasExtra(EXTRA_PARALLAX)) {
+                    val dp = intent.getFloatExtra(EXTRA_PARALLAX, 6f)
+                    app.lawnchair.wallpaper.LiNeigung.parallaxDp = kotlin.math.abs(dp)
+                    app.lawnchair.wallpaper.LiNeigung.parallaxRichtung = if (dp < 0f) -1f else 1f
+                }
                 if (intent.hasExtra(EXTRA_NEIGUNG_MAX)) {
                     app.lawnchair.wallpaper.LiNeigung.maxDrehung = Math.toRadians(intent.getFloatExtra(EXTRA_NEIGUNG_MAX, 20f).toDouble()).toFloat()
                 }
-                (launcher as? LawnchairLauncher)?.neigung?.let { if (app.lawnchair.wallpaper.LiNeigung.enabled) it.start() else it.stop() }
+                (launcher as? LawnchairLauncher)?.neigung?.let {
+                    it.stop()
+                    if (app.lawnchair.wallpaper.LiNeigung.enabled) it.start()
+                }
                 Log.d(TAG, "Neigung: ${app.lawnchair.wallpaper.LiNeigung.enabled}, max ${Math.toDegrees(app.lawnchair.wallpaper.LiNeigung.maxDrehung.toDouble())}°")
             }
             if (intent.hasExtra(EXTRA_VERSCHUB)) {
@@ -374,6 +382,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_ORDNER_STUFEN = "ordnerstufen"
         const val EXTRA_NEIGUNG = "neigung"
         const val EXTRA_NEIGUNG_MAX = "neigungmax"
+        const val EXTRA_PARALLAX = "parallax"
         const val EXTRA_ORDNER_SAT = "ordnersat"
         const val EXTRA_ORDNER_HELL = "ordnerhell"
         const val EXTRA_ORDNER_LINSE = "ordnerlinse"
