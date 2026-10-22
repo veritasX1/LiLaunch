@@ -151,9 +151,10 @@ class BackdropPainter {
         local.postConcat(inverse)
         local.postTranslate(-dx, -dy)
         shader.setLocalMatrix(local)
-        // Liquid Glass (5bcd0bf6): Linse tastet den Ausschnitt am Rand verschoben ab
+        // Liquid Glass (5bcd0bf6): Linse tastet den Ausschnitt am Rand verschoben ab; zum Rand hin aus der
+        // schärfsten Glas-Fassung (radialer Frost, be035c82), gleiche Größe und Lage wie [bitmap]
         paint.shader = if (useGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke)
+            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke, scharfShader(bitmap, glasAufFlaeche))
         } else {
             shader
         }
@@ -169,6 +170,24 @@ class BackdropPainter {
         paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
         paint.colorFilter = filter(saturation, brightness, WallpaperDimView.isDimmed(host.context))
         return paint
+    }
+
+    private var scharfShader: BitmapShader? = null
+    private var scharfBitmap: Bitmap? = null
+
+    /** Schärfste Glas-Fassung mit derselben Lage wie der Ausschnitt, null wenn gleich oder nicht da. */
+    private fun scharfShader(bitmap: Bitmap, aufFlaeche: Boolean): Shader? {
+        if (aufFlaeche) return null
+        val scharf = LiWallpaper.glassBitmap(LiWallpaper.GLASS_FROSTS[0]) ?: return null
+        if (scharf === bitmap || scharf.width != bitmap.width || scharf.height != bitmap.height) return null
+        val shader = scharfShader?.takeIf { scharfBitmap === scharf }
+            ?: BitmapShader(scharf, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).also {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) it.filterMode = BitmapShader.FILTER_MODE_LINEAR
+                scharfShader = it
+                scharfBitmap = scharf
+            }
+        shader.setLocalMatrix(local)
+        return shader
     }
 
     /**
