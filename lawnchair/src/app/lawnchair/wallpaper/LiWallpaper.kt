@@ -85,6 +85,7 @@ object LiWallpaper {
     // (Michelle 0.2.152: 24 statt 124 Stufen Restkontrast, Olaf „frosted glass, nicht liquid glass“)
     val GLASS_FROSTS = floatArrayOf(3f, 6f, 16f)
     private const val GLASS_SIGMA_DP = 1f
+    private const val GLASS_SIGMA_GROSS_DP = 6f
 
     // Messschalter (DEBUG_FOLDER --ef glassigma <dp>): ein σ für alle Stufen, 0 = Kit
     @Volatile
@@ -369,7 +370,9 @@ object LiWallpaper {
                 // Glas sehr dezent unscharf (be035c82, Michelle 22.10.: σ 1); Frost 16 bleibt beim Kit, weil
                 // diese Fassung auch Grund der Mediathek und des offenen Ordners ist (dort σ ≈ 8 gemessen)
                 frost < GLASS_FROSTS.last() -> min(GLASS_SIGMA_DP, frost / 2f)
-                else -> frost / 2f
+                // Frost 16 (Mediathek-Grund, offener Ordner): σ 6 statt 8, damit Linien hinter dem offenen
+                // Ordner erkennbar bleiben und die Linse sie krümmen kann (Olaf 22.10.)
+                else -> GLASS_SIGMA_GROSS_DP
             }
             blur(source.copy(Bitmap.Config.ARGB_8888, true), density, sigma, scale)
         }
