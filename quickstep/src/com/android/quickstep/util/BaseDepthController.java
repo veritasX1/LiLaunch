@@ -99,7 +99,9 @@ public class BaseDepthController {
     // Der Ordner ändert den Radius in so vielen Stufen statt bei jedem Bild. Bis 0.2.200 sechs: Seit die
     // Startseite beim Ordner weichgezeichnet wird (8d0f6020), sprang die Unschärfe beim Schließen sichtbar
     // stufenweise zurück, die letzte Stufe nach dem Ordner – „zwei Animationen nacheinander“ (Olaf 22.10.)
-    private static final int FOLDER_BLUR_STEPS = 24;
+    private static final int FOLDER_BLUR_STEPS_DEFAULT = 24;
+    /** Messschalter (DEBUG_FOLDER --ei ordnerstufen <n>): Stufen der Ordner-Unschärfe, ≤ 0 = 24. */
+    public static volatile int sDebugFolderBlurSteps = 0;
 
     // b/291401432
     private static final String TAG = "BaseDepthController";
@@ -291,7 +293,7 @@ public class BaseDepthController {
             // Ohne Fassung (9e35469c) kommt die Tapete per Fenster-Unschärfe
             // LiLaunch (9e35469c): ohne Fassung (Bild über das System gesetzt) Startseite per
             // RenderEffect und Hintergrundbild per Fenster-Unschärfe, sonst bliebe alles scharf
-            int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
+            int step = Math.max(1, mMaxBlurRadius / folderBlurSteps());
             newBlur = Math.min(mMaxBlurRadius, Math.round(newBlur / (float) step) * step);
         }
         int delta = Math.abs(newBlur - previousBlur);
@@ -312,7 +314,7 @@ public class BaseDepthController {
         if (folderDriven || mFolderWindowRadius != 0) {
             // LiLaunch (9e35469c): Transaction.setBackgroundBlurRadius ist für Apps gesperrt
             // (Android 16: BLOCKED), daher die öffentliche Fenster-Unschärfe
-            int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
+            int step = Math.max(1, mMaxBlurRadius / folderBlurSteps());
             int radius = !folderDriven || sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY
                     || (sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive) ? 0
                     : sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET ? mCurrentBlur
@@ -350,7 +352,7 @@ public class BaseDepthController {
         if (folderDriven) {
             // LiLaunch: Fenster-Unschärfe nur im Ende der Öffnen-Bewegung, siehe
             // folderWindowBlurFactor()
-            int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
+            int step = Math.max(1, mMaxBlurRadius / folderBlurSteps());
             windowBlur = sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY ? 0
                     : sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET ? mCurrentBlur
                     : Math.round(mCurrentBlur * folderWindowBlurFactor() / step) * step;
@@ -485,6 +487,10 @@ public class BaseDepthController {
                 mCurrentBlur, mCurrentBlur, Shader.TileMode.DECAL);
         mLauncher.getDepthBlurTargets().forEach(target -> target.setRenderEffect(blurEffect));
         return true;
+    }
+
+    private static int folderBlurSteps() {
+        return sDebugFolderBlurSteps > 0 ? sDebugFolderBlurSteps : FOLDER_BLUR_STEPS_DEFAULT;
     }
 
     /**

@@ -208,6 +208,10 @@ class DebugFolder(private val launcher: Launcher) {
                 Log.d(TAG, "Widget: Tönung ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint}, " +
                     "Kontrast ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast} (< 0 = Standard)")
             }
+            if (intent.hasExtra(EXTRA_ORDNER_STUFEN)) {
+                com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps = intent.getIntExtra(EXTRA_ORDNER_STUFEN, 0)
+                Log.d(TAG, "Ordner-Unschärfe in ${com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps} Stufen (≤ 0 = 24)")
+            }
             if (intent.hasExtra(EXTRA_VERSCHUB)) {
                 // Gummiband prüfen (1f1d6ac8): Startseite steht verschoben, das Glas muss die Tapete an der
                 // neuen Stelle zeigen – mit --ez muster true bleiben die Streifen am Bildschirm stehen
@@ -358,6 +362,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_RADIAL = "radial"
         const val EXTRA_WIDGET_TOENUNG = "widgettoenung"
         const val EXTRA_WIDGET_KONTRAST = "widgetkontrast"
+        const val EXTRA_ORDNER_STUFEN = "ordnerstufen"
         const val EXTRA_ORDNER_SAT = "ordnersat"
         const val EXTRA_ORDNER_HELL = "ordnerhell"
         const val EXTRA_ORDNER_LINSE = "ordnerlinse"
