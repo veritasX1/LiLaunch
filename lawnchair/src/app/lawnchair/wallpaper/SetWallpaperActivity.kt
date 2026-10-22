@@ -98,6 +98,16 @@ class SetWallpaperActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         uri = imageUri(intent)
+        if (uri == null && intent?.action == ACTION_PICK) {
+            // „Hintergründe“ im Menü und Hinweis bei fremdem Bild (9e35469c): erst der Fotoauswähler
+            // des Systems (keine Berechtigung), dann diese Vorschau – nicht die Auswahl des Systems,
+            // die das Bild an LiLaunch vorbei setzt (dann kein Glas)
+            if (savedInstanceState == null) {
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"), REQUEST_PICK)
+            }
+            return
+        }
         if (uri == null) {
             finish()
             return
@@ -334,6 +344,17 @@ class SetWallpaperActivity : Activity() {
     @Deprecated("Activity-API für die Fotoauswahl")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_PICK) {
+            // Die Leseberechtigung gilt für die App, also auch für die Vorschau als neue Activity
+            data?.data?.let {
+                startActivity(Intent(Intent.ACTION_ATTACH_DATA, it, this, SetWallpaperActivity::class.java)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            }
+            finish()
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+            return
+        }
         if (requestCode != REQUEST_HOME_PHOTO || resultCode != RESULT_OK) return
         val picked = data?.data ?: return
         val metrics = resources.displayMetrics
@@ -492,26 +513,34 @@ class SetWallpaperActivity : Activity() {
     private fun dp(value: Float) =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value, resources.displayMetrics).toInt()
 
-    private companion object {
-        const val TAG = "LiLaunchSetWallpaper"
-        const val DATE_SP = 20f
-        const val TIME_SP = 92f
-        const val CLOCK_GAP_DP = 16f
-        const val CHOICE_DP = 52f
-        const val CHOICE_GAP_DP = 20f
-        const val RING_DP = 3f
-        const val EDITOR_GAP_DP = 20f
-        const val EDITOR_BOTTOM_DP = 28f
-        const val DISABLED_ALPHA = 0.4f
-        const val REQUEST_HOME_PHOTO = 41
-        const val STAGE_SCALE = 0.62f
-        const val STAGE_CORNER_DP = 40f
-        const val STAGE_GAP_DP = 12f
-        const val STAGE_MS = 250L
-        const val DOCK_ALPHA = 0x8C
-        val MATERIAL = ColorUtils.setAlphaComponent(Color.rgb(0x3A, 0x3A, 0x3C), 0xB3)
+    companion object {
+        /** Erst ein Foto wählen, dann die Vorschau ([pickIntent]). */
+        const val ACTION_PICK = "io.github.veritasx1.lilaunch.action.PICK_WALLPAPER"
 
-        fun imageUri(intent: Intent?): Uri? {
+        @JvmStatic
+        fun pickIntent(context: android.content.Context): Intent =
+            Intent(ACTION_PICK).setClass(context, SetWallpaperActivity::class.java)
+
+        private const val TAG = "LiLaunchSetWallpaper"
+        private const val DATE_SP = 20f
+        private const val TIME_SP = 92f
+        private const val CLOCK_GAP_DP = 16f
+        private const val CHOICE_DP = 52f
+        private const val CHOICE_GAP_DP = 20f
+        private const val RING_DP = 3f
+        private const val EDITOR_GAP_DP = 20f
+        private const val EDITOR_BOTTOM_DP = 28f
+        private const val DISABLED_ALPHA = 0.4f
+        private const val REQUEST_HOME_PHOTO = 41
+        private const val REQUEST_PICK = 42
+        private const val STAGE_SCALE = 0.62f
+        private const val STAGE_CORNER_DP = 40f
+        private const val STAGE_GAP_DP = 12f
+        private const val STAGE_MS = 250L
+        private const val DOCK_ALPHA = 0x8C
+        private val MATERIAL = ColorUtils.setAlphaComponent(Color.rgb(0x3A, 0x3A, 0x3C), 0xB3)
+
+        private fun imageUri(intent: Intent?): Uri? {
             intent ?: return null
             return when (intent.action) {
                 Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)

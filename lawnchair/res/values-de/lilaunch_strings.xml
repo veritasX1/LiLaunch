@@ -45,6 +45,10 @@
     <string name="lilaunch_wallpaper_home_color">Farbe</string>
     <string name="lilaunch_wallpaper_home_photo">Foto auswählen</string>
     <string name="lilaunch_wallpaper_home_soften">Weichzeichnen</string>
+    <string name="lilaunch_wallpaper_glass_title">Glas für dein Hintergrundbild</string>
+    <string name="lilaunch_wallpaper_glass_message">Dieses Bild wurde außerhalb von LiLaunch festgelegt. Android gibt es nicht heraus, deshalb fehlt Dock, Ordnern und Widgets das Glas. Wähle das Bild einmal hier aus.</string>
+    <string name="lilaunch_wallpaper_glass_pick">Bild auswählen</string>
+    <string name="lilaunch_wallpaper_glass_later">Später</string>
     <string name="lilaunch_state_on">Ein</string>
     <string name="lilaunch_state_off">Aus</string>
     <string name="lilaunch_folder_rename">Umbenennen</string>

@@ -617,8 +617,37 @@ class LawnchairLauncher : QuickstepLauncher() {
                 // Abgleich, auch ohne neue Fassung (SetWallpaperActivity legt sie selbst ab)
                 app.lawnchair.icons.LiTintMemory.sync(this)
                 applyBarsForWallpaper(bars)
+                maybeShowGlassHint(LiWallpaper.foreignWallpaperId)
             }
         }
+    }
+
+    /**
+     * LiLaunch (9e35469c): Ein über das System gesetztes Bild kann LiLaunch nicht lesen, Dock, Ordner
+     * und Widgets bleiben dann ohne Glas. Einmal je Bild anbieten, es über LiLaunch zu wählen.
+     */
+    private fun maybeShowGlassHint(wallpaperId: Int, retry: Boolean = true) {
+        if (wallpaperId == 0 || isFinishing) return
+        // Beim Zurückkehren kommt der Fokus erst nach onResume
+        if (!hasWindowFocus()) {
+            if (retry) dragLayer.postDelayed({ maybeShowGlassHint(wallpaperId, false) }, GLASS_HINT_RETRY_MS)
+            return
+        }
+        if (!stateManager.state.equals(com.android.launcher3.LauncherState.NORMAL)) return
+        if (com.android.launcher3.AbstractFloatingView.getTopOpenView(this) != null) return
+        val hints = getSharedPreferences(HINTS_PREFS, MODE_PRIVATE)
+        if (hints.getInt(HINT_GLASS_WALLPAPER_ID, 0) == wallpaperId) return
+        hints.edit().putInt(HINT_GLASS_WALLPAPER_ID, wallpaperId).apply()
+        app.lawnchair.ui.CupertinoAlert(this).show(
+            getText(R.string.lilaunch_wallpaper_glass_title),
+            getText(R.string.lilaunch_wallpaper_glass_message),
+            listOf(
+                app.lawnchair.ui.CupertinoAlert.Action(getText(R.string.lilaunch_wallpaper_glass_pick)) {
+                    startActivity(app.lawnchair.wallpaper.SetWallpaperActivity.pickIntent(this))
+                },
+            ),
+            cancelLabel = getText(R.string.lilaunch_wallpaper_glass_later),
+        )
     }
 
     /**
@@ -699,6 +728,9 @@ class LawnchairLauncher : QuickstepLauncher() {
     companion object {
         private const val FLAG_RECREATE = 1 shl 0
         private const val FLAG_RESTART = 1 shl 1
+        private const val HINTS_PREFS = "lilaunch_hints"
+        private const val HINT_GLASS_WALLPAPER_ID = "glass_wallpaper_id"
+        private const val GLASS_HINT_RETRY_MS = 600L
 
         var sRestartFlags = 0
 

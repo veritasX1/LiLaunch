@@ -154,6 +154,8 @@ public class BaseDepthController {
     // LiLaunch: Fenster-Unschärfe beim Ordner erlaubt (ab Start des Öffnens bis Start des Schließens)
     private boolean mFolderWindowBlurEnabled = false;
     private boolean mFolderBackdropActive = false;
+    // LiLaunch: zuletzt über das Fenster gesetzte Unschärfe des Ordners (Window-API)
+    private int mFolderWindowRadius = 0;
     // Ab diesem Ordner-Fortschritt setzt die Fenster-Unschärfe ein
     private static final float FOLDER_WINDOW_BLUR_START = 0.6f;
     private SurfaceControl mAppliedBlurSurface;
@@ -279,10 +281,12 @@ public class BaseDepthController {
                 && !hasOpaqueBg && !mPauseBlurs
                 ? (int) (blurAmount * mMaxBlurRadius) : 0;
         boolean folderDriven = isFolderDriven();
-        if (folderDriven && sDebugFolderBlurMode == FOLDER_BLUR_NORMAL) {
+        if (folderDriven && sDebugFolderBlurMode == FOLDER_BLUR_NORMAL && mFolderBackdropActive) {
             // LiLaunch: Der Ordner rechnet nichts unscharf, siehe FolderBackdropView
             newBlur = 0;
         } else if (folderDriven && sDebugFolderBlurMode != FOLDER_BLUR_TREBUCHET) {
+            // LiLaunch (9e35469c): ohne Fassung (Bild über das System gesetzt) Startseite per
+            // RenderEffect und Hintergrundbild per Fenster-Unschärfe, sonst bliebe alles scharf
             int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
             newBlur = Math.min(mMaxBlurRadius, Math.round(newBlur / (float) step) * step);
         }
@@ -300,6 +304,21 @@ public class BaseDepthController {
 
         if (!BlurUtils.supportsBlursOnWindows()) {
             return;
+        }
+        if (folderDriven || mFolderWindowRadius != 0) {
+            // LiLaunch (9e35469c): Transaction.setBackgroundBlurRadius ist für Apps gesperrt
+            // (Android 16: BLOCKED), daher die öffentliche Fenster-Unschärfe
+            int step = Math.max(1, mMaxBlurRadius / FOLDER_BLUR_STEPS);
+            int radius = !folderDriven || sDebugFolderBlurMode == FOLDER_BLUR_WORKSPACE_ONLY ? 0
+                    : sDebugFolderBlurMode == FOLDER_BLUR_TREBUCHET ? mCurrentBlur
+                    : Math.round(mCurrentBlur * folderWindowBlurFactor() / step) * step;
+            if (radius != mFolderWindowRadius) {
+                mLauncher.getWindow().setBackgroundBlurRadius(radius);
+                mFolderWindowRadius = radius;
+            }
+            if (folderDriven) {
+                return;
+            }
         }
         if (mBaseSurface == null) {
             Log.d(TAG, "mSurface is null and mCurrentBlur is: " + mCurrentBlur);

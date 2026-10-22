@@ -328,11 +328,29 @@ object LiWallpaper {
             blurredIfCurrent(context)
         }
         // Bewegt sich das Bild beim Blättern, läge der Ausschnitt nicht mehr deckungsgleich
-        surface = if (isStill(context)) blurred else null
+        val still = isStill(context)
+        surface = if (still) blurred else null
         menuSurface = if (surface != null) cachedMenu else null
         glassSurface = if (surface != null) cachedGlass else null
+        foreignWallpaperId = if (blurred == null && still) foreignStaticId(context) else 0
         return surface !== before || screen != oldScreen || systemDimFactor != oldDim
     }
+
+    /**
+     * Kennung des Hintergrundbilds, wenn es ein Standbild ist, das nicht über LiLaunch gesetzt wurde
+     * (Systemeinstellungen, Galerie direkt) – dafür gibt es keine Glas-Fassung (9e35469c). 0 = eigenes
+     * Bild, Live-Hintergrund oder beweglicher Hintergrund. Stand des letzten [refresh].
+     */
+    @Volatile
+    @JvmStatic
+    var foreignWallpaperId = 0
+        private set
+
+    @WorkerThread
+    private fun foreignStaticId(context: Context): Int = runCatching {
+        val manager = WallpaperManager.getInstance(context)
+        if (manager.wallpaperInfo != null) 0 else manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM).coerceAtLeast(0)
+    }.getOrDefault(0)
 
     /**
      * Setzt das Bild als Hintergrund für Start- und Sperrbildschirm (mittig auf Bildschirmgröße
@@ -399,6 +417,7 @@ object LiWallpaper {
             blurred.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         cached = id to blurred
+        foreignWallpaperId = 0
         cachedMenu = menu
         cachedGlass = glass
         surface = if (isStill(context)) blurred else null
