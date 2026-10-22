@@ -153,7 +153,7 @@ class DebugFolder(private val launcher: Launcher) {
                 }
             }
             if (intent.hasExtra(EXTRA_LINSE) || intent.hasExtra(EXTRA_STAERKE) || intent.hasExtra(EXTRA_INNEN) ||
-                intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM)
+                intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM) || intent.hasExtra(EXTRA_LINSE_ANTEIL)
             ) {
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
                 if (intent.hasExtra(EXTRA_LINSE)) li.material.LiGlas.debugLinseDp = intent.getFloatExtra(EXTRA_LINSE, 0f)
@@ -161,6 +161,7 @@ class DebugFolder(private val launcher: Launcher) {
                 if (intent.hasExtra(EXTRA_INNEN)) li.material.LiGlas.debugInnen = intent.getBooleanExtra(EXTRA_INNEN, false)
                 if (intent.hasExtra(EXTRA_WOELBUNG)) li.material.LiGlas.debugWoelbung = intent.getFloatExtra(EXTRA_WOELBUNG, -1f)
                 if (intent.hasExtra(EXTRA_FARBSAUM)) li.material.LiGlas.debugFarbsaum = intent.getFloatExtra(EXTRA_FARBSAUM, -1f)
+                if (intent.hasExtra(EXTRA_LINSE_ANTEIL)) li.material.LiGlas.debugLinseAnteil = intent.getFloatExtra(EXTRA_LINSE_ANTEIL, -1f)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Linse ${li.material.LiGlas.debugLinseDp} dp, Stärke ${li.material.LiGlas.debugStaerkeDp} dp (0 = Stufe), innen ${li.material.LiGlas.debugInnen}, Wölbung ${li.material.LiGlas.debugWoelbung} (< 0 = Stufe)")
             }
@@ -327,6 +328,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_VERSCHUB = "verschub"
         const val EXTRA_WOELBUNG = "woelbung"
         const val EXTRA_FARBSAUM = "farbsaum"
+        const val EXTRA_LINSE_ANTEIL = "linseanteil"
         const val EXTRA_ORDNER_SAT = "ordnersat"
         const val EXTRA_ORDNER_HELL = "ordnerhell"
         const val EXTRA_SHEET = "blatt"
