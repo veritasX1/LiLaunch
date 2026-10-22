@@ -348,6 +348,15 @@ public class PreviewBackground extends DelegatedCellDrawing {
     }
 
     /**
+     * LiLaunch (f4de4c32, Michelle 22.10. am iPhone): Der geschlossene Ordner ist bei iOS neutral-dunkel,
+     * gleich wie bunt die Tapete ist – stark entsättigt, die Rasterlinie bleibt als weicher Schatten.
+     * Bis 0.2.192 ohne Entsättigung: auf buntem Foto zu bunt, auf dunklem Raster zu dunkel. Erstwerte
+     * zum Eichen, Messschalter DEBUG_FOLDER --ef ordnersat / --ef ordnerhell.
+     */
+    public static volatile float sFolderSaturation = 0.35f;
+    public static volatile float sFolderBrightness = 1.15f;
+
+    /**
      * LiLaunch: Platte mit dem Ausschnitt der unscharfen Fassung, der auf dem Bildschirm hinter ihr
      * liegt, getönt wie iOS 18. Die Leinwand steht in den Koordinaten von {@code host}, um
      * ({@code dx}, {@code dy}) verschoben. Ohne Fassung wie {@link #drawBackground(Canvas)}.
@@ -360,7 +369,8 @@ public class PreviewBackground extends DelegatedCellDrawing {
         mGlassBounds.set(offsetX, offsetY, offsetX + 2 * radius, offsetY + 2 * radius);
         float corner = radius * GLASS_CORNER_FACTOR;
         Paint paint = mUseBackdrop && LiMaterialRegel.unschaerfeMoeglich(host.getContext())
-                ? backdrop.paint(host, dx, dy, 1f, 1f, 1f, li.material.LiGlas.ORDNER, mGlassBounds, corner, canvas)
+                ? backdrop.paint(host, dx, dy, 1f, sFolderSaturation, sFolderBrightness,
+                        li.material.LiGlas.ORDNER, mGlassBounds, corner, canvas)
                 : null;
         if (paint == null) {
             if (mUseBackdrop) {

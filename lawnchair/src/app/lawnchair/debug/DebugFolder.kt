@@ -174,6 +174,16 @@ class DebugFolder(private val launcher: Launcher) {
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Liquid Glass: ${li.material.LiGlas.moeglich()}")
             }
+            if (intent.hasExtra(EXTRA_ORDNER_SAT) || intent.hasExtra(EXTRA_ORDNER_HELL)) {
+                // Geschlossener Ordner eichen (f4de4c32): Sättigung und Helligkeit des Ausschnitts
+                com.android.launcher3.folder.PreviewBackground.sFolderSaturation =
+                    intent.getFloatExtra(EXTRA_ORDNER_SAT, com.android.launcher3.folder.PreviewBackground.sFolderSaturation)
+                com.android.launcher3.folder.PreviewBackground.sFolderBrightness =
+                    intent.getFloatExtra(EXTRA_ORDNER_HELL, com.android.launcher3.folder.PreviewBackground.sFolderBrightness)
+                (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
+                Log.d(TAG, "Ordner: Sättigung ${com.android.launcher3.folder.PreviewBackground.sFolderSaturation}, " +
+                    "Helligkeit ${com.android.launcher3.folder.PreviewBackground.sFolderBrightness}")
+            }
             if (intent.hasExtra(EXTRA_VERSCHUB)) {
                 // Gummiband prüfen (1f1d6ac8): Startseite steht verschoben, das Glas muss die Tapete an der
                 // neuen Stelle zeigen – mit --ez muster true bleiben die Streifen am Bildschirm stehen
@@ -317,6 +327,8 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_VERSCHUB = "verschub"
         const val EXTRA_WOELBUNG = "woelbung"
         const val EXTRA_FARBSAUM = "farbsaum"
+        const val EXTRA_ORDNER_SAT = "ordnersat"
+        const val EXTRA_ORDNER_HELL = "ordnerhell"
         const val EXTRA_SHEET = "blatt"
     }
 }
