@@ -210,6 +210,7 @@ public class PreviewItemManager {
         Drawable d = params.drawable;
 
         if (d != null) {
+            drawMiniGlassTile(canvas);
             Rect bounds = d.getBounds();
             canvas.save();
             canvas.translate(-bounds.left, -bounds.top);
@@ -218,6 +219,32 @@ public class PreviewItemManager {
             canvas.restore();
         }
         canvas.restore();
+    }
+
+    // LiLaunch (e5f3627c, Michelle 22.10. am iPhone-Ordner): Jedes Mini-Symbol sitzt auf einer eigenen
+    // kleinen Glaskachel – leicht helle Füllung und feine Lichtkante, etwas größer als das Symbol
+    private static final float MINI_TILE_OUTSET = 0.08f;
+    private static final float MINI_TILE_CORNER = 0.27f;
+    private final android.graphics.Paint mMiniTileFill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.Paint mMiniTileRim = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF mMiniTileRect = new android.graphics.RectF();
+
+    {
+        mMiniTileFill.setColor(0x1FFFFFFF);
+        mMiniTileRim.setStyle(android.graphics.Paint.Style.STROKE);
+        mMiniTileRim.setColor(0x47FFFFFF);
+    }
+
+    /** Glaskachel unter einem Mini-Symbol, in dessen Koordinaten (0 … mIntrinsicIconSize). */
+    private void drawMiniGlassTile(Canvas canvas) {
+        if (!li.material.LiGlas.moeglich()) return;
+        float size = mIntrinsicIconSize;
+        float out = size * MINI_TILE_OUTSET;
+        mMiniTileRect.set(-out, -out, size + out, size + out);
+        float corner = mMiniTileRect.width() * MINI_TILE_CORNER;
+        canvas.drawRoundRect(mMiniTileRect, corner, corner, mMiniTileFill);
+        mMiniTileRim.setStrokeWidth(Math.max(1f, size / 60f));
+        canvas.drawRoundRect(mMiniTileRect, corner, corner, mMiniTileRim);
     }
 
     public void hidePreviewItem(int index, boolean hidden) {
