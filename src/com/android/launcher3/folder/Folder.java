@@ -2202,8 +2202,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      * Fassung und die fast deckende GROSS-Füllung: eine gleichmäßig helle Karte (Michelle). Ohne
      * Fassung/Glas die bisherige Fläche.
      */
-    /** Messschalter (DEBUG_FOLDER --ez ordnerlinse true): Platte wieder mit eigener Tapeten-Linse wie bis 0.2.199. */
-    public static volatile boolean sGlassOwnBackdrop = false;
+    /**
+     * Linse auf der offenen Platte (DEBUG_FOLDER --ez ordnerlinse). Seit 0.2.213 an: Quelle ist der Frost um
+     * die Platte (Tapete + Schnappschuss, LiWallpaper.ordnerKomposit), ohne Schnappschuss die Tapeten-Fassung.
+     * Ohne Linse war die Innenfläche schärfer als die Umgebung (Michelle 22.10., 58b4ac27).
+     */
+    public static volatile boolean sGlassOwnBackdrop = true;
 
     private void drawGlassPlate(Canvas canvas) {
         if (isInAppDrawer() || mBackground.getBounds().isEmpty()) {
@@ -2216,7 +2220,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.REGULAR.rezept(getContext());
         Paint plate = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
                 ? mGlassPainter.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung(),
-                        rezept.getHelligkeit(), li.material.LiGlas.REGULAR, mGlassRect, corner, canvas, false)
+                        rezept.getHelligkeit(), li.material.LiGlas.REGULAR, mGlassRect, corner, canvas, false,
+                        true, app.lawnchair.wallpaper.LiWallpaper.getOrdnerKomposit())
                 : null;
         li.material.LiMaterial.Rezept fill = li.material.LiGlas.REGULAR.schichten(
                 li.material.LiMaterial.Companion.istDunkel(getContext()));
@@ -2226,10 +2231,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         mGlassPath.reset();
         li.material.LiEcke.rechteck(mGlassPath, mGlassRect, corner);
-        // LiLaunch (8d0f6020, Olaf 22.10.): Liegt darunter die weichgezeichnete Startseite (Fassung als
-        // FolderBackdropView, Symbole/Widget/Dock per RenderEffect), malt die Platte nicht noch einmal
-        // nur die Tapete – sonst „verschwanden“ die Symbole hinter ihr. Sie lässt den Frost durch wie iOS
-        if (!sGlassOwnBackdrop) {
+        // LiLaunch (8d0f6020/58b4ac27): Die Linse bricht den Frost um die Platte (Tapete + Schnappschuss),
+        // damit die Symbole hinter ihr nicht verschwinden und das Innere nicht schärfer ist als außen
+        if (sGlassOwnBackdrop) {
             canvas.drawPath(mGlassPath, plate);
         }
         fill.zeichnen(canvas, mGlassPath, mGlassFill, alpha);

@@ -118,6 +118,7 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
                 LiWallpaper.blurSmall(klein, density, HOME_SIGMA_DP, HOME_SCALE)
                 post {
                     home = klein
+                    LiWallpaper.ordnerKomposit = komposit(klein)
                     invalidate()
                     onReady.accept(true)
                 }
@@ -128,7 +129,29 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
     /** Schnappschuss verwerfen (Ordner ganz geschlossen). */
     fun releaseHome() {
         home = null
+        LiWallpaper.ordnerKomposit = null
         invalidate()
+    }
+
+    /**
+     * Glas-Fassung (Lage der Tapete, vom System um die Mitte gezoomt) mit dem Schnappschuss (Fensterlage)
+     * darüber – in Größe der Fassung, damit BackdropPainter sie wie eine Glas-Fassung abtastet.
+     */
+    private fun komposit(snapshot: Bitmap): Bitmap? {
+        val grund = bitmap ?: return null
+        val s = LiWallpaper.screen
+        if (s.x == 0 || s.y == 0) return null
+        val k = grund.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(k)
+        // Bildschirm → Fassung: b = ((S − Mitte) / Zoom + Mitte) · (Fassung / Bildschirm)
+        val zoom = LiWallpaper.wallpaperScale()
+        val fx = k.width / s.x.toFloat()
+        val fy = k.height / s.y.toFloat()
+        val m = android.graphics.Matrix()
+        m.setScale(HOME_SCALE / zoom * fx, HOME_SCALE / zoom * fy)
+        m.postTranslate((s.x / 2f - s.x / 2f / zoom) * fx, (s.y / 2f - s.y / 2f / zoom) * fy)
+        canvas.drawBitmap(snapshot, m, homePaint)
+        return k
     }
 
     /** 0 = unsichtbar, 1 = ganz eingeblendet. */

@@ -250,6 +250,15 @@ object LiWallpaper {
     private const val BAR_SAMPLES_Y = 4
     private const val BAR_LIGHT_THRESHOLD = 0.6
 
+    /**
+     * Quelle der Linse des offenen Ordners (58b4ac27): Glas-Fassung Frost 16 mit dem weichgezeichneten
+     * Schnappschuss der Startseite darüber, wie FolderBackdropView sie zeigt – so bricht die Platte genau
+     * den Frost um sie herum. null ohne Schnappschuss.
+     */
+    @Volatile
+    @JvmStatic
+    var ordnerKomposit: Bitmap? = null
+
     /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
     fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else muster() ?: surface
 

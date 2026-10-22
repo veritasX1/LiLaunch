@@ -105,6 +105,8 @@ class BackdropPainter {
         // Radialer Frost nur, wo direkt die Tapete dahinter liegt: auf einem schon unscharfen Grund
         // (Mediathek) machte die schärfere Randfassung das Glas schärfer als den Grund (Olaf 22.10.)
         radialErlaubt: Boolean = true,
+        // Eigene Quelle in Größe und Lage der Glas-Fassungen (offener Ordner: Tapete + Schnappschuss)
+        quelle: Bitmap? = null,
     ): Paint? {
         // Unter Liquid Glass die leicht unscharfe Fassung, damit die Brechung sichtbar ist
         // RuntimeShader nur auf Hardware-Leinwand: drawToBitmap (Menü-Bild des Ordners) zeichnet in
@@ -114,7 +116,9 @@ class BackdropPainter {
         // null = deckende Platte statt der weichen Material-Fassung (Michelle 0.2.152: ≈ 3 s Streifen)
         // [glasAufFlaeche]: Glas über einer Fläche, die selbst schon die unscharfe Fassung zeigt
         // (geöffneter Ordner über dem weichgezeichneten Home-Bildschirm) – Linse auf derselben Fassung
-        val bitmap = if (useGlass && glasAufFlaeche) {
+        val bitmap = if (useGlass && quelle != null) {
+            quelle
+        } else if (useGlass && glasAufFlaeche) {
             LiWallpaper.surfaceBitmap() ?: run {
                 drawnValid = false
                 return null
@@ -157,7 +161,7 @@ class BackdropPainter {
         // Liquid Glass (5bcd0bf6): Linse tastet den Ausschnitt am Rand verschoben ab; zum Rand hin aus der
         // schärfsten Glas-Fassung (radialer Frost, be035c82), gleiche Größe und Lage wie [bitmap]
         paint.shader = if (useGlass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke, scharfShader(bitmap, glasAufFlaeche || !radialErlaubt))
+            pinsel(glas!!).linse(host.context, shader, glasFlaeche!!, glasEcke, scharfShader(bitmap, glasAufFlaeche || !radialErlaubt || quelle != null))
         } else {
             shader
         }
