@@ -153,13 +153,16 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Glas-Fassung Sigma ${if (sigma > 0f) sigma else 20f} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
                 }
             }
-            if (intent.hasExtra(EXTRA_LINSE) || intent.hasExtra(EXTRA_STAERKE) || intent.hasExtra(EXTRA_INNEN)) {
+            if (intent.hasExtra(EXTRA_LINSE) || intent.hasExtra(EXTRA_STAERKE) || intent.hasExtra(EXTRA_INNEN) ||
+                intent.hasExtra(EXTRA_WOELBUNG)
+            ) {
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
                 if (intent.hasExtra(EXTRA_LINSE)) li.material.LiGlas.debugLinseDp = intent.getFloatExtra(EXTRA_LINSE, 0f)
                 if (intent.hasExtra(EXTRA_STAERKE)) li.material.LiGlas.debugStaerkeDp = intent.getFloatExtra(EXTRA_STAERKE, 0f)
                 if (intent.hasExtra(EXTRA_INNEN)) li.material.LiGlas.debugInnen = intent.getBooleanExtra(EXTRA_INNEN, false)
+                if (intent.hasExtra(EXTRA_WOELBUNG)) li.material.LiGlas.debugWoelbung = intent.getFloatExtra(EXTRA_WOELBUNG, -1f)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
-                Log.d(TAG, "Linse ${li.material.LiGlas.debugLinseDp} dp, Stärke ${li.material.LiGlas.debugStaerkeDp} dp (0 = Stufe), innen ${li.material.LiGlas.debugInnen}")
+                Log.d(TAG, "Linse ${li.material.LiGlas.debugLinseDp} dp, Stärke ${li.material.LiGlas.debugStaerkeDp} dp (0 = Stufe), innen ${li.material.LiGlas.debugInnen}, Wölbung ${li.material.LiGlas.debugWoelbung} (< 0 = Stufe)")
             }
             if (intent.hasExtra(EXTRA_SCHATTEN)) {
                 // Nur zum Prüfen (b3a754d4, helle Kapsel am Popover 0.2.136): Glasschatten aus/an
@@ -310,6 +313,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_STAERKE = "staerke"
         const val EXTRA_INNEN = "innen"
         const val EXTRA_MUSTER = "muster"
+        const val EXTRA_WOELBUNG = "woelbung"
         const val EXTRA_SHEET = "blatt"
         const val EXTRA_SF_BLUR = "sfblur"
         const val EXTRA_SF_BLUR_SCALE = "sfblurscale"
