@@ -171,7 +171,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         list?.let { content.removeView(it) }
         list = AppLibraryList(launcher, textColor, u).also {
             it.setInsets(searchTop + ((SEARCH_H_PT + SEARCH_GAP_PT / 2) * u).toInt(), bars?.bottom ?: 0)
-            it.setApps(allApps)
+            // Gefüllt erst in showList: Die A–Z-Liste mit einer Zeile je App kostete beim Wischen zur
+            // Mediathek gut ein Drittel der Zeit im UI-Thread, sichtbar ist sie da nie (84c4b547)
             it.visibility = GONE
             content.addView(it, 0, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }

@@ -52,6 +52,9 @@ class AppLibraryList(
     private val index = LinearLayout(launcher)
     private val headers = LinkedHashMap<String, View>()
     private var apps: List<AppInfo> = emptyList()
+
+    // Gefaltete Namen (ohne Akzente, klein) je App, einmal je setApps statt bei jedem Vergleich (84c4b547)
+    private val folded = HashMap<AppInfo, String>()
     private val collator = Collator.getInstance()
 
     init {
@@ -74,8 +77,12 @@ class AppLibraryList(
 
     fun setApps(list: List<AppInfo>) {
         apps = list.sortedWith { a, b -> collator.compare(a.title.toString(), b.title.toString()) }
+        folded.clear()
+        apps.forEach { folded[it] = fold(it.title.toString()) }
         filter("")
     }
+
+    private fun foldedTitle(app: AppInfo) = folded.getOrPut(app) { fold(app.title.toString()) }
 
     /** Baut die Liste für [query]; leer = alle Apps mit Abschnitten und Buchstabenleiste. */
     fun filter(query: String) {
@@ -99,7 +106,7 @@ class AppLibraryList(
         } else {
             // Namensanfang, dann Wortanfang, dann irgendwo enthalten – jeweils alphabetisch
             val ranked = apps.mapNotNull { app ->
-                val name = fold(app.title.toString())
+                val name = foldedTitle(app)
                 when {
                     name.startsWith(q) -> 0 to app
                     name.split(' ', '-', '.').any { it.startsWith(q) } -> 1 to app
@@ -125,10 +132,10 @@ class AppLibraryList(
     }
 
     private fun fold(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD)
-        .replace(Regex("\\p{M}"), "").lowercase(Locale.getDefault())
+        .replace(MARKS, "").lowercase(Locale.getDefault())
 
     private fun sectionOf(app: AppInfo): String {
-        val first = fold(app.title.toString()).firstOrNull()?.uppercaseChar() ?: return "#"
+        val first = foldedTitle(app).firstOrNull()?.uppercaseChar() ?: return "#"
         return if (first in 'A'..'Z') first.toString() else "#"
     }
 
@@ -204,6 +211,7 @@ class AppLibraryList(
     }
 
     private companion object {
+        val MARKS = Regex("\\p{M}")
         const val SIDE_PT = 20f
         const val HEADER_PT = 13f
         const val HEADER_TOP_PT = 14f
