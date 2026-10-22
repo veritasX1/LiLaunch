@@ -25,7 +25,6 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.wallpaper.LiWallpaper
-import app.lawnchair.wallpaper.SystemBlur
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Launcher
@@ -174,12 +173,6 @@ class DebugFolder(private val launcher: Launcher) {
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Liquid Glass: ${li.material.LiGlas.moeglich()}")
             }
-            if (intent.hasExtra(EXTRA_SF_BLUR) || intent.hasExtra(EXTRA_SF_BLUR_SCALE)) {
-                SystemBlur.enabled = intent.getBooleanExtra(EXTRA_SF_BLUR, SystemBlur.enabled)
-                SystemBlur.radiusScale = intent.getFloatExtra(EXTRA_SF_BLUR_SCALE, SystemBlur.radiusScale)
-                (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
-                Log.d(TAG, "Compositor-Unschärfe: ${SystemBlur.enabled}, Faktor ${SystemBlur.radiusScale}")
-            }
             if (intent.hasExtra(EXTRA_VERSCHUB)) {
                 // Gummiband prüfen (1f1d6ac8): Startseite steht verschoben, das Glas muss die Tapete an der
                 // neuen Stelle zeigen – mit --ez muster true bleiben die Streifen am Bildschirm stehen
@@ -323,7 +316,5 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_VERSCHUB = "verschub"
         const val EXTRA_WOELBUNG = "woelbung"
         const val EXTRA_SHEET = "blatt"
-        const val EXTRA_SF_BLUR = "sfblur"
-        const val EXTRA_SF_BLUR_SCALE = "sfblurscale"
     }
 }

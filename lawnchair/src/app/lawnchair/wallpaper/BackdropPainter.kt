@@ -80,10 +80,6 @@ class BackdropPainter {
     private var filterDimmed = false
     private var filter: ColorFilter? = null
 
-    // Versuch 9e35469c: Blur-Region des Compositors ([SystemBlur]) und das Fenster, zu dem sie gehört
-    private var systemBlur: android.graphics.drawable.Drawable? = null
-    private var systemBlurRoot: Any? = null
-
     // Liquid Glass (5bcd0bf6), Typ Any, weil LiGlas.Pinsel erst ab Android 13 geladen werden darf
     private var glasPinsel: Any? = null
     private var glasArt: LiGlas? = null
@@ -173,32 +169,6 @@ class BackdropPainter {
         paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
         paint.colorFilter = filter(saturation, brightness, WallpaperDimView.isDimmed(host.context))
         return paint
-    }
-
-    /**
-     * Versuch 9e35469c: ohne eigene Fassung (Bild über das System gesetzt) die Unschärfe des
-     * Compositors unter [flaeche] (Leinwandkoordinaten von [host]), Radius nach Frost-Stufe von [glas].
-     * true = gezeichnet, dann darüber die Glas-Füllung statt der Ersatzplatte. Nur nach [paint] == null.
-     */
-    fun systemBlur(canvas: Canvas, host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float): Boolean {
-        if (!canvas.isHardwareAccelerated || LiWallpaper.surfaceBitmap() != null || !inLauncher(host) ||
-            !SystemBlur.available(host)
-        ) {
-            return false
-        }
-        val root = SystemBlur.root(host)
-        var drawable = systemBlur
-        if (drawable == null || root !== systemBlurRoot) {
-            drawable = SystemBlur.create(host) ?: return false
-            systemBlur = drawable
-            systemBlurRoot = root
-        }
-        val density = host.resources.displayMetrics.density
-        SystemBlur.configure(drawable, (glas.frostDp * density * SystemBlur.radiusScale).roundToInt().coerceAtLeast(1), ecke)
-        drawable.setBounds(flaeche.left.roundToInt(), flaeche.top.roundToInt(), flaeche.right.roundToInt(), flaeche.bottom.roundToInt())
-        drawable.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
-        drawable.draw(canvas)
-        return true
     }
 
     /**
