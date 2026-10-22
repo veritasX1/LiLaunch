@@ -99,8 +99,10 @@ public class BaseDepthController {
     // Der Ordner ändert den Radius in so vielen Stufen statt bei jedem Bild. Bis 0.2.200 sechs: Seit die
     // Startseite beim Ordner weichgezeichnet wird (8d0f6020), sprang die Unschärfe beim Schließen sichtbar
     // stufenweise zurück, die letzte Stufe nach dem Ordner – „zwei Animationen nacheinander“ (Olaf 22.10.)
-    private static final int FOLDER_BLUR_STEPS_DEFAULT = 24;
-    /** Messschalter (DEBUG_FOLDER --ei ordnerstufen <n>): Stufen der Ordner-Unschärfe, ≤ 0 = 24. */
+    // 12 als Mittelweg (Michelle 22.10., 120 Hz, Öffnen/Schließen: 24 Stufen Median 38/95. 57 ms,
+    // 6 Stufen 34/48 ms) – glatter als 6, günstiger als 24
+    private static final int FOLDER_BLUR_STEPS_DEFAULT = 12;
+    /** Messschalter (DEBUG_FOLDER --ei ordnerstufen <n>): Stufen der Ordner-Unschärfe, ≤ 0 = 12. */
     public static volatile int sDebugFolderBlurSteps = 0;
 
     // b/291401432

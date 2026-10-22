@@ -210,7 +210,7 @@ class DebugFolder(private val launcher: Launcher) {
             }
             if (intent.hasExtra(EXTRA_ORDNER_STUFEN)) {
                 com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps = intent.getIntExtra(EXTRA_ORDNER_STUFEN, 0)
-                Log.d(TAG, "Ordner-Unschärfe in ${com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps} Stufen (≤ 0 = 24)")
+                Log.d(TAG, "Ordner-Unschärfe in ${com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps} Stufen (≤ 0 = 12)")
             }
             if (intent.hasExtra(EXTRA_VERSCHUB)) {
                 // Gummiband prüfen (1f1d6ac8): Startseite steht verschoben, das Glas muss die Tapete an der
