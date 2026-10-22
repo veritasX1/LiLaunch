@@ -1668,7 +1668,6 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     // Die Verschiebung entsteht im PreDraw vor den Glas-Wächtern (sonst lief das Glas ein Bild hinterher,
     // Geisterbilder, 0.2.189) und nur aus den einfachen Kanteneffekten, nicht aus denen der Mediathek
     // oder von „Heute“ – die verschieben die Startseite selbst.
-    private final android.graphics.Canvas mRubberBandCanvas = new android.graphics.Canvas();
     private float mRubberBandPx = 0f;
     private static final float RUBBER_BAND_FACTOR = 0.5f;
     /** Messschalter (DEBUG_FOLDER --ef verschub <px>): Seiten fest um so viel verschoben, 0 = aus. */
@@ -1678,16 +1677,40 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return true;
     };
 
+    private long mRubberBandTime = 0L;
+    // Rückfedern nach dem Loslassen: Abklingzeit wie die iOS-Federung (~0,3 s bis fast in Ruhe)
+    private static final float RUBBER_BAND_TAU_MS = 70f;
+
+    /** Zugweite eines einfachen Kanteneffekts (0–1), 0 für die der Mediathek und von „Heute“. */
     private float rubberBandPull(EdgeEffectCompat edge) {
         if (edge == null || edge instanceof OverlayEdgeEffect || edge.isFinished()) return 0f;
-        edge.setSize(getHeight(), getWidth());
-        if (edge.draw(mRubberBandCanvas)) postInvalidateOnAnimation();
+        // Nicht edge.draw() aufrufen: Auf einer Leinwand ohne RenderNode beendet Android den Dehn-Effekt
+        // sofort (Zugweite 0) – so federte in 0.2.188–0.2.191 nichts (Michelle: Protokoll leer)
         return edge.getDistance();
     }
 
     private void updateRubberBand() {
-        float pull = mAllowOverScroll ? rubberBandPull(mEdgeGlowLeft) - rubberBandPull(mEdgeGlowRight) : 0f;
-        float px = sDebugVerschubPx != 0f ? sDebugVerschubPx : pull * getWidth() * RUBBER_BAND_FACTOR;
+        long now = android.os.SystemClock.uptimeMillis();
+        long dt = mRubberBandTime == 0L ? 16L : Math.min(64L, now - mRubberBandTime);
+        mRubberBandTime = now;
+        float px;
+        float pull = 0f;
+        if (sDebugVerschubPx != 0f) {
+            px = sDebugVerschubPx;
+        } else {
+            pull = mAllowOverScroll ? rubberBandPull(mEdgeGlowLeft) - rubberBandPull(mEdgeGlowRight) : 0f;
+            if (isHandlingTouch() && pull != 0f) {
+                px = pull * getWidth() * RUBBER_BAND_FACTOR;
+            } else {
+                // Losgelassen: Kanteneffekte zurücksetzen, Seite federt selbst zurück
+                if (pull != 0f) {
+                    if (!(mEdgeGlowLeft instanceof OverlayEdgeEffect)) mEdgeGlowLeft.finish();
+                    if (!(mEdgeGlowRight instanceof OverlayEdgeEffect)) mEdgeGlowRight.finish();
+                }
+                px = mRubberBandPx * (float) Math.exp(-dt / RUBBER_BAND_TAU_MS);
+                if (Math.abs(px) < 0.5f) px = 0f;
+            }
+        }
         if (px == mRubberBandPx) return;
         if (app.lawnchair.wallpaper.LiWallpaper.getDebugBackdropLog()) {
             Log.d("LiLaunchGummiband", "Zug " + pull + " → " + px + " px");
@@ -1696,6 +1719,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         for (int i = 0; i < getChildCount(); i++) {
             getChildAt(i).setTranslationX(px);
         }
+        if (px != 0f) postInvalidateOnAnimation();
     }
 
     @Override
