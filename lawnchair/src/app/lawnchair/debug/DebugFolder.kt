@@ -195,6 +195,19 @@ class DebugFolder(private val launcher: Launcher) {
                 com.android.launcher3.folder.Folder.sGlassOwnBackdrop = intent.getBooleanExtra(EXTRA_ORDNER_LINSE, false)
                 Log.d(TAG, "Offener Ordner mit eigener Tapeten-Linse: ${com.android.launcher3.folder.Folder.sGlassOwnBackdrop}")
             }
+            if (intent.hasExtra(EXTRA_WIDGET_TOENUNG) || intent.hasExtra(EXTRA_WIDGET_KONTRAST)) {
+                app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint =
+                    intent.getFloatExtra(EXTRA_WIDGET_TOENUNG, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint)
+                app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast =
+                    intent.getFloatExtra(EXTRA_WIDGET_KONTRAST, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast)
+                launcher.workspace.mapOverItems { _, view ->
+                    view.background?.invalidateSelf()
+                    view.invalidate()
+                    false
+                }
+                Log.d(TAG, "Widget: Tönung ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint}, " +
+                    "Kontrast ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast} (< 0 = Standard)")
+            }
             if (intent.hasExtra(EXTRA_VERSCHUB)) {
                 // Gummiband prüfen (1f1d6ac8): Startseite steht verschoben, das Glas muss die Tapete an der
                 // neuen Stelle zeigen – mit --ez muster true bleiben die Streifen am Bildschirm stehen
@@ -343,6 +356,8 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_RAND_GLANZ = "randglanz"
         const val EXTRA_FUELLUNG = "fuellung"
         const val EXTRA_RADIAL = "radial"
+        const val EXTRA_WIDGET_TOENUNG = "widgettoenung"
+        const val EXTRA_WIDGET_KONTRAST = "widgetkontrast"
         const val EXTRA_ORDNER_SAT = "ordnersat"
         const val EXTRA_ORDNER_HELL = "ordnerhell"
         const val EXTRA_ORDNER_LINSE = "ordnerlinse"

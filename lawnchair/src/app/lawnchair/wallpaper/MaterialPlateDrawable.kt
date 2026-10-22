@@ -124,6 +124,10 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         if (glassTint != 0) {
             fill.color = glassTint
             if (textContrast && glas != null) fill.alpha = (contrastAlpha(glas) * 255).toInt().coerceIn(0, 255)
+            if (fill.alpha == 0) {
+                drawGlassEdges(canvas)
+                return
+            }
             canvas.drawPath(path, fill)
             drawGlassEdges(canvas)
             return
@@ -143,10 +147,12 @@ class MaterialPlateDrawable @JvmOverloads constructor(
      * Widget wurde deutlich dunkler und blauer als Dock und Ordner (Olaf 22.10.: „farblich anders“).
      */
     private fun contrastAlpha(glas: LiGlas): Float {
-        val base = (glassTint ushr 24) / 255f
+        val base = if (debugWidgetTint >= 0f) debugWidgetTint else (glassTint ushr 24) / 255f
+        val verhaeltnis = if (debugWidgetKontrast >= 0f) debugWidgetKontrast.toDouble() else 3.0
+        if (verhaeltnis <= 1.0) return base
         val hellste = LiWallpaper.luminanzUnter(host, rect, glas.frostDp, true)
         if (hellste < 0) return base
-        val ziel = 1.05 / 3.0 - 0.05
+        val ziel = 1.05 / verhaeltnis - 0.05
         val noetig = if (hellste <= ziel) 0.0 else 1.0 - ziel / hellste
         return maxOf(base, noetig.toFloat()).coerceAtMost(0.65f)
     }
@@ -174,8 +180,21 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 
-    private companion object {
+    companion object {
+        /**
+         * Messschalter für die Widget-Glasplatte (be035c82, Olaf: Widget „milchig“): Mindesttönung 0–1
+         * (DEBUG_FOLDER --ef widgettoenung, < 0 = 20 %) und Kontrastziel für weiße Schrift
+         * (--ef widgetkontrast, < 0 = 3:1, ≤ 1 = keine Abdunklung nach Kontrast).
+         */
+        @JvmField
+        @Volatile
+        var debugWidgetTint = -1f
+
+        @JvmField
+        @Volatile
+        var debugWidgetKontrast = -1f
+
         // Platz für Randlinie (0,5) und Seitenkanten (höchstens 0,5) außen
-        const val RIM_INSET_DP = 1f
+        private const val RIM_INSET_DP = 1f
     }
 }
