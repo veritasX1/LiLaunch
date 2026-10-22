@@ -223,12 +223,31 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             icon.setTint(textColor)
             field.setCompoundDrawables(icon, null, null, null)
         }
-        field.background = glassPlate(field, SEARCH_RADIUS_PT * u)
-        field.setOnFocusChangeListener { _, focused -> if (focused) showList() }
+        // Kapsel wie am iPhone (halbrunde Enden), Lupe und Hinweis in Ruhe mittig, beim Tippen links
+        field.background = glassPlate(field, SEARCH_RADIUS_PT * u, capsule = true)
+        val sidePad = (12 * u).toInt()
+        fun centerHint() {
+            val icon = field.compoundDrawables[0]
+            val leer = field.text.isNullOrEmpty() && !field.hasFocus()
+            val left = if (leer && field.width > 0) {
+                val inhalt = (icon?.bounds?.width() ?: 0) + field.compoundDrawablePadding +
+                    field.paint.measureText(field.hint?.toString().orEmpty())
+                ((field.width - inhalt) / 2f).toInt().coerceAtLeast(sidePad)
+            } else {
+                sidePad
+            }
+            if (field.paddingLeft != left) field.setPadding(left, 0, sidePad, 0)
+        }
+        field.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> centerHint() }
+        field.setOnFocusChangeListener { _, focused ->
+            centerHint()
+            if (focused) showList()
+        }
         field.addTextChangedListener(object : android.text.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: android.text.Editable?) {
+                centerHint()
                 list?.filter(s?.toString().orEmpty())
             }
         })
@@ -296,13 +315,16 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
 
     // LiLaunch (f5290c23): Suchfeld, Kategorie-Kacheln und aufgeklappte Kategorie als Liquid Glass
     // (LiGlas.REGULAR wie das Ordnerfenster); ohne Glas oder Unschärfe die bisherige Tönung
-    private fun glassPlate(host: View, radius: Float) = app.lawnchair.wallpaper.MaterialPlateDrawable(
-        host, li.material.LiMaterial.REGULAR, radius,
-        glas = li.material.LiGlas.REGULAR,
-        fallback = launcher.getColor(R.color.lilaunch_folder_plate_tint),
-        // Glas am iPhone ≈ +27 je Kanal heller als der Grund (Michelle 21.10.) ≈ Weiß 14 %
-        glassTint = 0x24FFFFFF,
-    )
+    private fun glassPlate(host: View, radius: Float, capsule: Boolean = false, seitlich: Boolean = false) =
+        app.lawnchair.wallpaper.MaterialPlateDrawable(
+            host, li.material.LiMaterial.REGULAR, radius,
+            glas = li.material.LiGlas.REGULAR,
+            capsule = capsule,
+            fallback = launcher.getColor(R.color.lilaunch_folder_plate_tint),
+            // Glas am iPhone ≈ +27 je Kanal heller als der Grund (Michelle 21.10.) ≈ Weiß 14 %
+            glassTint = 0x24FFFFFF,
+            lichtSeitlich = seitlich,
+        )
 
     private fun tile(category: Category, apps: List<AppInfo>, u: Float): View {
         val column = LinearLayout(launcher)
@@ -310,7 +332,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         column.gravity = Gravity.CENTER_HORIZONTAL
         val tileSize = (TILE_PT * u).toInt()
         val box = FrameLayout(launcher)
-        box.background = glassPlate(box, TILE_RADIUS_PT * u)
+        // Glanz an den senkrechten Seiten wie die iPhone-Kacheln (Michelle 22.10., ios265_mediathek)
+        box.background = glassPlate(box, TILE_RADIUS_PT * u, seitlich = true)
         val icon = (ICON_PT * u).toInt()
         val pad = TILE_PAD_PT * u
         val step = (ICON_PT + ICON_GAP_PT) * u

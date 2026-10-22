@@ -175,11 +175,12 @@ class BackdropPainter {
      * Lichtkante des Glases über den Tönungsschichten, null ohne Glas (Android < 13, Messschalter).
      * Nur nach [paint] mit demselben [glas] aufrufen.
      */
-    fun glasKante(canvas: Canvas, host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float): Paint? {
+    @JvmOverloads
+    fun glasKante(canvas: Canvas, host: View, glas: LiGlas, flaeche: RectF, ecke: Float, alpha: Float, seitlich: Boolean = false): Paint? {
         if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         // RuntimeShader nur auf Hardware-Leinwand (Software: drawToBitmap, Michelle 0.2.128)
         if (!canvas.isHardwareAccelerated) return null
-        return pinsel(glas).kante(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context))
+        return pinsel(glas).kante(host.context, flaeche, ecke, alpha, LiMaterial.istDunkel(host.context), seitlich)
     }
 
     /**

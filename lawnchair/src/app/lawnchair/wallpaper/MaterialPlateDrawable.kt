@@ -61,6 +61,8 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     private val textContrast: Boolean = false,
     private val rimOutside: Boolean = false,
     private val shadow: Boolean = false,
+    /** Glanz an den senkrechten Kanten (Licht von der Seite), z. B. Kacheln der App-Mediathek. */
+    private val lichtSeitlich: Boolean = false,
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
@@ -150,7 +152,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
     /** Innenglanz, Lichtkante und Randlinie des Glases, auch über der Ersatzfläche. */
     private fun drawGlassEdges(canvas: Canvas) {
         val glas = glas ?: return
-        backdrop.glasKante(canvas, host, glas, rect, corner, 1f)?.let { canvas.drawPath(path, it) }
+        backdrop.glasKante(canvas, host, glas, rect, corner, 1f, lichtSeitlich)?.let { canvas.drawPath(path, it) }
         backdrop.glasBurn(canvas, host, glas, rect, corner, 1f)?.let { canvas.drawPath(path, it) }
         if (rimOutside) {
             backdrop.glasRandZeichnen(canvas, host, glas, path, rect, 1f)
