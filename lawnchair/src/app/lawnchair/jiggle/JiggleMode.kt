@@ -606,6 +606,31 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     }
 
     /**
+     * Schriftfarbe einer Glaskapsel nach der Helligkeit des Glasausschnitts darunter: Schwarz oder Weiß, je
+     * nachdem was den höheren Kontrast hat (WCAG, Kipppunkt bei L ≈ 0,18). Ohne Fassung bleibt die Farbe.
+     */
+    private fun adaptiveLabel(label: TextView, inset: Int) {
+        val rect = android.graphics.RectF()
+        var hell: Boolean? = null
+        val listener = android.view.ViewTreeObserver.OnPreDrawListener {
+            rect.set(0f, inset.toFloat(), label.width.toFloat(), (label.height - inset).toFloat())
+            val l = app.lawnchair.wallpaper.LiWallpaper.luminanzUnter(label, rect, li.material.LiGlas.KLEIN.frostDp, false)
+            if (l >= 0) {
+                val jetzt = l > LABEL_KIPPPUNKT
+                if (jetzt != hell) {
+                    hell = jetzt
+                    label.setTextColor(if (jetzt) Color.BLACK else Color.WHITE)
+                }
+            }
+            true
+        }
+        label.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = v.viewTreeObserver.addOnPreDrawListener(listener)
+            override fun onViewDetachedFromWindow(v: View) = v.viewTreeObserver.removeOnPreDrawListener(listener)
+        })
+    }
+
+    /**
      * Kapsel-Knopf wie „Bearbeiten“/„Fertig“, auch für die Seitenübersicht. [prominent]: getönt wie
      * iOS 27 „Fertig“ (Kit „Regular – Small, Prominent=True“, LiGlas.GETOENT, Schrift weiß).
      */
@@ -639,6 +664,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             )
             // Prüfliste 15: Glas leuchtet unter dem Finger und federt beim Drücken (GlassPress)
             app.lawnchair.ui.GlassPress.install(this) { x, y, s -> plate.setFinger(x, y, s) }
+            // Schrift auf klarem Glas nach dem Grund wie iOS (6d191e64: „Bearbeiten“ schwarz auf dunklem Bild)
+            if (!prominent) adaptiveLabel(this, visualInset)
             background = InsetDrawable(
                 plate,
                 0,
@@ -719,6 +746,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val WIGGLE_PERIOD_SPREAD_MS = 25.0
         // Anteil der dritten Oberschwingung: flacht die Spitzen ab (Verweilen an den Umkehrpunkten)
         private const val WIGGLE_DWELL = 0.12
+        // Kontrast Weiß und Schwarz gleich bei Leuchtdichte ≈ 0,18 (1,05/(L+0,05) = (L+0,05)/0,05)
+        private const val LABEL_KIPPPUNKT = 0.18
         // Kreisbahn des Mittelpunkts (SE 2: ±0,9 / ±1,3 px = ±0,45 / ±0,65 pt), Erstwerte zum Eichen
         private const val WIGGLE_ORBIT_X_DP = 0.5
         private const val WIGGLE_ORBIT_Y_DP = 0.7
