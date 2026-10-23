@@ -386,7 +386,7 @@ object LiWallpaper {
         return (GLASS_FROSTS + GRUND_FROST + KYANT_FROSTS).associateWith { frost ->
             val sigma = when {
                 // Kyants Glas (LiGlas.kyant): Fassung so unscharf wie Kyants blur(radius) – σ nach Skia
-                frost in KYANT_FROSTS -> li.material.LiGlasKyant.frostSigmaDp(frost - 100f, density)
+                KYANT_FROSTS.any { it == frost } -> li.material.LiGlasKyant.frostSigmaDp(frost - 100f, density)
                 glassSigmaOverrideDp > 0f -> glassSigmaOverrideDp
                 frost == GRUND_FROST -> GLASS_SIGMA_GROSS_DP
                 (stufenSigmaDp[frost] ?: 0f) > 0f -> stufenSigmaDp[frost]!!
