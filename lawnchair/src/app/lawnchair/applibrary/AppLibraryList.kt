@@ -45,6 +45,8 @@ class AppLibraryList(
     private val launcher: LawnchairLauncher,
     private val textColor: Int,
     private val unit: Float,
+    /** Gedrückthalten einer Zeile (ffc0c1bf): Menü und Ziehen auf den Home-Bildschirm, mit dem Symbol als Ziehbild. */
+    private val onLongPress: (View, AppInfo) -> Boolean = { _, _ -> false },
 ) : FrameLayout(launcher) {
 
     private val scroll = ScrollView(launcher)
@@ -172,6 +174,8 @@ class AppLibraryList(
         row.tag = app
         row.isClickable = true
         row.setOnClickListener { launcher.startActivitySafely(icon, app.intent, app) }
+        icon.tag = app
+        row.setOnLongClickListener { onLongPress(icon, app) }
         row.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (ROW_H_PT * unit).toInt())
         return row
     }

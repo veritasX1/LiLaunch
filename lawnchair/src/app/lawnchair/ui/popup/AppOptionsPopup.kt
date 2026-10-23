@@ -22,6 +22,7 @@ import android.content.pm.ShortcutInfo
 import android.graphics.Rect
 import android.graphics.RectF
 import android.util.Log
+import android.view.View
 import androidx.core.content.ContextCompat
 import app.lawnchair.LawnchairLauncher
 import com.android.launcher3.AbstractFloatingView
@@ -49,10 +50,25 @@ object AppOptionsPopup {
 
     @JvmStatic
     fun show(launcher: LawnchairLauncher, icon: BubbleTextView): DragOptions.PreDragCondition? {
-        // Ein offener Ordner darf darunter liegen (Apps im Ordner zeigen das Menü wie bei iOS)
-        val others = AbstractFloatingView.TYPE_ALL and AbstractFloatingView.TYPE_FOLDER.inv()
-        if (AbstractFloatingView.getTopOpenViewWithType(launcher, others) != null) return null
         val info = icon.tag as? ItemInfo ?: return null
+        return show(launcher, icon, info, iconRect(launcher, icon))
+    }
+
+    /**
+     * ffc0c1bf: dasselbe Menü für Symbole, die keine BubbleTextView sind (App-Mediathek: Kacheln, aufgeklappte
+     * Kategorie, A–Z-Liste). [anchor] in DragLayer-Koordinaten; [under]: Arten offener Ebenen, die darunter
+     * liegen dürfen (die Mediathek ist selbst eine).
+     */
+    fun show(
+        launcher: LawnchairLauncher,
+        icon: View,
+        info: ItemInfo,
+        anchor: RectF,
+        under: Int = AbstractFloatingView.TYPE_FOLDER,
+    ): DragOptions.PreDragCondition? {
+        // Ein offener Ordner darf darunter liegen (Apps im Ordner zeigen das Menü wie bei iOS)
+        val others = AbstractFloatingView.TYPE_ALL and under.inv()
+        if (AbstractFloatingView.getTopOpenViewWithType(launcher, others) != null) return null
         // 36df8ebd: dasselbe Menü auch in App-Mediathek, Suche und Private Space; dort wie die iOS-
         // App-Mediathek „App löschen“ statt „Home-Bildschirm bearbeiten“/„App entfernen“
         val onHomeGrid = info.container == LauncherSettings.Favorites.CONTAINER_DESKTOP ||
@@ -138,7 +154,7 @@ object AppOptionsPopup {
             override fun prepare() = launcher.prepareMenuBackdrop()
             override fun setProgress(progress: Float) = launcher.setFolderBlurProgress(progress)
         }
-        menu.show(launcher.dragLayer, iconRect(launcher, icon), items, lifted = icon, backdrop = backdrop)
+        menu.show(launcher.dragLayer, anchor, items, lifted = icon, backdrop = backdrop)
         val threshold = launcher.resources.getDimensionPixelSize(R.dimen.deep_shortcuts_start_drag_threshold)
         return object : DragOptions.PreDragCondition {
             override fun shouldStartDrag(distanceDragged: Double) = distanceDragged > threshold

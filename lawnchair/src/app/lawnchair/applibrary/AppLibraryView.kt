@@ -173,7 +173,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             })
         }
         list?.let { content.removeView(it) }
-        list = AppLibraryList(launcher, textColor, u).also {
+        list = AppLibraryList(launcher, textColor, u, ::startDrag).also {
             it.setInsets(searchTop + ((SEARCH_H_PT + SEARCH_GAP_PT / 2) * u).toInt(), bars?.bottom ?: 0)
             // Gefüllt erst in showList: Die A–Z-Liste mit einer Zeile je App kostete beim Wischen zur
             // Mediathek gut ein Drittel der Zeit im UI-Thread, sichtbar ist sie da nie (84c4b547)
@@ -410,7 +410,41 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         view.contentDescription = app.title
         view.tag = app
         view.setOnClickListener { launcher.startActivitySafely(it, app.intent, app) }
+        view.setOnLongClickListener { startDrag(it, app) }
         return view
+    }
+
+    /**
+     * ffc0c1bf (Olaf: „von überall aus, wo die apps in einer übersicht angezeigt werden … gedrückt halten … auf dem
+     * homescreen ablegen“): Gedrückthalten zeigt das Menü der App wie iOS, Weiterziehen schließt Menü und Mediathek
+     * und legt die App auf einer Home-Seite ab – derselbe Weg wie aus der Alle-Apps-Ansicht ([launcher].appsView als
+     * Quelle). [view] trägt die App als tag und ist das, was mitwandert.
+     */
+    fun startDrag(view: View, app: AppInfo): Boolean {
+        if (!com.android.launcher3.touch.ItemLongClickListener.canStartDrag(launcher) || launcher.workspace.isSwitchingState) return false
+        val onScreen = android.graphics.Rect()
+        val scale = launcher.dragLayer.getDescendantRectRelativeToSelf(view, onScreen)
+        val anchor = RectF(onScreen.left.toFloat(), onScreen.top.toFloat(), onScreen.left + view.width * scale, onScreen.top + view.height * scale)
+        val options = com.android.launcher3.dragndrop.DragOptions()
+        options.preDragCondition = app.lawnchair.ui.popup.AppOptionsPopup.show(launcher, view, app, anchor,
+            under = TYPE_FOLDER or TYPE_OPTIONS_POPUP_DIALOG)
+        view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        val dragController = launcher.dragController
+        dragController.addDragListener(object : com.android.launcher3.dragndrop.DragController.DragListener {
+            override fun onDragStart(dragObject: com.android.launcher3.DropTarget.DragObject, options: com.android.launcher3.dragndrop.DragOptions) {
+                // Erst beim Weiterziehen (nach dem Menü) gibt die Mediathek den Home-Bildschirm frei, wie iOS
+                view.visibility = INVISIBLE
+                collapse()
+                close(true)
+            }
+
+            override fun onDragEnd() {
+                view.visibility = VISIBLE
+                dragController.removeDragListener(this)
+            }
+        })
+        launcher.workspace.beginDragShared(view, launcher.appsView, options)
+        return true
     }
 
     /** Aufgeklappte Kategorie (ohne Apple-Beleg): Name und alle Apps im 4er-Raster auf einer Platte. */
