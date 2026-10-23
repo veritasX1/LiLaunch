@@ -156,7 +156,7 @@ class DebugFolder(private val launcher: Launcher) {
                 intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM) || intent.hasExtra(EXTRA_LINSE_ANTEIL) ||
                 intent.hasExtra(EXTRA_FLAECHEN_GLANZ) || intent.hasExtra(EXTRA_RAND_GLANZ) ||
                 intent.hasExtra(EXTRA_FUELLUNG) || intent.hasExtra(EXTRA_RADIAL) || intent.hasExtra(EXTRA_LUPE) ||
-                intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_GLANZLICHT) || intent.hasExtra(EXTRA_GLANZ_BUENDEL) || intent.hasExtra(EXTRA_SNELLIUS) || intent.hasExtra(EXTRA_GLAS_SAT) || intent.hasExtra(EXTRA_INNENGLANZ) || intent.hasExtra(EXTRA_RAND_EXPO) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE) ||
+                intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_GLANZLICHT) || intent.hasExtra(EXTRA_GLANZ_BUENDEL) || intent.hasExtra(EXTRA_SNELLIUS) || intent.hasExtra(EXTRA_GLAS_SAT) || intent.hasExtra(EXTRA_INNENGLANZ) || intent.hasExtra(EXTRA_RAND_EXPO) || intent.hasExtra(EXTRA_FINGER_STAERKE) || intent.hasExtra(EXTRA_FINGER_X) || intent.hasExtra(EXTRA_FINGER_Y) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE) ||
                 intent.hasExtra(EXTRA_KANTE) || intent.hasExtra(EXTRA_RANDLINIE)
             ) {
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
@@ -178,6 +178,9 @@ class DebugFolder(private val launcher: Launcher) {
                 if (intent.hasExtra(EXTRA_GLAS_SAT)) li.material.LiGlas.debugSaettigung = intent.getFloatExtra(EXTRA_GLAS_SAT, -1f)
                 if (intent.hasExtra(EXTRA_INNENGLANZ)) li.material.LiGlas.debugInnenglanz = intent.getFloatExtra(EXTRA_INNENGLANZ, -1f)
                 if (intent.hasExtra(EXTRA_RAND_EXPO)) li.material.LiGlas.debugRandExpo = intent.getFloatExtra(EXTRA_RAND_EXPO, -1f)
+                if (intent.hasExtra(EXTRA_FINGER_STAERKE)) li.material.LiGlas.debugFingerStaerke = intent.getFloatExtra(EXTRA_FINGER_STAERKE, -1f)
+                if (intent.hasExtra(EXTRA_FINGER_X)) li.material.LiGlas.debugFingerX = intent.getFloatExtra(EXTRA_FINGER_X, 0.5f)
+                if (intent.hasExtra(EXTRA_FINGER_Y)) li.material.LiGlas.debugFingerY = intent.getFloatExtra(EXTRA_FINGER_Y, 0.5f)
                 if (intent.hasExtra(EXTRA_STAERKE_ZU_FASE)) li.material.LiGlas.debugStaerkeZuFase = intent.getFloatExtra(EXTRA_STAERKE_ZU_FASE, -1f)
                 if (intent.hasExtra(EXTRA_KANTE)) li.material.LiGlas.debugKante = intent.getFloatExtra(EXTRA_KANTE, -1f)
                 if (intent.hasExtra(EXTRA_RANDLINIE)) li.material.LiGlas.debugRandlinie = intent.getFloatExtra(EXTRA_RANDLINIE, -1f)
@@ -202,13 +205,14 @@ class DebugFolder(private val launcher: Launcher) {
             }
             if (intent.hasExtra(EXTRA_ORDNER_SAT) || intent.hasExtra(EXTRA_ORDNER_HELL)) {
                 // Geschlossener Ordner eichen (f4de4c32): Sättigung und Helligkeit des Ausschnitts
-                com.android.launcher3.folder.PreviewBackground.sFolderSaturation =
-                    intent.getFloatExtra(EXTRA_ORDNER_SAT, com.android.launcher3.folder.PreviewBackground.sFolderSaturation)
-                com.android.launcher3.folder.PreviewBackground.sFolderBrightness =
-                    intent.getFloatExtra(EXTRA_ORDNER_HELL, com.android.launcher3.folder.PreviewBackground.sFolderBrightness)
+                // (< 0 = Variante ORDNER, 7c528076)
+                app.lawnchair.wallpaper.LiGlasFlaeche.debugOrdnerSaettigung =
+                    intent.getFloatExtra(EXTRA_ORDNER_SAT, app.lawnchair.wallpaper.LiGlasFlaeche.debugOrdnerSaettigung)
+                app.lawnchair.wallpaper.LiGlasFlaeche.debugOrdnerHelligkeit =
+                    intent.getFloatExtra(EXTRA_ORDNER_HELL, app.lawnchair.wallpaper.LiGlasFlaeche.debugOrdnerHelligkeit)
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
-                Log.d(TAG, "Ordner: Sättigung ${com.android.launcher3.folder.PreviewBackground.sFolderSaturation}, " +
-                    "Helligkeit ${com.android.launcher3.folder.PreviewBackground.sFolderBrightness}")
+                Log.d(TAG, "Ordner: Sättigung ${app.lawnchair.wallpaper.LiGlasFlaeche.debugOrdnerSaettigung}, " +
+                    "Helligkeit ${app.lawnchair.wallpaper.LiGlasFlaeche.debugOrdnerHelligkeit} (< 0 = Variante)")
             }
             if (intent.hasExtra(EXTRA_ORDNER_LINSE)) {
                 com.android.launcher3.folder.Folder.sGlassOwnBackdrop = intent.getBooleanExtra(EXTRA_ORDNER_LINSE, false)
@@ -407,6 +411,9 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_INNENGLANZ = "innenglanz"
         const val EXTRA_MUSTERSEITE = "musterseite"
         const val EXTRA_RAND_EXPO = "randexpo"
+        const val EXTRA_FINGER_STAERKE = "fingerstaerke"
+        const val EXTRA_FINGER_X = "fingerx"
+        const val EXTRA_FINGER_Y = "fingery"
         const val EXTRA_STAERKE_ZU_FASE = "staerkezufase"
         const val EXTRA_KANTE = "kante"
         const val EXTRA_RANDLINIE = "randlinie"
