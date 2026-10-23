@@ -88,7 +88,6 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.FloatingIconViewCompanion;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
 
-import app.lawnchair.wallpaper.BackdropPainter;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -118,8 +117,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Thunk BubbleTextView mFolderName;
 
     PreviewBackground mBackground = new PreviewBackground(getContext());
-    // LiLaunch: Ausschnitt der unscharfen Fassung folgt der Lage auf dem Bildschirm
-    private final BackdropPainter mBackdrop = new BackdropPainter();
     private boolean mBackgroundIsVisible = true;
 
     FolderGridOrganizer mPreviewVerifier;
@@ -170,7 +167,6 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     }
 
     private void init() {
-        mBackdrop.watch(this);
         mLongPressHelper = new CheckLongPressHelper(this);
         mPreviewLayoutRule = new ClippedFolderIconLayoutRule();
         mPreviewItemManager = new PreviewItemManager(this);
@@ -608,8 +604,8 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         mPreviewItemManager.recomputePreviewDrawingParams();
 
         if (!mBackground.drawingDelegated()) {
-            // LiLaunch: Platte zeigt den Ausschnitt der unscharfen Fassung dahinter
-            mBackground.drawBackground(canvas, mBackdrop, this, -getScrollX(), -getScrollY());
+            // LiLaunch: Platte aus dem Glas-Baustein (Variante ORDNER, 7c528076)
+            mBackground.drawBackground(canvas, this, -getScrollX(), -getScrollY());
         }
 
         if (mCurrentPreviewItems.isEmpty() && !mAnimating) return;

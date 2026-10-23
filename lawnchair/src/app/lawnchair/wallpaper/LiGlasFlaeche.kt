@@ -89,7 +89,8 @@ class GlasForm private constructor(val eckePx: Float, val kapsel: Boolean, val n
  * „wir brauchen MATERIAL … dann ist alles einheitlich“). [glas] null = kein Liquid Glass (Menü: gemessen
  * fast deckend, Michelle 21.10.), [stufe] gibt Sättigung, Helligkeit und Ersatzfläche, [ersatz] die Farbe
  * ohne Fassung oder Unschärfe (0 = Ersatzfläche der Stufe), [ersatzOhneFassung] die Farbe, wenn die
- * Unschärfe ginge, aber die Fassung fehlt (fremdes Bild), 0 = wie [ersatz].
+ * Unschärfe ginge, aber die Fassung fehlt (fremdes Bild), 0 = wie [ersatz]. [saettigung]/[helligkeit] ≥ 0
+ * ersetzen die Werte der Stufe für den Ausschnitt.
  */
 enum class GlasVariante(
     val glas: LiGlas?,
@@ -98,6 +99,8 @@ enum class GlasVariante(
     val randAussen: Boolean = false,
     val schatten: Boolean = false,
     val lichtSeitlich: Boolean = false,
+    private val saettigung: Float = -1f,
+    private val helligkeit: Float = -1f,
     private val ersatzFarbe: (Context) -> Int = { 0 },
     private val ersatzOhneFassungFarbe: (Context) -> Int = { 0 },
 ) {
@@ -145,6 +148,20 @@ enum class GlasVariante(
         ersatzOhneFassungFarbe = { ColorUtils.setAlphaComponent(LiMaterial.DOCK.ersatz(it), 153) },
     ),
 
+    /**
+     * Ordnersymbol und gezogener Ordner (ad026645: Innenglanz und Rand von „Small, Active=True“).
+     * Ausschnitt unverändert, Sättigung/Helligkeit 1 (58b4ac27, 0.2.212: klar wie die physischen Vorlagen;
+     * Messschalter --ef ordnersat / --ef ordnerhell). Ohne Fassung durchscheinend wie das Dock (#99…,
+     * Michelle 0.2.126); bei Symbolstil „Dunkel“/„Eingefärbt“ die dunkle Platte (Michelle 0.2.60).
+     */
+    ORDNER(
+        LiGlas.ORDNER, LiMaterial.ORDNER, GlasFuellung.Schichten, saettigung = 1f, helligkeit = 1f,
+        ersatzFarbe = { ctx ->
+            app.lawnchair.icons.LiIconStyle.colors(ctx)?.let { ColorUtils.setAlphaComponent(it[0], 0x8C) } ?: 0
+        },
+        ersatzOhneFassungFarbe = { ColorUtils.setAlphaComponent(ORDNER.ersatz(it), 0x99) },
+    ),
+
     /** Blätter (Anpassen, Widget-Galerie): großes Glas, unten gerade. */
     BLATT(LiGlas.GROSS, LiMaterial.THICK, GlasFuellung.Schichten),
 
@@ -165,6 +182,19 @@ enum class GlasVariante(
     ;
 
     fun ersatz(context: Context): Int = ersatzFarbe(context).takeIf { it != 0 } ?: stufe.ersatz(context)
+
+    /** Sättigung des Ausschnitts: Variante, Messschalter (Ordner), sonst die Stufe. */
+    fun saettigung(rezept: LiMaterial.Rezept): Float = when {
+        this == ORDNER && LiGlasFlaeche.debugOrdnerSaettigung >= 0f -> LiGlasFlaeche.debugOrdnerSaettigung
+        saettigung >= 0f -> saettigung
+        else -> rezept.saettigung
+    }
+
+    fun helligkeit(rezept: LiMaterial.Rezept): Float = when {
+        this == ORDNER && LiGlasFlaeche.debugOrdnerHelligkeit >= 0f -> LiGlasFlaeche.debugOrdnerHelligkeit
+        helligkeit >= 0f -> helligkeit
+        else -> rezept.helligkeit
+    }
 
     fun ersatzOhneFassung(context: Context): Int = ersatzOhneFassungFarbe(context).takeIf { it != 0 } ?: ersatz(context)
 }
@@ -204,6 +234,12 @@ class LiGlasFlaeche(
     // Eigene Fläche statt der Grenzen ([setFlaeche]): kein Einzug für den Rand außen
     private var exakt = false
 
+    // Eigener Umriss ([setPfad]), die Form zählt dann nicht
+    private var eigenerPfad = false
+
+    // Verschiebung der Leinwand gegenüber dem Host ([setVersatz]), sonst sein Scroll
+    private var versatz: android.graphics.PointF? = null
+
     init {
         alle.add(this)
     }
@@ -229,7 +265,26 @@ class LiGlasFlaeche(
         umriss()
     }
 
+    /**
+     * Eigener Umriss in Leinwand-Koordinaten (Ordner in Symbolform), [flaeche] umschließt ihn, [eckePx] ist
+     * die Ecke für Linse und Kanten. Für Aufrufer, die selbst zeichnen.
+     */
+    fun setPfad(pfad: Path, flaeche: RectF, eckePx: Float) {
+        exakt = true
+        eigenerPfad = true
+        path.set(pfad)
+        rect.set(flaeche)
+        corner = eckePx
+    }
+
+    /** Die Leinwand ist gegenüber dem Host um ([dx], [dy]) verschoben (Ordner-Platte unter der Zelle). */
+    fun setVersatz(dx: Float, dy: Float) {
+        val v = versatz ?: android.graphics.PointF().also { versatz = it }
+        v.set(dx, dy)
+    }
+
     private fun umriss() {
+        if (eigenerPfad) return
         path.reset()
         corner = if (form.kapsel) rect.height() / 2f else form.eckePx
         val c = corner
@@ -271,8 +326,10 @@ class LiGlasFlaeche(
         val grund = grund()
         val unschaerfe = LiMaterialRegel.unschaerfeMoeglich(context)
         val paint = if (unschaerfe) {
+            val v = versatz
             backdrop.paint(
-                host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), deckkraft, rezept.saettigung, rezept.helligkeit,
+                host, v?.x ?: -host.scrollX.toFloat(), v?.y ?: -host.scrollY.toFloat(), deckkraft,
+                variante.saettigung(rezept), variante.helligkeit(rezept),
                 glas, rect, corner, canvas,
                 radialErlaubt = grund?.glasGrundUnscharf != true,
                 quelle = grund?.glasQuelle(),
@@ -377,6 +434,15 @@ class LiGlasFlaeche(
         @JvmField
         @Volatile
         var debugWidgetTint = -1f
+
+        /** Messschalter Ordner (f4de4c32): Sättigung und Helligkeit des Ausschnitts, < 0 = Variante. */
+        @JvmField
+        @Volatile
+        var debugOrdnerSaettigung = -1f
+
+        @JvmField
+        @Volatile
+        var debugOrdnerHelligkeit = -1f
 
         @JvmField
         @Volatile

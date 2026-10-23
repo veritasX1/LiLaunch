@@ -61,9 +61,7 @@ import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
 import app.lawnchair.theme.color.tokens.ColorTokens;
 import app.lawnchair.util.LawnchairUtilsKt;
-import app.lawnchair.wallpaper.BackdropPainter;
 import li.material.LiMaterial;
-import li.material.LiMaterialRegel;
 
 /**
  * This object represents a FolderIcon preview background. It stores drawing /
@@ -111,19 +109,16 @@ public class PreviewBackground extends DelegatedCellDrawing {
     // LiLaunch: Platte mit Ausschnitt der unscharfen Fassung (nur Standardfarbe, nicht in Alle Apps)
     private boolean mUseBackdrop;
     private int mBackdropTint;
-    // LiLaunch: Im hellen Dock hob sich die Platte kaum ab (30 % Weiß auf 35 % Weiß, Michelle d1380214) –
-    // dort leicht abgedunkelt wie bei iOS 18; null bei Dunkel/Eingefärbt (dort ist sie schon dunkel)
-    private Integer mDockBackdropTint;
-    private int mFallbackPlateColor;
-    private static final int FALLBACK_PLATE_ALPHA = 0x8C;
     private static final int DARK_PLATE_TINT_ALPHA = 0xB3;
-    private final BackdropPainter mDelegateBackdrop = new BackdropPainter();
+    // LiLaunch: Glas-Baustein (7c528076, Variante ORDNER) je Host – Symbol und Zeichnung unter der Zelle
+    @Nullable private app.lawnchair.wallpaper.LiGlasFlaeche mIconGlas;
+    @Nullable private app.lawnchair.wallpaper.LiGlasFlaeche mDelegateGlas;
+    @Nullable private View mDelegateGlasHost;
+    private final android.graphics.Path mGlassPath = new android.graphics.Path();
     // LiLaunch: Liquid Glass klein (5bcd0bf6), Fläche der Platte in Leinwandkoordinaten
     private final android.graphics.RectF mGlassBounds = new android.graphics.RectF();
     /** Eckenradius der Ordnerform im Verhältnis zum halben Durchmesser (iOS-Symbolform ≈ 22,5 % der Seite). */
     private static final float GLASS_CORNER_FACTOR = 0.45f;
-    /** Deckkraft der Rückfall-Platte bei fremdem Bild, wie die Dock-Platte (#99 = 60 %). */
-    private static final int FALLBACK_TRANSLUCENT_ALPHA = 0x99;
     private final int[] mTempCellPoint = new int[2];
 
     // When the PreviewBackground is drawn under an icon (for creating a folder) the
@@ -192,7 +187,7 @@ public class PreviewBackground extends DelegatedCellDrawing {
         if (mDrawingDelegate != null && mDelegateCellX >= 0 && mDelegateCellY >= 0) {
             // Leinwand der CellLayout, auf die Zelle verschoben (siehe CellLayout.onDraw)
             mDrawingDelegate.cellToPoint(mDelegateCellX, mDelegateCellY, mTempCellPoint);
-            drawBackground(canvas, mDelegateBackdrop, mDrawingDelegate,
+            drawBackground(canvas, mDrawingDelegate,
                     mTempCellPoint[0] - mDrawingDelegate.getScrollX(),
                     mTempCellPoint[1] - mDrawingDelegate.getScrollY());
         } else {
@@ -229,16 +224,10 @@ public class PreviewBackground extends DelegatedCellDrawing {
                         && ((FolderIcon) invalidateDelegate).isInAppDrawer());
         // LiMaterial ORDNER (54abdfce): nicht in Apples Vorlage, eine Schicht mit LiLaunch-Werten
         mBackdropTint = LiMaterial.ORDNER.rezept(context).getSchichten().get(0).getFarbe();
-        mDockBackdropTint = context.getColor(R.color.lilaunch_folder_plate_tint_dock);
-        // Ohne vorab unscharfe Fassung: helles Material wie das Dock statt nur 24 % Abdunklung –
-        // auf einem dunklen, unruhigen Foto war die Platte sonst unsichtbar (Michelle 0.2.42)
-        mFallbackPlateColor = LiMaterial.ORDNER.ersatz(context);
         // LiLaunch: Bei „Dunkel“/„Eingefärbt“ ist die Platte dunkel wie bei iOS 18 (Michelle 0.2.60)
         int[] liColors = app.lawnchair.icons.LiIconStyle.INSTANCE.colors(context);
         if (liColors != null) {
             mBackdropTint = ColorUtils.setAlphaComponent(liColors[0], DARK_PLATE_TINT_ALPHA);
-            mFallbackPlateColor = ColorUtils.setAlphaComponent(liColors[0], FALLBACK_PLATE_ALPHA);
-            mDockBackdropTint = null;
         }
         ta.recycle();
 
@@ -348,83 +337,42 @@ public class PreviewBackground extends DelegatedCellDrawing {
     }
 
     /**
-     * LiLaunch (f4de4c32, Michelle 22.10. am iPhone): Der geschlossene Ordner ist bei iOS neutral-dunkel,
-     * gleich wie bunt die Tapete ist – stark entsättigt, die Rasterlinie bleibt als weicher Schatten.
-     * Seit 0.2.212 klar wie die physischen Vorlagen (58b4ac27, Olaf: „flache, milchig-graue Kachel“):
-     * Sättigung und Helligkeit unverändert (vorher 0,35/1,2 nach dem iPhone-Ordner); Messschalter
-     * --ef ordnersat / --ef ordnerhell.
+     * LiLaunch: Platte aus dem Glas-Baustein (7c528076, Variante ORDNER) in der Symbolform. Die Leinwand
+     * steht in den Koordinaten von {@code host}, um ({@code dx}, {@code dy}) verschoben. Ohne Material
+     * (eigene Ordnerfarbe, App-Übersicht) wie {@link #drawBackground(Canvas)}.
      */
-    public static volatile float sFolderSaturation = 1f;
-    public static volatile float sFolderBrightness = 1f;
-
-    /**
-     * LiLaunch: Platte mit dem Ausschnitt der unscharfen Fassung, der auf dem Bildschirm hinter ihr
-     * liegt, getönt wie iOS 18. Die Leinwand steht in den Koordinaten von {@code host}, um
-     * ({@code dx}, {@code dy}) verschoben. Ohne Fassung wie {@link #drawBackground(Canvas)}.
-     */
-    public void drawBackground(Canvas canvas, BackdropPainter backdrop, View host,
-            float dx, float dy) {
+    public void drawBackground(Canvas canvas, View host, float dx, float dy) {
+        if (!mUseBackdrop) {
+            drawBackground(canvas);
+            return;
+        }
         int offsetX = getOffsetX();
         int offsetY = getOffsetY();
         int radius = getScaledRadius();
         mGlassBounds.set(offsetX, offsetY, offsetX + 2 * radius, offsetY + 2 * radius);
-        float corner = radius * GLASS_CORNER_FACTOR;
-        Paint paint = mUseBackdrop && LiMaterialRegel.unschaerfeMoeglich(host.getContext())
-                ? backdrop.paint(host, dx, dy, 1f, sFolderSaturation, sFolderBrightness,
-                        li.material.LiGlas.ORDNER, mGlassBounds, corner, canvas)
-                : null;
-        if (paint == null) {
-            if (mUseBackdrop) {
-                mPaint.setStyle(Paint.Style.FILL);
-                int plate = isInDock() && mDockBackdropTint != null
-                        ? ColorUtils.compositeColors(mDockBackdropTint, mFallbackPlateColor)
-                        : mFallbackPlateColor;
-                // Ohne Fassung (fremdes Bild) durchscheinend wie die Rückfall-Platte des Docks (#99…,
-                // Michelle 0.2.126); deckend nur, wenn das System die Unschärfe abschaltet
-                if (LiMaterialRegel.unschaerfeMoeglich(host.getContext())) {
-                    plate = ColorUtils.setAlphaComponent(plate, FALLBACK_TRANSLUCENT_ALPHA);
-                }
-                mPaint.setColor(plate);
-                getShape().drawShape(canvas, offsetX, offsetY, radius, mPaint);
-                drawGlassEdges(canvas, backdrop, host, offsetX, offsetY, radius, corner);
-                drawShadow(canvas);
-            } else {
-                drawBackground(canvas);
-            }
-            return;
+        mGlassPath.reset();
+        getShape().addToPath(mGlassPath, offsetX, offsetY, radius);
+        app.lawnchair.wallpaper.LiGlasFlaeche glas = glasFuer(host);
+        glas.setPfad(mGlassPath, mGlassBounds, radius * GLASS_CORNER_FACTOR);
+        glas.setVersatz(dx, dy);
+        glas.draw(canvas);
+    }
+
+    private app.lawnchair.wallpaper.LiGlasFlaeche glasFuer(View host) {
+        if (host == mInvalidateDelegate) {
+            if (mIconGlas == null) mIconGlas = neuesGlas(host);
+            return mIconGlas;
         }
-        getShape().drawShape(canvas, offsetX, offsetY, radius, paint);
-        // Unter dem Glas die schwache Füllung des Kits statt der ORDNER-Tönung (Michelle 0.2.122)
-        boolean glass = li.material.LiGlas.moeglich() && android.os.Build.VERSION.SDK_INT >= 33
-                && canvas.isHardwareAccelerated();
-        backdrop.tint.setColor(glass
-                ? li.material.LiGlas.ORDNER.fuellung(LiMaterial.Companion.istDunkel(host.getContext()))
-                : isInDock() && mDockBackdropTint != null ? mDockBackdropTint : mBackdropTint);
-        getShape().drawShape(canvas, offsetX, offsetY, radius, backdrop.tint);
-        drawGlassEdges(canvas, backdrop, host, offsetX, offsetY, radius, corner);
-        drawShadow(canvas);
+        if (mDelegateGlas == null || mDelegateGlasHost != host) {
+            mDelegateGlas = neuesGlas(host);
+            mDelegateGlasHost = host;
+        }
+        return mDelegateGlas;
     }
 
-    /**
-     * LiLaunch: Lichtkante, Innenglanz und Randlinie des Glases (5bcd0bf6), auch auf der Ersatzplatte.
-     * Stufe ORDNER statt KLEIN (ad026645): mit Innenglanz und Rand von „Small, Active=True“.
-     */
-    private void drawGlassEdges(Canvas canvas, BackdropPainter backdrop, View host,
-            int offsetX, int offsetY, int radius, float corner) {
-        Paint edge = backdrop.glasKante(canvas, host, li.material.LiGlas.ORDNER, mGlassBounds, corner, 1f);
-        if (edge != null) getShape().drawShape(canvas, offsetX, offsetY, radius, edge);
-        // BURN-Band oben innen (Kit Small Active, Annahme für Ordner)
-        Paint burn = backdrop.glasBurn(canvas, host, li.material.LiGlas.ORDNER, mGlassBounds, corner, 1f);
-        if (burn != null) getShape().drawShape(canvas, offsetX, offsetY, radius, burn);
-        Paint rim = backdrop.glasRand(host, li.material.LiGlas.ORDNER, 1f);
-        if (rim != null) getShape().drawShape(canvas, offsetX, offsetY, radius, rim);
-    }
-
-    /** LiLaunch: Ordner liegt im Dock (dort eigene Tönung der Platte). */
-    private boolean isInDock() {
-        return mInvalidateDelegate instanceof FolderIcon icon
-                && icon.getTag() instanceof com.android.launcher3.model.data.ItemInfo info
-                && info.container == com.android.launcher3.LauncherSettings.Favorites.CONTAINER_HOTSEAT;
+    private static app.lawnchair.wallpaper.LiGlasFlaeche neuesGlas(View host) {
+        return new app.lawnchair.wallpaper.LiGlasFlaeche(host, app.lawnchair.wallpaper.GlasVariante.ORDNER,
+                app.lawnchair.wallpaper.GlasForm.ecke(0f));
     }
 
     private ShapeDelegate getShape() {

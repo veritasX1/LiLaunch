@@ -73,7 +73,6 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 
 import app.lawnchair.icons.CustomAdaptiveIconDrawable;
-import app.lawnchair.wallpaper.BackdropPainter;
 
 /** A custom view for rendering an icon, folder, shortcut or widget during drag-n-drop. */
 public abstract class DragView<T extends Context & ActivityContext> extends FrameLayout {
@@ -124,9 +123,9 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
     private Path mScaledMaskPath;
     private Drawable mBadge;
     private int mItemType;
-    // LiLaunch: gezogener Ordner zeigt den Ausschnitt der unscharfen Fassung unter der Platte
-    private @Nullable BackdropPainter mFolderBackdrop;
-    private int mFolderBackdropTint;
+    // LiLaunch: gezogener Ordner aus demselben Glas wie das Ordnersymbol (7c528076, Variante ORDNER)
+    private @Nullable app.lawnchair.wallpaper.LiGlasFlaeche mFolderGlas;
+    private final android.graphics.RectF mFolderGlasBounds = new android.graphics.RectF();
 
     public DragView(T launcher, Drawable drawable, int registrationX,
             int registrationY, final float initialScale, final float scaleOnDrop,
@@ -311,14 +310,12 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
                     // TODO: Consider fade-in animation
                     // Assign the variable on the UI thread to avoid race conditions.
                     mScaledMaskPath = mask;
-                    // LiLaunch (ad026645): ohne Unschärfe (auch bei erhöhtem Kontrast)
-                    // die deckende Platte
+                    // LiLaunch: Glas wie das Symbol; ohne Unschärfe zeichnet der Baustein die Ersatzfläche
                     if (adaptiveIcon instanceof FolderAdaptiveIcon folderIcon
-                            && folderIcon.usesBackdrop() && !info.isDisabled()
-                            && li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())) {
-                        mFolderBackdrop = new BackdropPainter();
-                        mFolderBackdropTint = folderIcon.getBackdropTint();
-                        mFolderBackdrop.watch(DragView.this);
+                            && folderIcon.usesBackdrop() && !info.isDisabled()) {
+                        mFolderGlas = new app.lawnchair.wallpaper.LiGlasFlaeche(DragView.this,
+                                app.lawnchair.wallpaper.GlasVariante.ORDNER,
+                                app.lawnchair.wallpaper.GlasForm.ecke(0f));
                     }
                     // Avoid relayout as we do not care about children affecting layout
                     removeAllViewsInLayout();
@@ -380,12 +377,11 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
         if (mScaledMaskPath != null) {
             int cnt = canvas.save();
             canvas.clipPath(mScaledMaskPath);
-            Paint backdrop = mFolderBackdrop != null
-                    ? mFolderBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f) : null;
-            if (backdrop != null) {
-                canvas.drawPath(mScaledMaskPath, backdrop);
-                mFolderBackdrop.tint.setColor(mFolderBackdropTint);
-                canvas.drawPath(mScaledMaskPath, mFolderBackdrop.tint);
+            if (mFolderGlas != null) {
+                // Ecke wie am Symbol: 0,45 × halber Durchmesser (PreviewBackground.GLASS_CORNER_FACTOR)
+                mScaledMaskPath.computeBounds(mFolderGlasBounds, true);
+                mFolderGlas.setPfad(mScaledMaskPath, mFolderGlasBounds, mFolderGlasBounds.width() / 2f * 0.45f);
+                mFolderGlas.draw(canvas);
             } else {
                 mBgSpringDrawable.draw(canvas);
             }
