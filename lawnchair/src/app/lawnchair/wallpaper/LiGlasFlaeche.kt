@@ -127,9 +127,14 @@ enum class GlasVariante(
      * Widget-Platte als Liquid Glass „Clear“ (iOS-Modus „Klar“): Schwarz 10 % (be035c82), stärker nach
      * Kontrast bis höchstens [KONTRAST_DECKEL] (d7c127a6); Rand außen, sonst unsichtbar auf der Platte.
      */
+    // Olaf 23.10. (1cf51141): „gib ihm doch den selben wert wie dem zugeklappten ordner. der blur erfüllt seinen zweck,
+    // wenn es um die lesbarkeit geht“ – dieselben Werte wie ORDNER, ohne Abdunklung nach Kontrast und ohne Mindesttönung
     WIDGET(
-        LiGlas.CLEAR, LiMaterial.ULTRA_THIN, GlasFuellung.KontrastToenung(0x1A000000), randAussen = true,
-        ersatzFarbe = { 0x1A000000 },
+        LiGlas.ORDNER, LiMaterial.ORDNER, GlasFuellung.Schichten, saettigung = 1f, helligkeit = 1f,
+        ersatzFarbe = { ctx ->
+            app.lawnchair.icons.LiIconStyle.colors(ctx)?.let { ColorUtils.setAlphaComponent(it[0], 0x8C) } ?: 0
+        },
+        ersatzOhneFassungFarbe = { ColorUtils.setAlphaComponent(ORDNER.ersatz(it), 0x99) },
     ),
 
     /**
