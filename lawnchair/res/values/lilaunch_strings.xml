@@ -46,10 +46,6 @@
     <string name="lilaunch_wallpaper_home_color">Color</string>
     <string name="lilaunch_wallpaper_home_photo">Select Photo</string>
     <string name="lilaunch_wallpaper_home_soften">Blur</string>
-    <string name="lilaunch_wallpaper_glass_title">Glass for Your Wallpaper</string>
-    <string name="lilaunch_wallpaper_glass_message">This wallpaper was set outside LiLaunch. Android doesn’t share it, so the Dock, folders and widgets have no glass. Choose the picture here once.</string>
-    <string name="lilaunch_wallpaper_glass_pick">Choose Picture</string>
-    <string name="lilaunch_wallpaper_glass_later">Later</string>
     <string name="lilaunch_state_on">On</string>
     <string name="lilaunch_state_off">Off</string>
     <!-- Kontextmenü eines Ordners (iOS 18) -->
@@ -163,4 +159,9 @@
     <!-- Seitentitel kurz nach HIG (< 15 Zeichen), Michelle 0.2.149: „Sicherung wiederherste…“ abgeschnitten -->
     <string name="lilaunch_restore_title">Restore</string>
     <string name="lilaunch_restore_nova_title">Nova Backup</string>
+    <string name="lilaunch_wallpaper_style_natural">Natural</string>
+    <string name="lilaunch_wallpaper_style_mono">Black &amp; White</string>
+    <string name="lilaunch_wallpaper_style_duotone">Duotone</string>
+    <string name="lilaunch_wallpaper_style_wash">Color Wash</string>
+    <string name="lilaunch_wallpaper_style_a11y">Photo style: %1$s. Swipe left or right to change it.</string>
 </resources>

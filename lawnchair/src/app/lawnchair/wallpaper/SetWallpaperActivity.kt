@@ -95,6 +95,12 @@ class SetWallpaperActivity : Activity() {
     private var glasQuelleSchluessel: List<Any?>? = null
     private val crop = Ausschnitt()
 
+    // Fotostile (e80967a6): nach links/rechts wischen wie iOS; Farbe für Duoton/Farbwaschung aus dem Bild
+    private var fotoStil = FotoStil.NATUERLICH
+    private var stilFarbe = Color.GRAY
+    private val stilVorschau = HashMap<FotoStil, Bitmap>()
+    private lateinit var stilName: TextView
+
     /** Zoom und Verschiebung des Bilds; [anpassbar] nur, solange das Sperrbild (bzw. das Paar) zu sehen ist. */
     private inner class Ausschnitt {
         var userScale = 1f
@@ -188,7 +194,8 @@ class SetWallpaperActivity : Activity() {
             override fun glasQuelle(): Bitmap? = this@SetWallpaperActivity.glasQuelle
         }.apply { setBackgroundColor(Color.BLACK) }
         // Mittig auf Bildschirmgröße zugeschnitten – genau so setzt LiWallpaper.set das Bild
-        // „Bewegen und skalieren“ wie iOS (6b77851c): zwei Finger zoomen, ein Finger verschiebt
+        // „Bewegen und skalieren“ wie iOS (6b77851c): zwei Finger zoomen und verschieben – ein Finger wechselt
+        // den Fotostil (e80967a6, iPhone-Handbuch iOS 27: „mit zwei Fingern ziehen“, „nach links oder rechts streichen“)
         image = CropImageView(this)
         // Bühne mit Bild und Symbolen: im Editor verkleinert, damit die Wahl darunter frei liegt
         stage = FrameLayout(this).apply {
@@ -208,16 +215,30 @@ class SetWallpaperActivity : Activity() {
         })
         val pan = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
             override fun onScroll(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, dx: Float, dy: Float): Boolean {
+                if (e2.pointerCount < 2) return false
                 crop.panX -= dx
                 crop.panY -= dy
                 image.invalidate()
                 return true
             }
         })
+        var wischX = 0f
+        var wischY = 0f
+        var mehrfinger = false
         stage.setOnTouchListener { _, event ->
             if (!crop.anpassbar) return@setOnTouchListener false
             zoom.onTouchEvent(event)
             pan.onTouchEvent(event)
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { wischX = event.x; wischY = event.y; mehrfinger = false }
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> mehrfinger = true
+                android.view.MotionEvent.ACTION_UP -> {
+                    val dx = event.x - wischX
+                    if (!editing && !mehrfinger && kotlin.math.abs(dx) > dp(STYLE_SWIPE_DP) && kotlin.math.abs(dx) > 1.5f * kotlin.math.abs(event.y - wischY)) {
+                        stilWechseln(if (dx < 0) 1 else -1)
+                    }
+                }
+            }
             true
         }
         stage.addView(image, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -250,6 +271,16 @@ class SetWallpaperActivity : Activity() {
             glasQuelleAktualisieren(root)
             true
         }
+        stilName = TextView(this).apply {
+            setTextColor(Color.WHITE)
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, STYLE_SP)
+            typeface = Typeface.create(Typeface.DEFAULT, 600, false)
+            gravity = Gravity.CENTER
+            setShadowLayer(dp(4f).toFloat(), 0f, 0f, 0x66000000)
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        root.addView(stilName, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        stilAnzeigen()
         editor = buildEditor()
         root.addView(editor, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         root.setOnApplyWindowInsetsListener { _, insets ->
@@ -269,6 +300,8 @@ class SetWallpaperActivity : Activity() {
             )
             (editor.layoutParams as FrameLayout.LayoutParams).bottomMargin = bottom + dp(EDITOR_BOTTOM_DP)
             editor.requestLayout()
+            (stilName.layoutParams as FrameLayout.LayoutParams).bottomMargin = bottom + dp(EDITOR_BOTTOM_DP)
+            stilName.requestLayout()
             insets
         }
         setContentView(root)
@@ -285,7 +318,9 @@ class SetWallpaperActivity : Activity() {
                     preview = bitmap
                     image.setImageBitmap(bitmap)
                     // Farbe aus dem Bild, wie iOS sie für „Farbe“ vorschlägt
-                    homeColor = Palette.from(bitmap).generate().let { it.getMutedColor(it.getDominantColor(Color.DKGRAY)) }
+                    val palette = Palette.from(bitmap).generate()
+                    homeColor = palette.getMutedColor(palette.getDominantColor(Color.DKGRAY))
+                    stilFarbe = palette.getVibrantColor(palette.getDominantColor(Color.GRAY))
                     (choices[LiWallpaper.HomeStyle.COLOR]?.background as? GradientDrawable)?.setColor(homeColor)
                     (choices[LiWallpaper.HomeStyle.PAIR] as? ImageView)?.setImageBitmap(bitmap)
                 }
@@ -323,6 +358,7 @@ class SetWallpaperActivity : Activity() {
             .translationY(if (show) (add.bottom + dp(STAGE_GAP_DP)).toFloat() else 0f)
             .setDuration(STAGE_MS).start()
         clock.visibility = if (show) View.GONE else View.VISIBLE
+        stilName.visibility = if (show) View.GONE else View.VISIBLE
         editor.visibility = if (show) View.VISIBLE else View.GONE
         add.setText(if (show) R.string.lilaunch_jiggle_done else R.string.lilaunch_wallpaper_set_add)
         updateHomePreview()
@@ -478,7 +514,7 @@ class SetWallpaperActivity : Activity() {
 
     /** Zeigt das Bild, das der Home-Bildschirm bekäme; im Sperrbildschirm-Modus das Original. */
     private fun updateHomePreview() {
-        val base = preview ?: return
+        val base = gestaltet() ?: return
         choices.forEach { (key, view) ->
             view.isSelected = editing && key == style
             view.foreground = if (editing && key == style) {
@@ -522,6 +558,30 @@ class SetWallpaperActivity : Activity() {
         }
     }
 
+    /** Das gewählte Bild im aktuellen Fotostil (Vorschaugröße, je Stil einmal berechnet). */
+    private fun gestaltet(): Bitmap? {
+        val base = preview ?: return null
+        return stilVorschau.getOrPut(fotoStil) { fotoStil.anwenden(base, stilFarbe) }
+    }
+
+    /** Nächster bzw. vorheriger Fotostil, ringsum wie bei iOS nicht – am Ende bleibt es stehen. */
+    private fun stilWechseln(schritt: Int) {
+        if (preview == null) return
+        val neu = FotoStil.entries.getOrNull(fotoStil.ordinal + schritt) ?: return
+        fotoStil = neu
+        image.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        (choices[LiWallpaper.HomeStyle.PAIR] as? ImageView)?.setImageBitmap(gestaltet())
+        stilAnzeigen()
+        updateHomePreview()
+    }
+
+    /** Name des Stils und Punkte darunter (● für den gewählten), wie die Stil-Leiste am iPhone. */
+    private fun stilAnzeigen() {
+        val punkte = FotoStil.entries.joinToString(" ") { if (it == fotoStil) "●" else "○" }
+        stilName.text = "${getString(fotoStil.titel)}\n$punkte"
+        stilName.contentDescription = getString(R.string.lilaunch_wallpaper_style_a11y, getString(fotoStil.titel))
+    }
+
     private fun apply() {
         val target = uri ?: return
         if (busy) return
@@ -534,11 +594,14 @@ class SetWallpaperActivity : Activity() {
         } else {
             null
         }
+        val stil = fotoStil
+        val farbe = stilFarbe
+        val gestalten: (Bitmap) -> Bitmap = { stil.anwenden(it, farbe) }
         worker.execute {
             val ok = if (editing) {
-                LiWallpaper.setCustom(appContext, target, style, homeColor, homeUri, softened, anteile)
+                LiWallpaper.setCustom(appContext, target, style, homeColor, homeUri, softened, anteile, gestalten)
             } else {
-                LiWallpaper.set(appContext, target, anteile)
+                LiWallpaper.set(appContext, target, anteile, gestalten)
             }
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
@@ -662,6 +725,8 @@ class SetWallpaperActivity : Activity() {
         private const val REQUEST_PICK = 42
         private const val STAGE_SCALE = 0.62f
         private const val MAX_ZOOM = 5f
+        private const val STYLE_SWIPE_DP = 60f
+        private const val STYLE_SP = 15f
         private const val STAGE_CORNER_DP = 40f
         private const val STAGE_GAP_DP = 12f
         private const val STAGE_MS = 250L

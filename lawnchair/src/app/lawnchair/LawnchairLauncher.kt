@@ -676,7 +676,9 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     /**
      * LiLaunch (9e35469c): Ein über das System gesetztes Bild kann LiLaunch nicht lesen, Dock, Ordner
-     * und Widgets bleiben dann ohne Glas. Einmal je Bild anbieten, es über LiLaunch zu wählen.
+     * und Widgets bleiben dann ohne Glas. e80967a6 (Olaf: „muss dann bei uns ein einstellungsfenster
+     * öffnen“): einmal je Bild öffnet LiLaunch beim Zurückkehren selbst seine Auswahl – Fotoauswahl
+     * (ohne Speicherrecht, das zuletzt gesetzte Bild steht vorn), danach der Editor wie iOS.
      */
     private fun maybeShowGlassHint(wallpaperId: Int, retry: Boolean = true) {
         if (wallpaperId == 0 || isFinishing) return
@@ -690,16 +692,7 @@ class LawnchairLauncher : QuickstepLauncher() {
         val hints = getSharedPreferences(HINTS_PREFS, MODE_PRIVATE)
         if (hints.getInt(HINT_GLASS_WALLPAPER_ID, 0) == wallpaperId) return
         hints.edit().putInt(HINT_GLASS_WALLPAPER_ID, wallpaperId).apply()
-        app.lawnchair.ui.CupertinoAlert(this).show(
-            getText(R.string.lilaunch_wallpaper_glass_title),
-            getText(R.string.lilaunch_wallpaper_glass_message),
-            listOf(
-                app.lawnchair.ui.CupertinoAlert.Action(getText(R.string.lilaunch_wallpaper_glass_pick)) {
-                    startActivity(app.lawnchair.wallpaper.SetWallpaperActivity.pickIntent(this))
-                },
-            ),
-            cancelLabel = getText(R.string.lilaunch_wallpaper_glass_later),
-        )
+        startActivity(app.lawnchair.wallpaper.SetWallpaperActivity.pickIntent(this))
     }
 
     /**

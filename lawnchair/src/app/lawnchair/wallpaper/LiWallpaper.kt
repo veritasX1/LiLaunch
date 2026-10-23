@@ -436,8 +436,8 @@ object LiWallpaper {
      */
     @WorkerThread
     @JvmOverloads
-    fun set(context: Context, uri: Uri, crop: android.graphics.RectF? = null): Boolean =
-        setCustom(context, uri, HomeStyle.PAIR, 0, null, false, crop)
+    fun set(context: Context, uri: Uri, crop: android.graphics.RectF? = null, lockStyle: (Bitmap) -> Bitmap = { it }): Boolean =
+        setCustom(context, uri, HomeStyle.PAIR, 0, null, false, crop, lockStyle)
 
     /** Hintergrund des Home-Bildschirms nach „Home-Bildschirm anpassen“ (iOS 18). */
     enum class HomeStyle { PAIR, COLOR, PHOTO }
@@ -457,10 +457,14 @@ object LiWallpaper {
         soften: Boolean,
         // Ausschnitt des Bilds als Anteile 0–1 („Bewegen und skalieren“, 6b77851c), null = mittig
         lockCrop: android.graphics.RectF? = null,
+        // Fotostil des Bilds (e80967a6, FotoStil); gilt beim Paar auch für den Home-Bildschirm
+        lockStyle: (Bitmap) -> Bitmap = { it },
     ): Boolean = try {
         val size = screenSize(context)
         val density = context.resources.displayMetrics.density
-        val lock = cropToScreen(decode(context, lockUri, size), size, lockCrop)
+        val lock = cropToScreen(decode(context, lockUri, size), size, lockCrop).let { plain ->
+            lockStyle(plain).also { if (it !== plain) plain.recycle() }
+        }
         var home = when (style) {
             HomeStyle.PAIR -> lock
             HomeStyle.COLOR -> Bitmap.createBitmap(size.x, size.y, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
