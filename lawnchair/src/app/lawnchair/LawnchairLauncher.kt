@@ -719,7 +719,8 @@ class LawnchairLauncher : QuickstepLauncher() {
     fun invalidateWallpaperSurfaces() {
         hotseat?.invalidate()
         workspace?.mapOverItems { _, view ->
-            if (view is FolderIcon) view.invalidate()
+            // Widget-Platten zeigen ebenfalls Glas (c6535e4a: Messschalter wirkten am Uhr-Widget nicht)
+            if (view is FolderIcon || view is com.android.launcher3.widget.BaseLauncherAppWidgetHostView) view.invalidate()
             false
         }
     }
