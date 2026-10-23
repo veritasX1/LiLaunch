@@ -143,7 +143,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
 
     /**
      * Abdunklung (0–1), damit Weiß über der hellsten Stelle hinter der Fläche ≥ 3:1 erreicht (WCAG für
-     * große Schrift – Uhr-Widget): L·(1 − a) ≤ 1,05/3 − 0,05; höchstens 65 %. Bis 0.2.197 4,5:1 – das
+     * große Schrift – Uhr-Widget): L·(1 − a) ≤ 1,05/3 − 0,05; höchstens [KONTRAST_DECKEL]. Bis 0.2.197 4,5:1 – das
      * Widget wurde deutlich dunkler und blauer als Dock und Ordner (Olaf 22.10.: „farblich anders“).
      */
     private fun contrastAlpha(glas: LiGlas): Float {
@@ -154,7 +154,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         if (hellste < 0) return base
         val ziel = 1.05 / verhaeltnis - 0.05
         val noetig = if (hellste <= ziel) 0.0 else 1.0 - ziel / hellste
-        return maxOf(base, noetig.toFloat()).coerceAtMost(0.65f)
+        return maxOf(base, noetig.toFloat()).coerceAtMost(maxOf(base, KONTRAST_DECKEL))
     }
 
     /** Innenglanz, Lichtkante und Randlinie des Glases, auch über der Ersatzfläche. */
@@ -193,6 +193,14 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         @JvmField
         @Volatile
         var debugWidgetKontrast = -1f
+
+        /**
+         * Höchste Abdunklung nach Kontrast (d7c127a6, Olaf 23.10.): ≈ 20 % wie am iPhone gemessen
+         * (Michelle, messungen.md §2). Bis 0.2.220 65 % – über hellem Himmel ≈ 50 % Schwarz, das Widget
+         * wurde eine graublaue Platte; die Zeiger bleiben auch ohne Abdunklung lesbar (--ef widgetkontrast 1).
+         * Entspricht iOS-Widgets im Modus „Klar“ (gläsern); deckend nur in Hell/Dunkel.
+         */
+        private const val KONTRAST_DECKEL = 0.2f
 
         // Platz für Randlinie (0,5) und Seitenkanten (höchstens 0,5) außen
         private const val RIM_INSET_DP = 1f
