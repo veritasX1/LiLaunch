@@ -192,6 +192,8 @@ class PreferenceManager @Inject constructor(
     val lilaunchSearchPill = BoolPref("lilaunch_search_pill", true)
     // LiLaunch (64408216, Olaf 23.10.): Glanz folgt dem Lagesensor, in den Einstellungen abschaltbar
     val lilaunchNeigungGlanz = BoolPref("lilaunch_neigung_glanz", true)
+    // LiLaunch (64408216, Michelle 23.10.): Parallaxe der Symbole eigens abschaltbar; beide aus = Sensor aus
+    val lilaunchNeigungParallax = BoolPref("lilaunch_neigung_parallax", true)
     val lilaunchShuffleMode = StringPref("lilaunch_shuffle_mode", "off")
     val lilaunchShuffleIndex = IntPref("lilaunch_shuffle_index", -1)
     val lilaunchShuffleLast = StringPref("lilaunch_shuffle_last", "0")

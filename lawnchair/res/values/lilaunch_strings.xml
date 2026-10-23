@@ -165,4 +165,6 @@
     <string name="lilaunch_wallpaper_style_a11y">Photo style: %1$s. Swipe left or right to change it.</string>
     <string name="lilaunch_neigung_glanz_label">Light Follows Tilt</string>
     <string name="lilaunch_neigung_glanz_description">The light on glass moves gently when you tilt the device.</string>
+    <string name="lilaunch_neigung_parallax_label">Icons Follow Tilt</string>
+    <string name="lilaunch_neigung_parallax_description">Icons shift slightly against the wallpaper when you tilt the device. With both switches off, the motion sensor stays off.</string>
 </resources>

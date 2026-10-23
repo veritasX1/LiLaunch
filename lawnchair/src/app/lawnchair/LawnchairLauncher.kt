@@ -560,7 +560,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         restartIfPending()
-        neigungGlanzAnwenden(prefs.lilaunchNeigungGlanz.get())
+        neigungAnwenden(prefs.lilaunchNeigungGlanz.get(), prefs.lilaunchNeigungParallax.get())
         applySearchPill()
         // Foto-Shuffle: stündlich/täglich beim Zurückkehren prüfen
         val shuffleContext = applicationContext
@@ -619,12 +619,18 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
 
-    /** Schalter „Glanz folgt der Neigung“ (64408216): ohne ihn steht die Lichtachse, die Parallaxe läuft weiter. */
-    fun neigungGlanzAnwenden(an: Boolean) {
-        val vorher = app.lawnchair.wallpaper.LiNeigung.glanz
-        app.lawnchair.wallpaper.LiNeigung.glanz = an
-        if (vorher != an) neigung.stop()
-        if (!an && li.material.LiGlas.lichtDrehung != 0f) {
+    /**
+     * Schalter „Licht folgt der Neigung“ und „Symbole folgen der Neigung“ (64408216): ohne Licht steht die Lichtachse,
+     * ohne Symbole steht die Symbol-Ebene; sind beide aus, ist der Lagesensor abgemeldet.
+     */
+    fun neigungAnwenden(glanz: Boolean, parallax: Boolean) {
+        val n = app.lawnchair.wallpaper.LiNeigung
+        val anders = n.glanz != glanz || n.parallax != parallax
+        n.glanz = glanz
+        n.parallax = parallax
+        if (anders) neigung.stop()
+        if (!parallax) neigungParallax(0f, 0f)
+        if (!glanz && li.material.LiGlas.lichtDrehung != 0f) {
             li.material.LiGlas.lichtDrehung = 0f
             invalidateWallpaperSurfaces()
         }
@@ -644,15 +650,17 @@ class LawnchairLauncher : QuickstepLauncher() {
                 (workspace.pageIndicator as? android.view.View)?.invalidate()
             },
             // Parallaxe wie iOS: nur die Symbol-Ebene der Seiten, Tapete und Dock stehen (Michelle 22.10.)
-            onParallax = { x, y ->
-                for (i in 0 until workspace.childCount) {
-                    (workspace.getChildAt(i) as? com.android.launcher3.CellLayout)?.shortcutsAndWidgets?.apply {
-                        translationX = x
-                        translationY = y
-                    }
-                }
-            },
+            onParallax = ::neigungParallax,
         )
+    }
+
+    private fun neigungParallax(x: Float, y: Float) {
+        for (i in 0 until workspace.childCount) {
+            (workspace.getChildAt(i) as? com.android.launcher3.CellLayout)?.shortcutsAndWidgets?.apply {
+                translationX = x
+                translationY = y
+            }
+        }
     }
 
     /** LiLaunch: App-Mediathek rechts der letzten Seite, auch per Geste zu öffnen (5d02e19a). */

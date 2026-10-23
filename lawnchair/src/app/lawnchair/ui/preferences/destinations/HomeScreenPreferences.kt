@@ -158,6 +158,11 @@ fun HomeScreenPreferences(
                 label = stringResource(id = R.string.lilaunch_neigung_glanz_label),
                 description = stringResource(id = R.string.lilaunch_neigung_glanz_description),
             )
+            SwitchPreference(
+                prefs.lilaunchNeigungParallax.getAdapter(),
+                label = stringResource(id = R.string.lilaunch_neigung_parallax_label),
+                description = stringResource(id = R.string.lilaunch_neigung_parallax_description),
+            )
             ExpandAndShrink(visible = Utilities.ATLEAST_R) {
                 SwitchPreference(
                     prefs2.wallpaperDepthEffect.getAdapter(),

@@ -71,11 +71,11 @@ class LiNeigung(
     private var parallaxY = 0f
 
     fun start() {
-        if (running || !enabled || (!glanz && parallaxDp <= 0f) || !ValueAnimator.areAnimatorsEnabled()) return
+        if (running || !enabled || (!glanz && !parallaxAktiv) || !ValueAnimator.areAnimatorsEnabled()) return
         val sensor = sensors?.getDefaultSensor(Sensor.TYPE_GRAVITY)
             ?: sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
         // Mit Parallaxe flüssiger abtasten (Symbole bewegen sich sichtbar), sonst sparsam
-        val rate = if (parallaxDp > 0f) SensorManager.SENSOR_DELAY_GAME else SensorManager.SENSOR_DELAY_UI
+        val rate = if (parallaxAktiv) SensorManager.SENSOR_DELAY_GAME else SensorManager.SENSOR_DELAY_UI
         val handler = fadenHandler ?: HandlerThread("LiNeigung").let { t ->
             t.start()
             faden = t
@@ -121,7 +121,7 @@ class LiNeigung(
         letzteZeit = jetzt
         val k = if (dt == 0L) 1f else (1f - exp(-dt / TAU_MS)).toFloat()
         gefiltert += (roh - gefiltert) * k
-        if (parallaxDp > 0f) parallax(roh, (event.values[1] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f), dt)
+        if (parallaxAktiv) parallax(roh, (event.values[1] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f), dt)
         val drehung = if (glanz) -gefiltert * maxDrehung else 0f
         if (abs(drehung - gemeldet) < MIN_AENDERUNG || jetzt - letzteMeldung < MIN_ABSTAND_MS) return
         gemeldet = drehung
@@ -173,6 +173,17 @@ class LiNeigung(
         @JvmStatic
         @Volatile
         var glanz = true
+
+        /**
+         * Symbole folgen der Neigung (Parallaxe, Einstellungen › Startbildschirm › Hintergrund, Michelle 23.10.: mit
+         * „Licht folgt der Neigung“ aus blieb der Sensor wegen der Parallaxe angemeldet). Sind [glanz] und dies aus,
+         * meldet sich LiNeigung gar nicht am Sensor an.
+         */
+        @JvmStatic
+        @Volatile
+        var parallax = true
+
+        private val parallaxAktiv: Boolean get() = parallax && parallaxDp > 0f
 
         /** Größte Drehung der Lichtachse in Bogenmaß bei voller Seitenneigung (≈ 20°), Erstwert. */
         @JvmStatic
