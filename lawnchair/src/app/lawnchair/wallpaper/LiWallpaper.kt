@@ -94,13 +94,13 @@ object LiWallpaper {
     const val GRUND_FROST = 32f
 
     /**
-     * Fassungen für Kyants Glas (LiGlas.kyant, Olaf 23.10.): Schlüssel 100 + Kyants blur in dp (Knöpfe 2, große
-     * Flächen dunkel 8, hell 16) nach dem Glas-Regler (9a3df121), siehe LiGlasKyant.frostSchluessel.
+     * Fassungen für Kyants Glas (LiGlas.kyant, Olaf 23.10.): Schlüssel 100 + blur in dp, Unschärfe nach iOS 27
+     * (Michelle 23.10.: σ 1,25 pt klein/Dock, σ 2 pt groß), nach dem Glas-Regler (9a3df121), siehe
+     * LiGlasKyant.frostSchluessel und LiGlas.kyantWerte.
      */
     private fun kyantFrosts(): FloatArray = listOf(
-        li.material.LiGlasKyant.KLEIN,
-        li.material.LiGlasKyant.GROSS_DUNKEL,
-        li.material.LiGlasKyant.GROSS_HELL,
+        li.material.LiGlasKyant.IOS27_KLEIN,
+        li.material.LiGlasKyant.IOS27_GROSS,
     ).map { li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.nachRegler(it)) }.toFloatArray()
 
     /**
