@@ -156,7 +156,7 @@ class DebugFolder(private val launcher: Launcher) {
                 intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM) || intent.hasExtra(EXTRA_LINSE_ANTEIL) ||
                 intent.hasExtra(EXTRA_FLAECHEN_GLANZ) || intent.hasExtra(EXTRA_RAND_GLANZ) ||
                 intent.hasExtra(EXTRA_FUELLUNG) || intent.hasExtra(EXTRA_RADIAL) || intent.hasExtra(EXTRA_LUPE) ||
-                intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_GLANZLICHT) || intent.hasExtra(EXTRA_GLANZ_BUENDEL) || intent.hasExtra(EXTRA_SNELLIUS) || intent.hasExtra(EXTRA_GLAS_SAT) || intent.hasExtra(EXTRA_INNENGLANZ) || intent.hasExtra(EXTRA_RAND_EXPO) || intent.hasExtra(EXTRA_LINSENKURVE) || intent.hasExtra(EXTRA_BAND_PT) || intent.hasExtra(EXTRA_ECKFORM) || intent.hasExtra(EXTRA_FINGER_STAERKE) || intent.hasExtra(EXTRA_FINGER_X) || intent.hasExtra(EXTRA_FINGER_Y) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE) ||
+                intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_GLANZLICHT) || intent.hasExtra(EXTRA_GLANZ_BUENDEL) || intent.hasExtra(EXTRA_SNELLIUS) || intent.hasExtra(EXTRA_GLAS_SAT) || intent.hasExtra(EXTRA_INNENGLANZ) || intent.hasExtra(EXTRA_RAND_EXPO) || intent.hasExtra(EXTRA_LINSENKURVE) || intent.hasExtra(EXTRA_BAND_PT) || intent.hasExtra(EXTRA_ECKFORM) || intent.hasExtra(EXTRA_BAND_FROST) || intent.hasExtra(EXTRA_BAND_FLACH) || intent.hasExtra(EXTRA_SAUM_AUS) || intent.hasExtra(EXTRA_FINGER_STAERKE) || intent.hasExtra(EXTRA_FINGER_X) || intent.hasExtra(EXTRA_FINGER_Y) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE) ||
                 intent.hasExtra(EXTRA_KANTE) || intent.hasExtra(EXTRA_RANDLINIE)
             ) {
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
@@ -182,6 +182,10 @@ class DebugFolder(private val launcher: Launcher) {
                 if (intent.hasExtra(EXTRA_LINSENKURVE)) li.material.LiGlas.debugLinsenkurve = intent.getFloatExtra(EXTRA_LINSENKURVE, -1f)
                 if (intent.hasExtra(EXTRA_BAND_PT)) li.material.LiGlas.debugBandPt = intent.getFloatExtra(EXTRA_BAND_PT, -1f)
                 if (intent.hasExtra(EXTRA_ECKFORM)) li.material.LiGlas.debugEckform = intent.getFloatExtra(EXTRA_ECKFORM, -1f)
+                // Rand-Artefakte der Kurve (Michelle 0.2.227): Frost-Faktor × Versatz, flach unter t pt, Saum aus unter t pt
+                if (intent.hasExtra(EXTRA_BAND_FROST)) li.material.LiGlas.debugBandFrost = intent.getFloatExtra(EXTRA_BAND_FROST, -1f)
+                if (intent.hasExtra(EXTRA_BAND_FLACH)) li.material.LiGlas.debugBandFlach = intent.getFloatExtra(EXTRA_BAND_FLACH, -1f)
+                if (intent.hasExtra(EXTRA_SAUM_AUS)) li.material.LiGlas.debugSaumAus = intent.getFloatExtra(EXTRA_SAUM_AUS, -1f)
                 if (intent.hasExtra(EXTRA_FINGER_STAERKE)) li.material.LiGlas.debugFingerStaerke = intent.getFloatExtra(EXTRA_FINGER_STAERKE, -1f)
                 if (intent.hasExtra(EXTRA_FINGER_X)) li.material.LiGlas.debugFingerX = intent.getFloatExtra(EXTRA_FINGER_X, 0.5f)
                 if (intent.hasExtra(EXTRA_FINGER_Y)) li.material.LiGlas.debugFingerY = intent.getFloatExtra(EXTRA_FINGER_Y, 0.5f)
@@ -418,6 +422,9 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_LINSENKURVE = "linsenkurve"
         const val EXTRA_BAND_PT = "bandpt"
         const val EXTRA_ECKFORM = "eckform"
+        const val EXTRA_BAND_FROST = "bandfrost"
+        const val EXTRA_BAND_FLACH = "bandflach"
+        const val EXTRA_SAUM_AUS = "saumaus"
         const val EXTRA_FINGER_STAERKE = "fingerstaerke"
         const val EXTRA_FINGER_X = "fingerx"
         const val EXTRA_FINGER_Y = "fingery"
