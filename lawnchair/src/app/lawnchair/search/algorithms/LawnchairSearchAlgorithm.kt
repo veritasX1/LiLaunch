@@ -77,7 +77,8 @@ sealed class LawnchairSearchAlgorithm(
     protected fun transformSearchResults(results: List<SearchTargetCompat>): List<SearchAdapterItem> {
         val filtered = results
             .asSequence()
-            .filter { it.packageName != BuildConfig.APPLICATION_ID }
+            // e58f26b2: LiLaunch selbst als App-Treffer zeigen – das Symbol öffnet die Einstellungen
+            .filter { it.packageName != BuildConfig.APPLICATION_ID || it.resultType == RESULT_TYPE_APPLICATION }
             .filter { LawnchairSearchAdapterProvider.viewTypeMap[it.layoutType] != null }
             .removeDuplicateDividers()
             .toList()
