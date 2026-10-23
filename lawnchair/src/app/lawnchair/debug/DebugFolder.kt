@@ -163,6 +163,16 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Glasstufe Frost $frost: σ ${if (sigma > 0f) sigma else "Werk"} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
                 }
             }
+            if (intent.hasExtra(EXTRA_GLAS_REGLER)) {
+                // Glas-Regler „Klar … Getönt“ (9a3df121): 0 = klar, 0,5 = Kyant, 1 = getönt; Fassungen neu
+                val wert = intent.getFloatExtra(EXTRA_GLAS_REGLER, 0.5f)
+                val appContext = context.applicationContext
+                com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
+                    val done = LiWallpaper.glasReglerSetzen(appContext, wert)
+                    launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces() }
+                    Log.d(TAG, "Glas-Regler $wert: ${if (done) "neu gerechnet" else "keine Quelle"}")
+                }
+            }
             if (intent.hasExtra(EXTRA_LINSE) || intent.hasExtra(EXTRA_STAERKE) || intent.hasExtra(EXTRA_INNEN) ||
                 intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM) || intent.hasExtra(EXTRA_LINSE_ANTEIL) ||
                 intent.hasExtra(EXTRA_FLAECHEN_GLANZ) || intent.hasExtra(EXTRA_RAND_GLANZ) ||
@@ -434,6 +444,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_SNELLIUS = "snellius"
         const val EXTRA_GLAS_SAT = "glassat"
         const val EXTRA_KYANT = "kyant"
+        const val EXTRA_GLAS_REGLER = "glasregler"
         const val EXTRA_INNENGLANZ = "innenglanz"
         const val EXTRA_MUSTERSEITE = "musterseite"
         const val EXTRA_RAND_EXPO = "randexpo"

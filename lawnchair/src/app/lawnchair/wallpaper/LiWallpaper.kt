@@ -95,13 +95,23 @@ object LiWallpaper {
 
     /**
      * Fassungen für Kyants Glas (LiGlas.kyant, Olaf 23.10.): Schlüssel 100 + Kyants blur in dp (Knöpfe 2, große
-     * Flächen dunkel 8, hell 16), siehe LiGlasKyant.frostSchluessel.
+     * Flächen dunkel 8, hell 16) nach dem Glas-Regler (9a3df121), siehe LiGlasKyant.frostSchluessel.
      */
-    val KYANT_FROSTS = floatArrayOf(
-        li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.KLEIN),
-        li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.GROSS_DUNKEL),
-        li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.GROSS_HELL),
-    )
+    private fun kyantFrosts(): FloatArray = floatArrayOf(
+        li.material.LiGlasKyant.KLEIN,
+        li.material.LiGlasKyant.GROSS_DUNKEL,
+        li.material.LiGlasKyant.GROSS_HELL,
+    ).map { li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.nachRegler(it)) }.toFloatArray()
+
+    /**
+     * Glas-Regler „Klar … Getönt“ (9a3df121) setzen, 0 … 1 (0,5 = Kyant), und die Fassungen dazu neu rechnen.
+     * Noch ohne Oberfläche (Michelle misst die Endwerte am iPhone); Messschalter DEBUG_FOLDER --ef glasregler.
+     */
+    @WorkerThread
+    fun glasReglerSetzen(context: Context, wert: Float): Boolean {
+        li.material.LiGlasKyant.regler = wert.coerceIn(0f, 1f)
+        return debugRecompute(context)
+    }
 
     // Messschalter (DEBUG_FOLDER --ef sigmadock / sigmaklein / sigmagross <dp>): σ je Glasstufe, ≤ 0 = Werk
     private val stufenSigmaDp = java.util.concurrent.ConcurrentHashMap<Float, Float>()
@@ -383,10 +393,12 @@ object LiWallpaper {
             small != null -> small to SCALE
             else -> return null
         }
-        return (GLASS_FROSTS + GRUND_FROST + KYANT_FROSTS).associateWith { frost ->
+        val kyant = kyantFrosts()
+        return (GLASS_FROSTS + GRUND_FROST + kyant).associateWith { frost ->
             val sigma = when {
-                // Kyants Glas (LiGlas.kyant): Fassung so unscharf wie Kyants blur(radius) – σ nach Skia
-                KYANT_FROSTS.any { it == frost } -> li.material.LiGlasKyant.frostSigmaDp(frost - 100f, density)
+                // Kyants Glas (LiGlas.kyant): Fassung so unscharf wie Kyants blur(radius) – σ nach Skia;
+                // Regler ganz klar: Schlüssel 100 = σ 0, die scharfe Quelle
+                kyant.any { it == frost } -> li.material.LiGlasKyant.frostSigmaDp(frost - 100f, density)
                 glassSigmaOverrideDp > 0f -> glassSigmaOverrideDp
                 frost == GRUND_FROST -> GLASS_SIGMA_GROSS_DP
                 (stufenSigmaDp[frost] ?: 0f) > 0f -> stufenSigmaDp[frost]!!
