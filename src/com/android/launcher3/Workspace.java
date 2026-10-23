@@ -1691,7 +1691,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
         Log.d("LiLaunchLage", "bild " + android.view.Choreographer.getInstance().getFrameTimeNanos() / 1_000_000L
                 + " scroll " + getScrollX() + " tx " + getTranslationX()
-                + " seite " + (page == null ? 0f : page.getTranslationX())
+                + " seite " + (page == null ? 0f : page.getTranslationX()) + " overlay " + mOverlayVerschubPx
                 + " symbole " + (icons == null ? 0f : icons.getTranslationX())
                 + " mediatheken " + floating);
     }
@@ -1749,10 +1749,28 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             Log.d("LiLaunchGummiband", "Zug " + pull + " → " + px + " px");
         }
         mRubberBandPx = px;
+        applyPageTranslation();
+        if (px != 0f) postInvalidateOnAnimation();
+    }
+
+    // LiLaunch: Verschiebung der Startseite durch Mediathek und „Heute“ beim Aufziehen. Sie liegt auf den
+    // Seiten, nicht auf dem Workspace: PagedView misst die Fingerbewegung mit getX im eigenen System, eine
+    // translationX des Workspace floss also ins nächste Delta zurück und die Seite pendelte Bild um Bild
+    // 15–25 px (Michelle 23.10., Lage-Protokoll: x + tx gleichmäßig, x allein 204 von 250 Richtungswechseln).
+    private float mOverlayVerschubPx = 0f;
+
+    /** Verschiebung aller Seiten durch Mediathek/„Heute“ in px, zusätzlich zum Gummiband. */
+    public void setOverlayVerschub(float px) {
+        if (px == mOverlayVerschubPx) return;
+        mOverlayVerschubPx = px;
+        applyPageTranslation();
+    }
+
+    private void applyPageTranslation() {
+        float px = mRubberBandPx + mOverlayVerschubPx;
         for (int i = 0; i < getChildCount(); i++) {
             getChildAt(i).setTranslationX(px);
         }
-        if (px != 0f) postInvalidateOnAnimation();
     }
 
     @Override

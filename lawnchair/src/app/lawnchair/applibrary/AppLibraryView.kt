@@ -495,7 +495,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         progress = value.coerceIn(0f, 1f)
         val w = (width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels).toFloat()
         content.translationX = (1f - progress) * w
-        launcher.workspace.translationX = -progress * w
+        launcher.workspace.setOverlayVerschub(-progress * w)
         launcher.hotseat.alpha = 1f - progress
         launcher.workspace.pageIndicator?.let { (it as View).alpha = 1f - progress }
         invalidate()

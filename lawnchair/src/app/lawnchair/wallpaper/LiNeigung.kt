@@ -40,9 +40,8 @@ import li.material.LiGlas
  *
  * [onChange] wird höchstens alle [MIN_ABSTAND_MS] und nur bei spürbarer Änderung gerufen, damit die
  * Glasflächen nicht dauernd neu zeichnen (Akku). Die Sensorwerte kommen auf einem eigenen Faden an, nur
- * die Meldungen laufen auf dem Hauptfaden: Im Spieltakt (Parallaxe) lagen sonst bis zu 200 Sensor-
- * Nachrichten je Sekunde zwischen den Berührungen, und beim Aufziehen der Mediathek sprang jedes zweite
- * Bild 15–25 px zurück (Michelle 23.10.: mit --ef parallax 0 kein Pendeln, auch bei ruhig liegendem Handy).
+ * die Meldungen laufen auf dem Hauptfaden, damit die Sensorwerte im Spieltakt (Parallaxe) nicht zwischen
+ * Berührung und Zeichnen liegen.
  */
 class LiNeigung(
     private val context: Context,
