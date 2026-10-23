@@ -41,6 +41,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import app.lawnchair.ui.popup.AppOptionsPopup
 import app.lawnchair.LawnchairLauncher
 import app.lawnchair.lock.AppLock
 import app.lawnchair.preferences2.PreferenceManager2
@@ -426,7 +427,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         val scale = launcher.dragLayer.getDescendantRectRelativeToSelf(view, onScreen)
         val anchor = RectF(onScreen.left.toFloat(), onScreen.top.toFloat(), onScreen.left + view.width * scale, onScreen.top + view.height * scale)
         val options = com.android.launcher3.dragndrop.DragOptions()
-        options.preDragCondition = app.lawnchair.ui.popup.AppOptionsPopup.show(launcher, view, app, anchor,
+        options.preDragCondition = AppOptionsPopup.show(launcher, view, app, anchor,
             under = TYPE_FOLDER or TYPE_OPTIONS_POPUP_DIALOG)
         view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
         val dragController = launcher.dragController
