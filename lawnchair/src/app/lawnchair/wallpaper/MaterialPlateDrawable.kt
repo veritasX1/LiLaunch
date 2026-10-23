@@ -154,7 +154,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         if (hellste < 0) return base
         val ziel = 1.05 / verhaeltnis - 0.05
         val noetig = if (hellste <= ziel) 0.0 else 1.0 - ziel / hellste
-        return maxOf(base, noetig.toFloat()).coerceAtMost(maxOf(base, KONTRAST_DECKEL))
+        return maxOf(base, noetig.toFloat()).coerceAtMost(maxOf(base, if (debugWidgetDeckel >= 0f) debugWidgetDeckel else KONTRAST_DECKEL))
     }
 
     /** Innenglanz, Lichtkante und Randlinie des Glases, auch über der Ersatzfläche. */
@@ -184,7 +184,8 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         /**
          * Messschalter für die Widget-Glasplatte (be035c82, Olaf: Widget „milchig“): Mindesttönung 0–1
          * (DEBUG_FOLDER --ef widgettoenung, < 0 = 20 %) und Kontrastziel für weiße Schrift
-         * (--ef widgetkontrast, < 0 = 3:1, ≤ 1 = keine Abdunklung nach Kontrast).
+         * (--ef widgetkontrast, < 0 = 3:1, ≤ 1 = keine Abdunklung nach Kontrast), höchste Abdunklung
+         * (--ef widgetdeckel 0–1, < 0 = [KONTRAST_DECKEL]).
          */
         @JvmField
         @Volatile
@@ -193,6 +194,10 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         @JvmField
         @Volatile
         var debugWidgetKontrast = -1f
+
+        @JvmField
+        @Volatile
+        var debugWidgetDeckel = -1f
 
         /**
          * Höchste Abdunklung nach Kontrast (d7c127a6, Olaf 23.10.): ≈ 20 % wie am iPhone gemessen

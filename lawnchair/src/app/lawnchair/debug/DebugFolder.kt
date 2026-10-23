@@ -205,18 +205,20 @@ class DebugFolder(private val launcher: Launcher) {
                 com.android.launcher3.folder.Folder.sGlassOwnBackdrop = intent.getBooleanExtra(EXTRA_ORDNER_LINSE, false)
                 Log.d(TAG, "Offener Ordner mit eigener Tapeten-Linse: ${com.android.launcher3.folder.Folder.sGlassOwnBackdrop}")
             }
-            if (intent.hasExtra(EXTRA_WIDGET_TOENUNG) || intent.hasExtra(EXTRA_WIDGET_KONTRAST)) {
+            if (intent.hasExtra(EXTRA_WIDGET_TOENUNG) || intent.hasExtra(EXTRA_WIDGET_KONTRAST) || intent.hasExtra(EXTRA_WIDGET_DECKEL)) {
                 app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint =
                     intent.getFloatExtra(EXTRA_WIDGET_TOENUNG, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint)
                 app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast =
                     intent.getFloatExtra(EXTRA_WIDGET_KONTRAST, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast)
+                app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetDeckel =
+                    intent.getFloatExtra(EXTRA_WIDGET_DECKEL, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetDeckel)
                 launcher.workspace.mapOverItems { _, view ->
                     view.background?.invalidateSelf()
                     view.invalidate()
                     false
                 }
                 Log.d(TAG, "Widget: Tönung ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint}, " +
-                    "Kontrast ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast} (< 0 = Standard)")
+                    "Kontrast ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast}, Deckel ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetDeckel} (< 0 = Standard)")
             }
             if (intent.hasExtra(EXTRA_ORDNER_STUFEN)) {
                 com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps = intent.getIntExtra(EXTRA_ORDNER_STUFEN, 0)
@@ -397,6 +399,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_RANDLINIE = "randlinie"
         const val EXTRA_WIDGET_TOENUNG = "widgettoenung"
         const val EXTRA_WIDGET_KONTRAST = "widgetkontrast"
+        const val EXTRA_WIDGET_DECKEL = "widgetdeckel"
         const val EXTRA_ORDNER_STUFEN = "ordnerstufen"
         const val EXTRA_NEIGUNG = "neigung"
         const val EXTRA_NEIGUNG_MAX = "neigungmax"
