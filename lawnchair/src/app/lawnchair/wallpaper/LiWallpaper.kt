@@ -93,6 +93,16 @@ object LiWallpaper {
      */
     const val GRUND_FROST = 32f
 
+    /**
+     * Fassungen für Kyants Glas (LiGlas.kyant, Olaf 23.10.): Schlüssel 100 + Kyants blur in dp (Knöpfe 2, große
+     * Flächen dunkel 8, hell 16), siehe LiGlasKyant.frostSchluessel.
+     */
+    val KYANT_FROSTS = floatArrayOf(
+        li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.KLEIN),
+        li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.GROSS_DUNKEL),
+        li.material.LiGlasKyant.frostSchluessel(li.material.LiGlasKyant.GROSS_HELL),
+    )
+
     // Messschalter (DEBUG_FOLDER --ef sigmadock / sigmaklein / sigmagross <dp>): σ je Glasstufe, ≤ 0 = Werk
     private val stufenSigmaDp = java.util.concurrent.ConcurrentHashMap<Float, Float>()
 
@@ -373,8 +383,10 @@ object LiWallpaper {
             small != null -> small to SCALE
             else -> return null
         }
-        return (GLASS_FROSTS + GRUND_FROST).associateWith { frost ->
+        return (GLASS_FROSTS + GRUND_FROST + KYANT_FROSTS).associateWith { frost ->
             val sigma = when {
+                // Kyants Glas (LiGlas.kyant): Fassung so unscharf wie Kyants blur(radius) – σ nach Skia
+                frost in KYANT_FROSTS -> li.material.LiGlasKyant.frostSigmaDp(frost - 100f, density)
                 glassSigmaOverrideDp > 0f -> glassSigmaOverrideDp
                 frost == GRUND_FROST -> GLASS_SIGMA_GROSS_DP
                 (stufenSigmaDp[frost] ?: 0f) > 0f -> stufenSigmaDp[frost]!!

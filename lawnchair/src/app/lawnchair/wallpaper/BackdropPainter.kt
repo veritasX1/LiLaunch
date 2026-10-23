@@ -118,6 +118,8 @@ class BackdropPainter {
         // RuntimeShader nur auf Hardware-Leinwand: drawToBitmap (Menü-Bild des Ordners) zeichnet in
         // Software und stürzte sonst ab (Michelle 0.2.128) – dann wie ohne Glas
         val useGlass = glas != null && glasFlaeche != null && LiGlas.moeglich() && glasCanvas?.isHardwareAccelerated == true
+        // Kyants Glas (Olaf 23.10.): Unschärfe als vorab gerechnete Fassung, Sättigung im Farbfilter
+        val kyant = if (useGlass && LiGlas.kyant) glas!!.kyantWerte(LiMaterial.istDunkel(host.context)) else null
         // Glas: Fassung nach Frost-Stufe des Kits; ist sie (noch) nicht da, z. B. kurz nach dem Start,
         // null = deckende Platte statt der weichen Material-Fassung (Michelle 0.2.152: ≈ 3 s Streifen)
         // [glasAufFlaeche]: Glas über einer Fläche, die selbst schon die unscharfe Fassung zeigt
@@ -126,6 +128,11 @@ class BackdropPainter {
             quelle
         } else if (useGlass && glasAufFlaeche) {
             LiWallpaper.surfaceBitmap() ?: run {
+                drawnValid = false
+                return null
+            }
+        } else if (kyant != null) {
+            LiWallpaper.glassBitmap(li.material.LiGlasKyant.frostSchluessel(kyant)) ?: run {
                 drawnValid = false
                 return null
             }
@@ -189,7 +196,9 @@ class BackdropPainter {
         // Messschalter --ef glassat: Sättigung unter dem Glas statt des Rezepts (Eichen gegen das iPhone)
         val glasSat = li.material.LiGlas.debugSaettigung
         paint.colorFilter = filter(
-            if (useGlass && glasSat >= 0f) glasSat else saturation, brightness, WallpaperDimView.isDimmed(host.context),
+            if (useGlass && glasSat >= 0f) glasSat else kyant?.saettigung ?: saturation,
+            if (kyant != null) 1f else brightness,
+            WallpaperDimView.isDimmed(host.context),
         )
         return paint
     }
@@ -242,7 +251,8 @@ class BackdropPainter {
 
     /** Randlinie des Glases (Kit: Spread 0,5), als Strich um den Umriss; null ohne Glas. */
     fun glasRand(host: View, glas: LiGlas, alpha: Float): Paint? {
-        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
+        // Kyants Glas hat keine Randlinie
+        if (LiGlas.kyant || !LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         return pinsel(glas).rand(host.context, alpha, LiMaterial.istDunkel(host.context))
     }
 
@@ -251,7 +261,7 @@ class BackdropPainter {
      * [pfad]; nur für Flächen, um die herum Platz ist (Dock). false ohne Glas.
      */
     fun glasRandZeichnen(canvas: Canvas, host: View, glas: LiGlas, pfad: Path, flaeche: RectF, alpha: Float): Boolean {
-        if (!LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        if (LiGlas.kyant || !LiGlas.moeglich() || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
         pinsel(glas).randZeichnen(canvas, host.context, pfad, flaeche, alpha, LiMaterial.istDunkel(host.context))
         return true
     }

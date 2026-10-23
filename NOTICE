@@ -27,7 +27,8 @@ Die Urheber- und Lizenzvermerke in den einzelnen Dateien bleiben erhalten.
 Von LiLaunch geänderte Dateien tragen einen zusätzlichen Vermerk.
 
 LiMaterial (gemeinsame Glas- und Bewegungsbibliothek der Li-Apps, ../LiMaterial)
-übernimmt Werte, Formeln und Messdaten aus Projekten unter der MIT-Lizenz:
+übernimmt Werte, Formeln und Messdaten aus Projekten unter der MIT-Lizenz
+und Shader und Werte aus einem Projekt unter der Apache-Lizenz 2.0:
 
   Liquidum – https://github.com/mohamedalsamrai/liquidum
   Copyright (c) 2026 Mohammed AL-Samarraie
@@ -36,5 +37,12 @@ LiMaterial (gemeinsame Glas- und Bewegungsbibliothek der Li-Apps, ../LiMaterial)
   liquid-glass-studio – https://github.com/iyinchao/liquid-glass-studio
   Copyright (c) 2024 Charles Yin
   Lizenz: MIT
+
+  Kyant0/AndroidLiquidGlass „backdrop“ 2.0.1 – https://github.com/Kyant0/AndroidLiquidGlass
+  Copyright 2025 Kyant
+  Lizenz: Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+  Shader für Brechung und Glanz (internal/Shaders.kt) und Werte von vibrancy, blur, lens,
+  Highlight und Shadow, verwendet in LiGlasKyant und LiGlas (LiGlas.kyant). Geändert:
+  Leinwand-Fassung ohne Compose, Glanz als Füll-Shader, Unschärfe als vorab gerechnete Fassung.
 
 Wortlaut der Lizenzen und Zuordnung: LiMaterial/NOTICE.

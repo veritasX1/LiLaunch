@@ -193,15 +193,20 @@ für 0.2.101, gegengeprüft per `unzip -l`.
 ### Übernommene Werte (LiMaterial)
 
 LiMaterial, das Glas und Bewegung für alle Li-Apps liefert, übernimmt Messwerte und Formeln aus zwei
-Projekten unter der MIT-Lizenz. Es ist kein fremder Code im APK, außer einer Tabelle mit Messdaten:
+Projekten unter der MIT-Lizenz und Shader aus einem Projekt unter der Apache-Lizenz 2.0. Fremder Code
+im APK sind nur eine Tabelle mit Messdaten (Liquidum) und zwei AGSL-Shader (Kyant):
 - **Liquidum** (© 2026 Mohammed AL-Samarraie, github.com/mohamedalsamrai/liquidum): Messung der
   UIKit-Tableiste iOS 26.5. Daraus stammen Federn, Linse, Gel-Flex, Licht unter dem Finger, Hell/Dunkel
   nach Untergrund und die Messtabelle für getöntes Glas (`LiBewegung`, `LiLinse`, `LiGlasUntergrund`,
   `LiGlasToenung`, ab 23.10.2026).
 - **liquid-glass-studio** (© 2024 Charles Yin, github.com/iyinchao/liquid-glass-studio):
   Glanzlicht, Randprofil nach Snellius, Farbumrechnung in `LiGlas`.
+- **Kyant0/AndroidLiquidGlass „backdrop“ 2.0.1** (© 2025 Kyant, github.com/Kyant0/AndroidLiquidGlass,
+  Apache 2.0): Shader für Brechung und Glanz sowie die Werte von Sättigung, Unschärfe, Linse, Glanz und
+  Schatten in `LiGlasKyant`. Seit 0.2.247 ist das die Glas-Optik ab Werk (Olaf 23.10.). Die Bibliothek
+  selbst ist nicht eingebunden, LiLaunch nutzt nur die übernommenen Shader in eigener Umsetzung.
 
-Der Wortlaut beider Lizenzen steht in `LiMaterial/NOTICE`. Keines der beiden baut Verbindungen auf.
+Der Wortlaut der drei Lizenzen steht in `LiMaterial/NOTICE`. Keines der Projekte baut Verbindungen auf.
 
 ### ONNX Runtime (KI-Modelle, ab 0.2.93)
 
