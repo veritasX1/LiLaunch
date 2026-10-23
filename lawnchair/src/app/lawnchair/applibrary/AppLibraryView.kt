@@ -444,7 +444,10 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
                 dragController.removeDragListener(this)
             }
         })
-        launcher.workspace.beginDragShared(view, launcher.appsView, options)
+        // Die Symbole hier sind ImageViews, keine DraggableView – ohne Angabe stürzte startDrag ab (Michelle 0.2.235, NPE
+        // getViewType); als Symbol gezogen wie aus Alle Apps
+        launcher.workspace.beginDragShared(view, com.android.launcher3.dragndrop.DraggableView.ofType(com.android.launcher3.dragndrop.DraggableView.DRAGGABLE_ICON),
+            launcher.appsView, app, com.android.launcher3.graphics.DragPreviewProvider(view), options)
         return true
     }
 
