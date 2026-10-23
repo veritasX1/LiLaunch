@@ -97,7 +97,7 @@ object LiWallpaper {
      * Fassungen für Kyants Glas (LiGlas.kyant, Olaf 23.10.): Schlüssel 100 + Kyants blur in dp (Knöpfe 2, große
      * Flächen dunkel 8, hell 16) nach dem Glas-Regler (9a3df121), siehe LiGlasKyant.frostSchluessel.
      */
-    private fun kyantFrosts(): FloatArray = floatArrayOf(
+    private fun kyantFrosts(): FloatArray = listOf(
         li.material.LiGlasKyant.KLEIN,
         li.material.LiGlasKyant.GROSS_DUNKEL,
         li.material.LiGlasKyant.GROSS_HELL,
