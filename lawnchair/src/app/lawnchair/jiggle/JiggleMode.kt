@@ -279,6 +279,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
     private val resizing = HashSet<View>()
 
     private fun addResizeArc(view: LauncherAppWidgetHostView) {
+        if (view in arcs) return  // Marke nach Seitenwechsel neu (dcde2735), Bogen bleibt
         val layout = view.parent?.parent as? CellLayout ?: return
         if (WidgetResize.candidates(view, layout).size < 2) return
         val size = dp(ARC_SIZE_DP).toInt()
@@ -323,6 +324,31 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         }
     }
 
+    /** Widget-Marken im Overlay der Seite (dcde2735): Seite und Zeichnung je Widget. */
+    private val floating = HashMap<View, Pair<ViewGroup, android.graphics.drawable.Drawable>>()
+
+    /** Zeichnet [badge] (Grenzen im System von [view]) dort, wo [view] gerade liegt – samt Drehung und Verschiebung. */
+    private class FollowingBadge(
+        private val view: View,
+        private val owner: ViewGroup,
+        private val badge: android.graphics.drawable.Drawable,
+    ) : android.graphics.drawable.Drawable() {
+        override fun draw(canvas: android.graphics.Canvas) {
+            // Auf eine andere Seite gezogen oder entfernt: hier nichts mehr zeichnen
+            if (view.parent !== owner || !view.isAttachedToWindow || view.visibility != View.VISIBLE) return
+            canvas.save()
+            canvas.translate(view.left.toFloat(), view.top.toFloat())
+            canvas.concat(view.matrix)
+            badge.draw(canvas)
+            canvas.restore()
+        }
+
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
+
     private fun isOnBadge(view: View): Boolean {
         val badge = badges[view] ?: return false
         val down = touchDown[view] ?: return false
@@ -342,6 +368,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             view.setOnTouchListener(null)
         }
         badges.clear()
+        for ((parent, follow) in floating.values) parent.overlay.remove(follow)
+        floating.clear()
         for ((view, arc) in arcs) view.overlay.remove(arc)
         arcs.clear()
         resizing.clear()
@@ -373,6 +401,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
                     view.rotation = wiggleAngle(view, seconds, cell)
                     wiggleOrbit(view, seconds, density)
                 }
+                // Die Seite zeichnet die Widget-Marken neu, sonst blieben sie beim Wackeln stehen
+                for ((_, follow) in floating.values) follow.invalidateSelf()
             }
             start()
         }
@@ -445,6 +475,14 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
 
     private fun updateBadges() {
         forEachItemView { view ->
+            // Ein Widget auf einer anderen Seite bekommt seine Marke dort neu (dcde2735)
+            floating[view]?.let { (parent, follow) ->
+                if (view.parent !== parent) {
+                    parent.overlay.remove(follow)
+                    floating.remove(view)
+                    badges.remove(view)
+                }
+            }
             if (view !in badges && (view is BubbleTextView || view is FolderIcon || view is LauncherAppWidgetHostView)) {
                 addBadge(view)
             }
@@ -472,8 +510,19 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             launcher.getColor(R.color.lilaunch_jiggle_text),
             dp(BADGE_MINUS_DP),
         )
-        badge.setBounds(left.coerceAtLeast(0), top.coerceAtLeast(0), left.coerceAtLeast(0) + size, top.coerceAtLeast(0) + size)
-        view.overlay.add(badge)
+        if (view is LauncherAppWidgetHostView) {
+            // dcde2735 (Olaf 22.10.: „–“ am Widget abgeschnitten): Widgets schneiden an ihrer runden Kontur ab
+            // (clipToOutline), ihr eigenes Overlay mit. Die Marke liegt deshalb im Overlay der Seite, ragt wie bei
+            // iOS über die Ecke und folgt Lage und Drehung des Widgets; die Grenzen bleiben für den Treffertest.
+            badge.setBounds(left, top, left + size, top + size)
+            val parent = view.parent as? ViewGroup ?: return
+            val follow = FollowingBadge(view, parent, badge).apply { setBounds(0, 0, parent.width, parent.height) }
+            parent.overlay.add(follow)
+            floating[view] = parent to follow
+        } else {
+            badge.setBounds(left.coerceAtLeast(0), top.coerceAtLeast(0), left.coerceAtLeast(0) + size, top.coerceAtLeast(0) + size)
+            view.overlay.add(badge)
+        }
         view.setOnTouchListener(touchRecorder)
         badges[view] = badge
     }
