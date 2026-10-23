@@ -115,11 +115,9 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     private CharSequence mSearchPillLabel = "";
     private final Paint mSearchPillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     // LiLaunch: Kapsel aus dem Dock-Material (ad026645, Kit 27 C.2; vorher ULTRA_THIN wie iOS 18) –
-    // Ausschnitt der unscharfen Fassung plus Schichten; ohne Systemunschärfe die Ersatzfläche des Docks
-    private final app.lawnchair.wallpaper.BackdropPainter mSearchPillBackdrop =
-            new app.lawnchair.wallpaper.BackdropPainter();
-    private final android.graphics.Path mSearchPillPath = new android.graphics.Path();
-    private boolean mSearchPillBackdropWatched;
+    // der Glas-Baustein mit der Variante des Docks (7c528076), erst bei Bedarf angelegt
+    @Nullable private app.lawnchair.wallpaper.LiGlasFlaeche mKapselGlas;
+    private boolean mKapselDruck;
     private final android.text.TextPaint mSearchPillText =
             new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
     @Nullable private android.graphics.drawable.Drawable mSearchPillIcon;
@@ -232,14 +230,12 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
     public void setSearchPill(boolean enabled, int capsuleColor, int textColor, CharSequence label,
             @Nullable android.graphics.drawable.Drawable icon, @Nullable OnClickListener onClick) {
         mSearchPill = enabled;
-        if (enabled && !mSearchPillBackdropWatched) {
-            mSearchPillBackdropWatched = true;
-            mSearchPillBackdrop.watch(this);
+        if (enabled && !mKapselDruck) {
+            mKapselDruck = true;
             // Prüfliste 15: Glas leuchtet unter dem Finger und federt – nur auf der Kapsel, solange
             // sie ein Knopf ist („Suchen“ bzw. Wackelmodus), nicht beim Wischen über die Seitenpunkte
             app.lawnchair.ui.GlassPress press = app.lawnchair.ui.GlassPress.install(this, (x, y, s) -> {
-                mSearchPillBackdrop.glasFinger(li.material.LiGlas.DOCK, x, y, s);
-                invalidate();
+                kapselGlas().setFinger(x, y, s);
             });
             press.setHitTest((x, y) -> (mSearchPill || mEditCapsule)
                     && sCapsuleRect.contains(x, y));
@@ -626,12 +622,8 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
             float cx = getWidth() / 2f;
             float cy = getHeight() / 2f;
             sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
-            // Kapsel im Wackelmodus ebenfalls kleines Glas (Michelle 0.2.126: bisher flach)
-            if (!mSearchPillBackdropWatched) {
-                mSearchPillBackdropWatched = true;
-                mSearchPillBackdrop.watch(this);
-            }
-            drawGlassCapsule(canvas, halfH, mCapsulePaint);
+            // Kapsel im Wackelmodus ebenfalls Glas (Michelle 0.2.126: bisher flach)
+            drawGlassCapsule(canvas);
             if (mNumPages < 2) {
                 canvas.drawCircle(cx, cy, mDotRadius, mPaginationPaint);
                 return;
@@ -959,7 +951,7 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         float cy = getHeight() / 2f;
         int alpha = (int) (255 * progress);
         sCapsuleRect.set(cx - halfW, cy - halfH, cx + halfW, cy + halfH);
-        drawGlassCapsule(canvas, halfH, mSearchPillPaint);
+        drawGlassCapsule(canvas);
         if (progress < 1f) {
             // Runde Punkte wie iOS: aktiver Punkt heller, nicht gedehnt
             int color = mSearchPillText.getColor();
@@ -992,47 +984,23 @@ public class PageIndicatorDots extends View implements Insettable, PageIndicator
         mSearchPillText.setAlpha(textAlpha);
     }
 
-    /**
-     * LiLaunch: Kapsel in {@link #sCapsuleRect} aus dem Dock-Material (5bcd0bf6, ad026645 Kit iOS 27
-     * C.2): Schatten, Linse über dem Ausschnitt der Fassung, Füllung des Kits, Lichtkante, Randlinie und
-     * Seitenkanten; ohne Fassung {@code fallback}, darüber Kante und Rand.
-     */
-    private void drawGlassCapsule(Canvas canvas, float halfH, Paint fallback) {
-        // LiLaunch (ad026645, Kit 27 C.2): Kapsel über dem Dock „Material wie Dock“ – Stufe DOCK mit
-        // Schatten (y 8, r 15, 2 %), Seitenkanten ±1,25 und LUMINOSITY-Füllung wie Hotseat.drawFloatingDock,
-        // statt LiGlas.KLEIN (Small, inaktiv). Schatten und Sicheln dürfen über die 34-dp-View hinaus
-        // zeichnen (DragLayer clipChildren="false"); der Schatten fällt wie bei iOS aufs Dock.
-        li.material.LiMaterial.Rezept rezept = li.material.LiMaterial.DOCK.rezept(getContext());
-        li.material.LiGlas glas = li.material.LiGlas.DOCK;
-        boolean dark = li.material.LiMaterial.Companion.istDunkel(getContext());
-        Paint backdrop = li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())
-                ? mSearchPillBackdrop.paint(this, -getScrollX(), -getScrollY(), 1f,
-                        rezept.getSaettigung(), rezept.getHelligkeit(), glas, sCapsuleRect, halfH, canvas)
-                : null;
-        mSearchPillPath.reset();
-        mSearchPillPath.addRoundRect(sCapsuleRect, halfH, halfH, android.graphics.Path.Direction.CW);
-        mSearchPillBackdrop.glasSchattenZeichnen(canvas, this, glas, mSearchPillPath, sCapsuleRect, halfH, 1f);
-        Paint edge = mSearchPillBackdrop.glasKante(canvas, this, glas, sCapsuleRect, halfH, 1f);
-        if (backdrop != null) {
-            canvas.drawPath(mSearchPillPath, backdrop);
-            if (edge != null) {
-                // Unter dem Glas die Füllung des Kit-Dockmaterials (#999999 / #333333 @33 % LUMINOSITY)
-                li.material.LiMaterial.Rezept fill = glas.schichten(dark);
-                if (fill != null) fill.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
-            } else {
-                rezept.zeichnen(canvas, mSearchPillPath, mSearchPillBackdrop.tint, 1f);
-            }
-        } else if (!li.material.LiMaterialRegel.unschaerfeMoeglich(getContext())) {
-            // Wie das Dock (Michelle 0.2.141): ohne Systemunschärfe die deckende Ersatzfläche des
-            // Dock-Materials; der Pinsel trägt sonst den Mischmodus der letzten Rezeptschicht
-            mSearchPillBackdrop.tint.setBlendMode(android.graphics.BlendMode.SRC_OVER);
-            mSearchPillBackdrop.tint.setColor(li.material.LiMaterial.DOCK.ersatz(getContext()));
-            canvas.drawPath(mSearchPillPath, mSearchPillBackdrop.tint);
-        } else {
-            canvas.drawRoundRect(sCapsuleRect, halfH, halfH, fallback);
+    /** LiLaunch: Glas-Baustein der Kapsel, Variante des Docks (Kit 27 C.2 „Material wie Dock“). */
+    private app.lawnchair.wallpaper.LiGlasFlaeche kapselGlas() {
+        if (mKapselGlas == null) {
+            mKapselGlas = new app.lawnchair.wallpaper.LiGlasFlaeche(this,
+                    app.lawnchair.wallpaper.GlasVariante.DOCK, app.lawnchair.wallpaper.GlasForm.kapsel());
         }
-        if (edge != null) canvas.drawPath(mSearchPillPath, edge);
-        // Randlinie 0,5 außen plus seitliche Kanten ±1,25 wie das Dock
-        mSearchPillBackdrop.glasRandZeichnen(canvas, this, glas, mSearchPillPath, sCapsuleRect, 1f);
+        return mKapselGlas;
+    }
+
+    /**
+     * LiLaunch: Kapsel in {@link #sCapsuleRect} aus dem Glas-Baustein (7c528076). Schatten und Sicheln
+     * dürfen über die 34-dp-View hinaus zeichnen (DragLayer clipChildren="false"); der Schatten fällt wie
+     * bei iOS aufs Dock.
+     */
+    private void drawGlassCapsule(Canvas canvas) {
+        app.lawnchair.wallpaper.LiGlasFlaeche glas = kapselGlas();
+        glas.setFlaeche(sCapsuleRect);
+        glas.draw(canvas);
     }
 }

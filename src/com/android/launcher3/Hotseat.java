@@ -73,9 +73,7 @@ import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.ColorOption;
-import app.lawnchair.wallpaper.BackdropPainter;
 import li.material.LiEcke;
-import li.material.LiGlas;
 import li.material.LiMaterial;
 import li.material.LiMaterialRegel;
 
@@ -160,7 +158,8 @@ public class Hotseat extends FrameLayout implements Insettable {
     private final RectF mFloatingDockGlassBounds = new RectF();
     private final Rect mTempIconBounds = new Rect();
     // LiLaunch: Ausschnitt der unscharfen Fassung des Hintergrundbilds, nur bei Standardfarbe
-    private final BackdropPainter mDockBackdrop = new BackdropPainter();
+    // LiLaunch: Glas-Baustein des Docks (7c528076), erst beim ersten Zeichnen angelegt
+    @Nullable private app.lawnchair.wallpaper.LiGlasFlaeche mDockGlas;
     /** Energiesparen o. Ä. schaltet die Unschärfe ab bzw. wieder an: Dock neu zeichnen. */
     private kotlin.jvm.functions.Function0<kotlin.Unit> mStopBlurWatch = () -> kotlin.Unit.INSTANCE;
     private boolean mFloatingDockMaterial;
@@ -281,9 +280,6 @@ public class Hotseat extends FrameLayout implements Insettable {
             mFloatingDockCornerRadius = cornerRadius;
             mFloatingDockCornerFollowsHeight = cornerRadiusDp == FLOATING_DOCK_DEFAULT_CORNER_DP;
             mFloatingDockBackground = background;
-            if (mFloatingDockMaterial) {
-                mDockBackdrop.watch(this);
-            }
             return;
         }
         InsetDrawable bg = new InsetDrawable(background,
@@ -856,41 +852,21 @@ public class Hotseat extends FrameLayout implements Insettable {
         // Figma-Eckenglättung 60 % wie im Kit (LiEcke); bei kleiner Höhe sinkt die Glättung wie in Figma
         LiEcke.rechteck(p, mFloatingDockGlassBounds, corner);
         float alpha = mIconsContainer.getAlpha();
-        // LiMaterial DOCK (54abdfce, Werte aus Apples Vorlage); ohne Systemunschärfe die Ersatzfläche wie iOS
-        LiMaterial.Rezept rezept = LiMaterial.DOCK.rezept(getContext());
-        // Liquid Glass wie iOS 27 (5bcd0bf6): Linse über dem Ausschnitt, Lichtkante über den Schichten
-        Paint backdrop = mFloatingDockMaterial && LiMaterialRegel.unschaerfeMoeglich(getContext())
-                ? mDockBackdrop.paint(this, -getScrollX(), -getScrollY(), alpha, rezept.getSaettigung(),
-                        rezept.getHelligkeit(), LiGlas.DOCK, mFloatingDockGlassBounds, corner, canvas)
-                : null;
-        if (backdrop != null) {
-            // Kit-Schatten des Dockmaterials (y 8, Radius 15, 2 %) vor der Fläche, nur außerhalb
-            mDockBackdrop.glasSchattenZeichnen(canvas, this, LiGlas.DOCK, mFloatingDockPath,
-                    mFloatingDockGlassBounds, corner, alpha);
-            canvas.drawPath(mFloatingDockPath, backdrop);
-            Paint edge = mDockBackdrop.glasKante(canvas, this, LiGlas.DOCK, mFloatingDockGlassBounds, corner, alpha);
-            if (edge != null) {
-                // Unter dem Glas die Füllung des Kit-Dockmaterials (#999999 / #333333 @33 % LUMINOSITY)
-                // statt der DOCK-Schichten – die Farben des Hintergrunds bleiben (Richard 21.10.)
-                LiMaterial.Rezept fill = LiGlas.DOCK.schichten(LiMaterial.Companion.istDunkel(getContext()));
-                if (fill != null) fill.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
-                canvas.drawPath(mFloatingDockPath, edge);
-            } else {
-                rezept.zeichnen(canvas, mFloatingDockPath, mDockBackdrop.tint, alpha);
+        // Liquid Glass aus dem Glas-Baustein (7c528076), Variante DOCK: Schatten, Linse, Füllung des
+        // Kit-Dockmaterials, Lichtkante, Randlinie und Seitenkanten außen; Rückfall der Variante
+        if (mFloatingDockMaterial) {
+            if (mDockGlas == null) {
+                mDockGlas = new app.lawnchair.wallpaper.LiGlasFlaeche(this,
+                        app.lawnchair.wallpaper.GlasVariante.DOCK, app.lawnchair.wallpaper.GlasForm.ecke(corner));
             }
-            // Randlinie 0,5 außen plus seitliche Kanten ±1,25 wie im Kit
-            mDockBackdrop.glasRandZeichnen(canvas, this, LiGlas.DOCK, mFloatingDockPath,
-                    mFloatingDockGlassBounds, alpha);
+            mDockGlas.setForm(app.lawnchair.wallpaper.GlasForm.ecke(corner));
+            mDockGlas.setDeckkraft(alpha);
+            mDockGlas.setFlaeche(mFloatingDockGlassBounds);
+            mDockGlas.draw(canvas);
             return;
         }
         int color = mFloatingDockBackground.getColor() != null
                 ? mFloatingDockBackground.getColor().getDefaultColor() : Color.TRANSPARENT;
-        // LiLaunch (ad026645, Michelle 0.2.141): Schaltet das System die Unschärfe ab (Energiesparen,
-        // erhöhter Kontrast = „Transparenz reduzieren“), deckende Ersatzfläche wie Ordner und Menüs –
-        // nicht die durchscheinende Dockfarbe, die nur ohne lesbare Fassung (fremdes Bild) gilt
-        if (mFloatingDockMaterial && !LiMaterialRegel.unschaerfeMoeglich(getContext())) {
-            color = LiMaterial.DOCK.ersatz(getContext());
-        }
         // LiLaunch (9af8e6e9 c, Michelle 0.2.105): in der Einstellungsvorschau fehlt die Platte – einmal melden
         if (!mDockDebugLogged) {
             mDockDebugLogged = true;
@@ -899,19 +875,8 @@ public class Hotseat extends FrameLayout implements Insettable {
         }
         mFloatingDockPaint.setColor(color);
         mFloatingDockPaint.setAlpha(Math.round(Color.alpha(color) * mIconsContainer.getAlpha()));
-        if (mFloatingDockMaterial) {
-            mDockBackdrop.glasSchattenZeichnen(canvas, this, LiGlas.DOCK, mFloatingDockPath,
-                    mFloatingDockGlassBounds, corner, alpha);
-        }
+        // Eigene Dockfarbe aus den Einstellungen: kein Glas, nur die Fläche
         canvas.drawPath(mFloatingDockPath, mFloatingDockPaint);
-        // Ohne Fassung (fremdes Hintergrundbild, ab Android 13 nicht lesbar) keine Brechung, aber
-        // Innenglanz, Lichtkante und Randlinie wie das Glas (5bcd0bf6, Michelle 0.2.122)
-        if (mFloatingDockMaterial) {
-            Paint edge = mDockBackdrop.glasKante(canvas, this, LiGlas.DOCK, mFloatingDockGlassBounds, corner, alpha);
-            if (edge != null) canvas.drawPath(mFloatingDockPath, edge);
-            mDockBackdrop.glasRandZeichnen(canvas, this, LiGlas.DOCK, mFloatingDockPath,
-                    mFloatingDockGlassBounds, alpha);
-        }
     }
 
     /** LiLaunch: Fläche = Symbole der aktuellen Dock-Seite plus Rand, seitlich mit Abstand zum Bildschirm. */

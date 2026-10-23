@@ -67,6 +67,11 @@ sealed class GlasFuellung {
  * [nurOben] = unten gerade (Blätter).
  */
 class GlasForm private constructor(val eckePx: Float, val kapsel: Boolean, val nurOben: Boolean) {
+    override fun equals(other: Any?) =
+        other is GlasForm && other.eckePx == eckePx && other.kapsel == kapsel && other.nurOben == nurOben
+
+    override fun hashCode() = (eckePx.hashCode() * 31 + kapsel.hashCode()) * 31 + nurOben.hashCode()
+
     companion object {
         @JvmStatic
         fun ecke(px: Float) = GlasForm(px, kapsel = false, nurOben = false)
@@ -83,7 +88,8 @@ class GlasForm private constructor(val eckePx: Float, val kapsel: Boolean, val n
  * Alles, was eine Glasfläche von einer anderen unterscheidet – an einer Stelle (7c528076, Olaf 23.10.:
  * „wir brauchen MATERIAL … dann ist alles einheitlich“). [glas] null = kein Liquid Glass (Menü: gemessen
  * fast deckend, Michelle 21.10.), [stufe] gibt Sättigung, Helligkeit und Ersatzfläche, [ersatz] die Farbe
- * ohne Fassung oder Unschärfe (0 = Ersatzfläche der Stufe).
+ * ohne Fassung oder Unschärfe (0 = Ersatzfläche der Stufe), [ersatzOhneFassung] die Farbe, wenn die
+ * Unschärfe ginge, aber die Fassung fehlt (fremdes Bild), 0 = wie [ersatz].
  */
 enum class GlasVariante(
     val glas: LiGlas?,
@@ -93,6 +99,7 @@ enum class GlasVariante(
     val schatten: Boolean = false,
     val lichtSeitlich: Boolean = false,
     private val ersatzFarbe: (Context) -> Int = { 0 },
+    private val ersatzOhneFassungFarbe: (Context) -> Int = { 0 },
 ) {
     /** Kapsel-Knöpfe (Wackelmodus, Tapeten-Editor): kleines Glas wie iOS 26/27 (5bcd0bf6). */
     KNOPF(
@@ -127,6 +134,17 @@ enum class GlasVariante(
      */
     MENUE(null, LiMaterial.REGULAR, GlasFuellung.Toenung(0xE6F7F7FA.toInt(), 0xD92C2C2E.toInt())),
 
+    /**
+     * Dock und Suchkapsel darüber (Kit 27 C.2 „Material wie Dock“, ad026645): Füllung des Kit-Dockmaterials
+     * (#999999 / #333333 @33 % LUMINOSITY, Faktor 0,2), Schatten y 8 r 15 2 %, Randlinie und Seitenkanten außen.
+     */
+    DOCK(
+        LiGlas.DOCK, LiMaterial.DOCK, GlasFuellung.Schichten, randAussen = true, schatten = true,
+        // Ohne lesbare Fassung durchscheinend wie Lawnchairs Dock (Transparenz 60 %), deckend nur ohne
+        // Systemunschärfe (ad026645, Michelle 0.2.141)
+        ersatzOhneFassungFarbe = { ColorUtils.setAlphaComponent(LiMaterial.DOCK.ersatz(it), 153) },
+    ),
+
     /** Blätter (Anpassen, Widget-Galerie): großes Glas, unten gerade. */
     BLATT(LiGlas.GROSS, LiMaterial.THICK, GlasFuellung.Schichten),
 
@@ -147,6 +165,8 @@ enum class GlasVariante(
     ;
 
     fun ersatz(context: Context): Int = ersatzFarbe(context).takeIf { it != 0 } ?: stufe.ersatz(context)
+
+    fun ersatzOhneFassung(context: Context): Int = ersatzOhneFassungFarbe(context).takeIf { it != 0 } ?: ersatz(context)
 }
 
 /**
@@ -159,7 +179,7 @@ enum class GlasVariante(
 class LiGlasFlaeche(
     private val host: View,
     val variante: GlasVariante,
-    private val form: GlasForm,
+    form: GlasForm,
 ) : Drawable() {
 
     private val glas = variante.glas
@@ -170,16 +190,46 @@ class LiGlasFlaeche(
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private var corner = form.eckePx
 
+    /** Form; ändert sie sich (Dock-Ecke folgt der Höhe), wird der Umriss neu gerechnet. */
+    var form: GlasForm = form
+        set(value) {
+            if (value == field) return
+            field = value
+            umriss()
+        }
+
+    /** Deckkraft 0–1 für alle Schichten (Dock blendet mit seinen Symbolen ein und aus). */
+    var deckkraft = 1f
+
+    // Eigene Fläche statt der Grenzen ([setFlaeche]): kein Einzug für den Rand außen
+    private var exakt = false
+
     init {
         alle.add(this)
     }
 
     override fun onBoundsChange(bounds: Rect) {
+        if (exakt) return
         rect.set(bounds)
         if (variante.randAussen) {
             val inset = RIM_INSET_DP * host.resources.displayMetrics.density
             rect.inset(inset, inset)
         }
+        umriss()
+    }
+
+    /**
+     * Fläche in Leinwand-Koordinaten des Hosts für Aufrufer, die selbst zeichnen (Dock, Suchkapsel in
+     * dispatchDraw): genau diese Fläche, der Rand liegt außen darum.
+     */
+    fun setFlaeche(flaeche: RectF) {
+        exakt = true
+        if (flaeche == rect) return
+        rect.set(flaeche)
+        umriss()
+    }
+
+    private fun umriss() {
         path.reset()
         corner = if (form.kapsel) rect.height() / 2f else form.eckePx
         val c = corner
@@ -197,7 +247,12 @@ class LiGlasFlaeche(
     fun setFinger(x: Float, y: Float, staerke: Float) {
         val glas = glas ?: return
         backdrop.glasFinger(glas, x, y, staerke)
-        invalidateSelf()
+        neuZeichnen()
+    }
+
+    /** Neu zeichnen – als Hintergrund über den Callback, selbst gezeichnet ([setFlaeche]) über den Host. */
+    fun neuZeichnen() {
+        if (exakt) host.invalidate() else invalidateSelf()
     }
 
     /** Nächster Vorfahr, der seinen Grund anbietet, oder null (Tapete). */
@@ -214,9 +269,10 @@ class LiGlasFlaeche(
         val context = host.context
         val rezept = variante.stufe.rezept(context)
         val grund = grund()
-        val paint = if (LiMaterialRegel.unschaerfeMoeglich(context)) {
+        val unschaerfe = LiMaterialRegel.unschaerfeMoeglich(context)
+        val paint = if (unschaerfe) {
             backdrop.paint(
-                host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung, rezept.helligkeit,
+                host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), deckkraft, rezept.saettigung, rezept.helligkeit,
                 glas, rect, corner, canvas,
                 radialErlaubt = grund?.glasGrundUnscharf != true,
                 quelle = grund?.glasQuelle(),
@@ -224,9 +280,9 @@ class LiGlasFlaeche(
         } else {
             null
         }
-        if (variante.schatten && glas != null) backdrop.glasSchattenZeichnen(canvas, host, glas, path, rect, corner, 1f)
+        if (variante.schatten && glas != null) backdrop.glasSchattenZeichnen(canvas, host, glas, path, rect, corner, deckkraft)
         if (paint == null) {
-            fill.color = variante.ersatz(context)
+            farbe(if (unschaerfe) variante.ersatzOhneFassung(context) else variante.ersatz(context))
             canvas.drawPath(path, fill)
             kantenZeichnen(canvas)
             return
@@ -234,12 +290,12 @@ class LiGlasFlaeche(
         canvas.drawPath(path, paint)
         when (val f = variante.fuellung) {
             is GlasFuellung.Toenung -> {
-                fill.color = if (LiMaterial.istDunkel(context)) f.dunkel else f.hell
+                farbe(if (LiMaterial.istDunkel(context)) f.dunkel else f.hell)
                 canvas.drawPath(path, fill)
             }
             is GlasFuellung.KontrastToenung -> {
                 fill.color = f.mindest
-                fill.alpha = (kontrastAlpha(f.mindest) * 255).toInt().coerceIn(0, 255)
+                fill.alpha = (kontrastAlpha(f.mindest) * deckkraft * 255).toInt().coerceIn(0, 255)
                 if (fill.alpha > 0) canvas.drawPath(path, fill)
             }
             GlasFuellung.Schichten -> {
@@ -248,10 +304,16 @@ class LiGlasFlaeche(
                 } else {
                     null
                 }
-                (glassLayers ?: rezept).zeichnen(canvas, path, layers)
+                (glassLayers ?: rezept).zeichnen(canvas, path, layers, deckkraft)
             }
         }
         kantenZeichnen(canvas)
+    }
+
+    /** Füllfarbe mit der [deckkraft] der Fläche. */
+    private fun farbe(argb: Int) {
+        fill.color = argb
+        fill.alpha = ((argb ushr 24) * deckkraft).toInt().coerceIn(0, 255)
     }
 
     /**
@@ -274,12 +336,12 @@ class LiGlasFlaeche(
     /** Innenglanz, Lichtkante, Burn und Randlinie des Glases, auch über der Ersatzfläche. */
     private fun kantenZeichnen(canvas: Canvas) {
         val glas = glas ?: return
-        backdrop.glasKante(canvas, host, glas, rect, corner, 1f, variante.lichtSeitlich)?.let { canvas.drawPath(path, it) }
-        backdrop.glasBurn(canvas, host, glas, rect, corner, 1f)?.let { canvas.drawPath(path, it) }
+        backdrop.glasKante(canvas, host, glas, rect, corner, deckkraft, variante.lichtSeitlich)?.let { canvas.drawPath(path, it) }
+        backdrop.glasBurn(canvas, host, glas, rect, corner, deckkraft)?.let { canvas.drawPath(path, it) }
         if (variante.randAussen) {
-            backdrop.glasRandZeichnen(canvas, host, glas, path, rect, 1f)
+            backdrop.glasRandZeichnen(canvas, host, glas, path, rect, deckkraft)
         } else {
-            backdrop.glasRand(host, glas, 1f)?.let { canvas.drawPath(path, it) }
+            backdrop.glasRand(host, glas, deckkraft)?.let { canvas.drawPath(path, it) }
         }
     }
 
@@ -287,7 +349,9 @@ class LiGlasFlaeche(
         outline.setPath(path)
     }
 
-    override fun setAlpha(alpha: Int) = Unit
+    override fun setAlpha(alpha: Int) {
+        deckkraft = alpha / 255f
+    }
 
     override fun setColorFilter(colorFilter: ColorFilter?) = Unit
 
@@ -301,7 +365,7 @@ class LiGlasFlaeche(
         /** Alle Glasflächen neu zeichnen – nach jedem Messschalter, damit er überall gleich wirkt. */
         @JvmStatic
         fun alleNeuZeichnen() {
-            alle.toList().forEach { it.invalidateSelf() }
+            alle.toList().forEach { it.neuZeichnen() }
         }
 
         /**
