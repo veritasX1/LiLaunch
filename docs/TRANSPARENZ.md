@@ -190,6 +190,19 @@ nur arm64), `libnrb.so` (RestrictionBypass), `libhoko_blur.so` (HokoBlur, Unsch�
 DataStore), `libgraphics-core.so` und `libandroidx.graphics.path.so` (AndroidX Graphics). Vollständig
 für 0.2.101, gegengeprüft per `unzip -l`.
 
+### Übernommene Werte (LiMaterial)
+
+LiMaterial, das Glas und Bewegung für alle Li-Apps liefert, übernimmt Messwerte und Formeln aus zwei
+Projekten unter der MIT-Lizenz. Es ist kein fremder Code im APK, außer einer Tabelle mit Messdaten:
+- **Liquidum** (© 2026 Mohammed AL-Samarraie, github.com/mohamedalsamrai/liquidum): Messung der
+  UIKit-Tableiste iOS 26.5. Daraus stammen Federn, Linse, Gel-Flex, Licht unter dem Finger, Hell/Dunkel
+  nach Untergrund und die Messtabelle für getöntes Glas (`LiBewegung`, `LiLinse`, `LiGlasUntergrund`,
+  `LiGlasToenung`, ab 23.10.2026).
+- **liquid-glass-studio** (© 2024 Charles Yin, github.com/iyinchao/liquid-glass-studio):
+  Glanzlicht, Randprofil nach Snellius, Farbumrechnung in `LiGlas`.
+
+Der Wortlaut beider Lizenzen steht in `LiMaterial/NOTICE`. Keines der beiden baut Verbindungen auf.
+
 ### ONNX Runtime (KI-Modelle, ab 0.2.93)
 
 Für Einstellungen › „KI-Modelle“ ist ONNX Runtime 1.30.0 (Microsoft, MIT) eingebunden, nur für
