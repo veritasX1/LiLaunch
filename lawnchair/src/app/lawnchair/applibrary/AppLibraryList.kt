@@ -186,7 +186,7 @@ class AppLibraryList(
             index.addView(TextView(launcher).apply {
                 text = letter
                 gravity = Gravity.CENTER
-                setTextColor(launcher.getColor(com.android.launcher3.R.color.lilaunch_dialog_action))
+                setTextColor(textColor) // iPhone: Index weiß wie die Schrift (5358a2d7)
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, INDEX_TEXT_PT * unit)
                 typeface = Typeface.create(Typeface.DEFAULT, 600, false)
                 importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO

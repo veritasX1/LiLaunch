@@ -80,6 +80,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
     private var backdrop: Bitmap? = null
     private val backdropPaint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val dimPaint = Paint()
+    private val listDimPaint = Paint()
     private val src = Rect()
     private val dst = RectF()
 
@@ -174,7 +175,9 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             })
         }
         list?.let { content.removeView(it) }
-        list = AppLibraryList(launcher, textColor, u, ::startDrag).also {
+        // 5358a2d7 (iPhone 26.5, Michelle 23.10.): die A–Z-Liste ist in Hell und Dunkel gleich – weiße Schrift auf
+        // abgedunkelter Tapete, nicht dem Systemmodus folgend
+        list = AppLibraryList(launcher, Color.WHITE, u, ::startDrag).also {
             it.setInsets(searchTop + ((SEARCH_H_PT + SEARCH_GAP_PT / 2) * u).toInt(), bars?.bottom ?: 0)
             // Gefüllt erst in showList: Die A–Z-Liste mit einer Zeile je App kostete beim Wischen zur
             // Mediathek gut ein Drittel der Zeit im UI-Thread, sichtbar ist sie da nie (84c4b547)
@@ -266,7 +269,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         row.addView(field, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
         val cancelButton = TextView(launcher)
         cancelButton.text = launcher.getString(R.string.lilaunch_library_cancel)
-        cancelButton.setTextColor(launcher.getColor(R.color.lilaunch_dialog_action))
+        cancelButton.setTextColor(Color.WHITE) // iPhone: „Abbrechen“ weiß über der Liste (5358a2d7)
         cancelButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, SEARCH_TEXT_PT * u)
         cancelButton.gravity = Gravity.CENTER_VERTICAL
         cancelButton.setPadding((10 * u).toInt(), 0, 0, 0)
@@ -285,7 +288,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         list.setApps(allApps)
         list.visibility = VISIBLE
         list.alpha = 0f
-        list.animate().alpha(1f).setDuration(EXPAND_MS).start()
+        list.animate().alpha(1f).setDuration(EXPAND_MS).setUpdateListener { invalidate() }.start()
         scroll.animate().alpha(0f).setDuration(EXPAND_MS).withEndAction { scroll.visibility = INVISIBLE }.start()
         cancel?.visibility = VISIBLE
         searchInput?.let { field ->
@@ -309,7 +312,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         cancel?.visibility = GONE
         scroll.visibility = VISIBLE
         scroll.animate().alpha(1f).setDuration(EXPAND_MS).start()
-        list.animate().alpha(0f).setDuration(EXPAND_MS).withEndAction { list.visibility = GONE }.start()
+        list.animate().alpha(0f).setDuration(EXPAND_MS).setUpdateListener { invalidate() }
+            .withEndAction { list.visibility = GONE; invalidate() }.start()
         return true
     }
 
@@ -654,6 +658,12 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
             dimPaint.alpha = (Color.alpha(dimPaint.color) * progress).toInt()
         }
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), dimPaint)
+        // A–Z-Liste: Tapete abgedunkelt wie am iPhone (Hell ≈ 135/97/101, Dunkel ≈ 80/62/62 im Mittel, 5358a2d7)
+        list?.takeIf { it.visibility == VISIBLE && it.alpha > 0f }?.let { l ->
+            listDimPaint.color = if (isDark) LIST_DIM_DARK else LIST_DIM_LIGHT
+            listDimPaint.alpha = (Color.alpha(listDimPaint.color) * l.alpha * progress).toInt()
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), listDimPaint)
+        }
         super.dispatchDraw(canvas)
     }
 
@@ -681,6 +691,8 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         const val SETTLE_MS = 350L
         const val FLING_DP = 500f
         const val FALLBACK_LIGHT = 0x73000000
+        const val LIST_DIM_LIGHT = 0x40000000
+        const val LIST_DIM_DARK = 0x80000000.toInt()
         const val FALLBACK_DARK = -0x67000000 // 0x99000000
     }
 }
