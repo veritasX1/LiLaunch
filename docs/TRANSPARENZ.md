@@ -203,7 +203,8 @@ im APK sind nur eine Tabelle mit Messdaten (Liquidum) und zwei AGSL-Shader (Kyan
   Glanzlicht, Randprofil nach Snellius, Farbumrechnung in `LiGlas`.
 - **Kyant0/AndroidLiquidGlass „backdrop“ 2.0.1** (© 2025 Kyant, github.com/Kyant0/AndroidLiquidGlass,
   Apache 2.0): Shader für Brechung und Glanz sowie die Werte von Sättigung, Unschärfe, Linse, Glanz und
-  Schatten in `LiGlasKyant`. Seit 0.2.247 ist das die Glas-Optik ab Werk (Olaf 23.10.). Die Bibliothek
+  Schatten in `LiGlasKyant`. In 0.2.247 war das die Glas-Optik ab Werk; seit 0.2.248 ist sie bis zu Olafs Abnahme
+  nur per Messschalter an (Unschärfe nach iOS 27 statt Kyants Katalog). Die Bibliothek
   selbst ist nicht eingebunden, LiLaunch nutzt nur die übernommenen Shader in eigener Umsetzung.
 
 Der Wortlaut der drei Lizenzen steht in `LiMaterial/NOTICE`. Keines der Projekte baut Verbindungen auf.

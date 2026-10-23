@@ -180,8 +180,8 @@ class DebugFolder(private val launcher: Launcher) {
                 intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_GLANZLICHT) || intent.hasExtra(EXTRA_GLANZ_BUENDEL) || intent.hasExtra(EXTRA_SNELLIUS) || intent.hasExtra(EXTRA_GLAS_SAT) || intent.hasExtra(EXTRA_INNENGLANZ) || intent.hasExtra(EXTRA_RAND_EXPO) || intent.hasExtra(EXTRA_LINSENKURVE) || intent.hasExtra(EXTRA_BAND_PT) || intent.hasExtra(EXTRA_BAND_ANTEIL) || intent.hasExtra(EXTRA_ECKFORM) || intent.hasExtra(EXTRA_BAND_FROST) || intent.hasExtra(EXTRA_BAND_FLACH) || intent.hasExtra(EXTRA_SAUM_AUS) || intent.hasExtra(EXTRA_FINGER_STAERKE) || intent.hasExtra(EXTRA_FINGER_X) || intent.hasExtra(EXTRA_FINGER_Y) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE) ||
                 intent.hasExtra(EXTRA_KANTE) || intent.hasExtra(EXTRA_RANDLINIE) || intent.hasExtra(EXTRA_KYANT)
             ) {
-                // Kyants Glas (Olaf 23.10.) gegen die Kit-Eichung: --ez kyant false
-                if (intent.hasExtra(EXTRA_KYANT)) li.material.LiGlas.kyant = intent.getBooleanExtra(EXTRA_KYANT, true)
+                // Kyants Glas (Olaf 23.10.) gegen die Kit-Eichung: --ez kyant true (ab Werk aus bis zu Olafs Abnahme)
+                if (intent.hasExtra(EXTRA_KYANT)) li.material.LiGlas.kyant = intent.getBooleanExtra(EXTRA_KYANT, false)
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
                 if (intent.hasExtra(EXTRA_LINSE)) li.material.LiGlas.debugLinseDp = intent.getFloatExtra(EXTRA_LINSE, 0f)
                 if (intent.hasExtra(EXTRA_STAERKE)) li.material.LiGlas.debugStaerkeDp = intent.getFloatExtra(EXTRA_STAERKE, 0f)
