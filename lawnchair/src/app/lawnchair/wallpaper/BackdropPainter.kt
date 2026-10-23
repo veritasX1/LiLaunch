@@ -186,7 +186,11 @@ class BackdropPainter {
             }
         }
         paint.alpha = (alpha * 255).roundToInt().coerceIn(0, 255)
-        paint.colorFilter = filter(saturation, brightness, WallpaperDimView.isDimmed(host.context))
+        // Messschalter --ef glassat: Sättigung unter dem Glas statt des Rezepts (Eichen gegen das iPhone)
+        val glasSat = li.material.LiGlas.debugSaettigung
+        paint.colorFilter = filter(
+            if (useGlass && glasSat >= 0f) glasSat else saturation, brightness, WallpaperDimView.isDimmed(host.context),
+        )
         return paint
     }
 
