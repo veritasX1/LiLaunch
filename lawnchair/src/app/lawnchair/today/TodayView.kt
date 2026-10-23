@@ -101,7 +101,7 @@ class TodayView(private val launcher: LawnchairLauncher, private val page: Today
 
     fun attach() {
         // Ohne Unschärfe (Energiesparen, Kontrast erhöht – ad026645) die deckende Ersatzfläche
-        backdrop = LiWallpaper.currentBlurred()?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
+        backdrop = LiWallpaper.flaechenBitmap()?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
         val lp = BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         lp.ignoreInsets = true
         launcher.dragLayer.addView(this, lp)

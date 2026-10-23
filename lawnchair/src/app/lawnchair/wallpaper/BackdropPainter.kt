@@ -133,7 +133,8 @@ class BackdropPainter {
             }
         } else if (kyant != null) {
             // Auf einem schon unscharfen Grund (Mediathek) dessen Fassung: Glas nie schärfer als die Umgebung
-            // (Olaf 0.2.248: „die app mediathek hat wieder mehr schärfe in den kacheln als im hintergrund“)
+            // (Olaf 0.2.248: „die app mediathek hat wieder mehr schärfe in den kacheln als im hintergrund“);
+            // der Grund selbst ist nach iOS 27 nur leicht unscharf (LiWallpaper.IOS27_GRUND_SIGMA_DP)
             val frost = if (radialErlaubt) li.material.LiGlasKyant.frostSchluessel(kyant) else LiWallpaper.GRUND_FROST
             LiWallpaper.glassBitmap(frost) ?: run {
                 drawnValid = false

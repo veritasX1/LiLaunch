@@ -87,6 +87,11 @@ object LiWallpaper {
     private const val GLASS_SIGMA_DP = 1f
     private const val GLASS_SIGMA_GROSS_DP = 6f
 
+    // iOS 27 (LiGlas.kyant, Olaf 23.10.: „der frost ist kaum noch vorhanden … nicht ganz weg aber minimal“): große
+    // Flächen (Mediathek-Grund, offener Ordner, Heute, Suche, Widget-Galerie) nur leicht unscharf. Platzhalter,
+    // bis Michelle den Mediathek-Grund am iPhone misst (σ ≈ 1–4 pt)
+    private const val IOS27_GRUND_SIGMA_DP = 3f
+
     /**
      * Grund der Mediathek und des offenen Ordners (σ [GLASS_SIGMA_GROSS_DP]), kein Frost des Kits: eigene
      * Fassung, damit die Glasstufen nach Größe geeicht werden können, ohne den Grund zu ändern (Michelle 23.10.)
@@ -289,8 +294,22 @@ object LiWallpaper {
     @JvmStatic
     var ordnerKomposit: Bitmap? = null
 
-    /** Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten. */
-    fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else muster() ?: surface
+    /**
+     * Wie [currentBlurred], aber mit dem Messschalter für Dock und Ordnerplatten; mit Kyants Glas (iOS 27) die nur
+     * leicht unscharfe Fassung der großen Flächen ([flaechenBitmap]).
+     */
+    fun surfaceBitmap(): Bitmap? = if (debugSurfacesOff) null else muster() ?: flaechenBitmap()
+
+    /**
+     * Grund großer Flächen (Heute, Widget-Galerie, Sheets): mit Kyants Glas (iOS 27) die Fassung [GRUND_FROST]
+     * mit σ [IOS27_GRUND_SIGMA_DP], sonst die σ-50-Fassung. [currentBlurred] bleibt für Farbmessungen gleich.
+     */
+    fun flaechenBitmap(): Bitmap? =
+        if (li.material.LiGlas.kyant) glassSurface?.get(GRUND_FROST) ?: surface else surface
+
+    /** Fassungen neu rechnen (Glasweg umgeschaltet, DEBUG_FOLDER --ez kyant). */
+    @WorkerThread
+    fun glasNeuRechnen(context: Context): Boolean = debugRecompute(context)
 
     /**
      * Messschalter (nur Debug, DEBUG_FOLDER --ez muster true, e5f3627c): Glas und Ordner tasten statt des
@@ -400,14 +419,14 @@ object LiWallpaper {
                 // Regler ganz klar: Schlüssel 100 = σ 0, die scharfe Quelle
                 kyant.any { it == frost } -> li.material.LiGlasKyant.frostSigmaDp(frost - 100f, density)
                 glassSigmaOverrideDp > 0f -> glassSigmaOverrideDp
-                frost == GRUND_FROST -> GLASS_SIGMA_GROSS_DP
+                frost == GRUND_FROST -> if (li.material.LiGlas.kyant) IOS27_GRUND_SIGMA_DP else GLASS_SIGMA_GROSS_DP
                 (stufenSigmaDp[frost] ?: 0f) > 0f -> stufenSigmaDp[frost]!!
                 // Glas sehr dezent unscharf (be035c82, Michelle 22.10.: σ 1); Frost 16 bleibt beim Kit, weil
                 // diese Fassung auch Grund der Mediathek und des offenen Ordners ist (dort σ ≈ 8 gemessen)
                 frost < GLASS_FROSTS.last() -> min(GLASS_SIGMA_DP, frost / 2f)
                 // Frost 16 (Mediathek-Grund, offener Ordner): σ 6 statt 8, damit Linien hinter dem offenen
-                // Ordner erkennbar bleiben und die Linse sie krümmen kann (Olaf 22.10.)
-                else -> GLASS_SIGMA_GROSS_DP
+                // Ordner erkennbar bleiben und die Linse sie krümmen kann (Olaf 22.10.); iOS 27 noch weniger
+                else -> if (li.material.LiGlas.kyant) IOS27_GRUND_SIGMA_DP else GLASS_SIGMA_GROSS_DP
             }
             blur(source.copy(Bitmap.Config.ARGB_8888, true), density, sigma, scale)
         }

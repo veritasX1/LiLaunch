@@ -330,7 +330,7 @@ class WidgetGallery(
             // iOS zeigt die Vorschau auf einer Fläche wie am Home-Bildschirm (Michelle 0.2.105: weiße
             // Uhrzeit auf hellgrauer Kachel kaum lesbar) – Ausschnitt der unscharfen Fassung, sonst dunkel;
             // Ecke wie am Home-Bildschirm (Kit 27 r28, c9d8ee28 Punkt 9)
-            val tile = LiWallpaper.currentBlurred()?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
+            val tile = LiWallpaper.flaechenBitmap()?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
             preview.background = WallpaperTileDrawable(tile, dp(28f))
             preview.clipToOutline = true
             preview.contentDescription = info.loadLabel(launcher.packageManager)

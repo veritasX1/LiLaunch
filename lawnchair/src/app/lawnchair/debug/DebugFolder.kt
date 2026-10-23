@@ -181,7 +181,15 @@ class DebugFolder(private val launcher: Launcher) {
                 intent.hasExtra(EXTRA_KANTE) || intent.hasExtra(EXTRA_RANDLINIE) || intent.hasExtra(EXTRA_KYANT)
             ) {
                 // Kyants Glas (Olaf 23.10.) gegen die Kit-Eichung: --ez kyant true (ab Werk aus bis zu Olafs Abnahme)
-                if (intent.hasExtra(EXTRA_KYANT)) li.material.LiGlas.kyant = intent.getBooleanExtra(EXTRA_KYANT, false)
+                if (intent.hasExtra(EXTRA_KYANT)) {
+                    li.material.LiGlas.kyant = intent.getBooleanExtra(EXTRA_KYANT, false)
+                    // große Flächen nach iOS 27 nur leicht unscharf: Fassungen zum Glasweg neu rechnen
+                    val appContext = context.applicationContext
+                    com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
+                        LiWallpaper.glasNeuRechnen(appContext)
+                        launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces() }
+                    }
+                }
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
                 if (intent.hasExtra(EXTRA_LINSE)) li.material.LiGlas.debugLinseDp = intent.getFloatExtra(EXTRA_LINSE, 0f)
                 if (intent.hasExtra(EXTRA_STAERKE)) li.material.LiGlas.debugStaerkeDp = intent.getFloatExtra(EXTRA_STAERKE, 0f)
