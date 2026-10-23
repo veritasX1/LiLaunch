@@ -18,12 +18,14 @@
 package app.lawnchair.jiggle
 
 import android.animation.ValueAnimator
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
 import androidx.core.content.ContextCompat
 import app.lawnchair.ui.popup.CupertinoMenuView
+import app.lawnchair.ui.preferences.PreferenceActivity
 import android.graphics.Typeface
 import android.graphics.drawable.InsetDrawable
 import android.util.TypedValue
@@ -713,6 +715,15 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             ) {
                 exit()
                 OptionsPopupView.startWallpaperPicker(anchor)
+            },
+            // e58f26b2: sonst einziger Weg über Android-Einstellungen › Standard-Apps (Olaf fand ihn nicht)
+            CupertinoMenuView.Item(
+                launcher.getText(R.string.settings_button_text),
+                ContextCompat.getDrawable(launcher, R.drawable.ic_setting),
+                group = 1,
+            ) {
+                exit()
+                launcher.startActivity(Intent(launcher, PreferenceActivity::class.java))
             },
         )
         CupertinoMenuView(launcher).show(launcher.dragLayer, RectF(onScreen), items, dim = false)

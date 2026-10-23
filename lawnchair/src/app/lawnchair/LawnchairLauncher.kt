@@ -414,6 +414,12 @@ class LawnchairLauncher : QuickstepLauncher() {
     /** LiLaunch (b4f918e3): gesperrte Apps erst nach Abfrage öffnen (nur Starts über LiLaunch). */
     override fun startActivitySafely(v: View?, intent: Intent, item: ItemInfo?): RunnableList? {
         val component = intent.component ?: item?.targetComponent
+        // e58f26b2: Das eigene Symbol (Mediathek, Suche, Home) öffnete nur wieder den Startbildschirm –
+        // wie die iOS-Einstellungen › Home-Bildschirm führt es jetzt in die Einstellungen
+        if (component?.packageName == packageName && component.className == javaClass.name) {
+            startActivity(Intent(this, app.lawnchair.ui.preferences.PreferenceActivity::class.java))
+            return null
+        }
         if (app.lawnchair.lock.AppLock.isLocked(this, component)) {
             app.lawnchair.lock.AppLock.authenticateToOpen(this, item?.title ?: component?.packageName.orEmpty()) {
                 super.startActivitySafely(v, intent, item)
