@@ -284,7 +284,7 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
 
     @androidx.annotation.Nullable private Drawable mLiLaunchPlate;
     // Schwarz 10 % als Mindesttönung (Michelle 22.10. geeicht, be035c82); die Schrift sichert die Abdunklung
-    // nach Kontrast (3:1, MaterialPlateDrawable). Den Rest deckt das Widget selbst (eigener Hintergrund der App).
+    // nach Kontrast (3:1, GlasVariante.WIDGET). Den Rest deckt das Widget selbst (eigener Hintergrund der App).
     // Bis 0.2.197 40 % – zu dunkel gegenüber Dock und Ordner (Olaf 22.10.)
     private static final int LILAUNCH_PLATE_COLOR = 0x1A000000;
     // Fokusrahmen von LauncherAppWidgetHostView, kommt zurück, wenn die Platte wegfällt
@@ -301,9 +301,9 @@ public abstract class BaseLauncherAppWidgetHostView extends NavigableAppWidgetHo
             // Seit 0.2.152 als Liquid Glass „Clear“ wie die Widgets in iOS 27 (5bcd0bf6, Michelle 0.2.150
             // „flach“): unscharfer Ausschnitt mit Linse, darüber die Abdunklung, Innenglanz, Lichtkante
             // und Rand; ohne Fassung (fremdes Bild) oder Unschärfe die bisherige Platte
-            mLiLaunchPlate = new app.lawnchair.wallpaper.MaterialPlateDrawable(this,
-                    li.material.LiMaterial.ULTRA_THIN, mEnforcedCornerRadius, false,
-                    li.material.LiGlas.CLEAR, false, LILAUNCH_PLATE_COLOR, LILAUNCH_PLATE_COLOR, true, true);
+            mLiLaunchPlate = new app.lawnchair.wallpaper.LiGlasFlaeche(this,
+                    app.lawnchair.wallpaper.GlasVariante.WIDGET,
+                    app.lawnchair.wallpaper.GlasForm.ecke(mEnforcedCornerRadius));
             setBackground(mLiLaunchPlate);
             setOutlineProvider(new ViewOutlineProvider() {
                 @Override

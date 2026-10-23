@@ -183,7 +183,10 @@ class SetWallpaperActivity : Activity() {
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT
 
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
+        // Die Bühne ist der Grund der Glasknöpfe (867bf1a7, 7c528076)
+        val root = object : FrameLayout(this), GlasGrund {
+            override fun glasQuelle(): Bitmap? = this@SetWallpaperActivity.glasQuelle
+        }.apply { setBackgroundColor(Color.BLACK) }
         // Mittig auf Bildschirmgröße zugeschnitten – genau so setzt LiWallpaper.set das Bild
         // „Bewegen und skalieren“ wie iOS (6b77851c): zwei Finger zoomen, ein Finger verschiebt
         image = CropImageView(this)
@@ -625,14 +628,9 @@ class SetWallpaperActivity : Activity() {
         gravity = Gravity.CENTER
         minHeight = dp(44f)
         setPadding(dp(16f), 0, dp(16f), 0)
-        // Glas-Kapsel wie die Knöpfe im iOS-27-Hintergrund-Editor (6b77851c): helle, durchscheinende Füllung
-        // mit Lichtkante, Glanz und Rand von LiGlas.KLEIN – außerhalb des Launchers ohne Tapeten-Ausschnitt
-        background = MaterialPlateDrawable(
-            this, li.material.LiMaterial.REGULAR, dp(22f).toFloat(),
-            glas = li.material.LiGlas.KLEIN,
-            capsule = true,
-            fallback = ColorUtils.setAlphaComponent(Color.WHITE, 0x3D),
-        ).also { it.quelle = { glasQuelle } }
+        // Glas-Kapsel wie die Knöpfe im iOS-27-Hintergrund-Editor (6b77851c), dieselbe Variante wie im
+        // Wackelmodus; Grund ist die Bühne (GlasGrund der Wurzel)
+        background = LiGlasFlaeche(this, GlasVariante.KNOPF, GlasForm.kapsel())
         setOnClickListener(onClick)
     }
 

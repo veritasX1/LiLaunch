@@ -39,7 +39,7 @@ class GlassPress private constructor(
     private val listener: Listener,
 ) : View.OnTouchListener {
 
-    /** Lage (View-Koordinaten) und Stärke 0–1 des Lichtflecks, z. B. an MaterialPlateDrawable.setFinger. */
+    /** Lage (View-Koordinaten) und Stärke 0–1 des Lichtflecks, z. B. an LiGlasFlaeche.setFinger. */
     fun interface Listener {
         fun onFinger(x: Float, y: Float, staerke: Float)
     }

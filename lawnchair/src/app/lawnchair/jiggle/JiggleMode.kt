@@ -644,23 +644,12 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             gravity = Gravity.CENTER
             // Tippfläche 44 dp (HIG Standard, ad026645; vorher 34), sichtbar nur eine flachere Kapsel
             val visualInset = ((dp(MIN_TOUCH_DP) - dp(PILL_HEIGHT_DP)) / 2f).toInt()
-            // Kleines Liquid Glass wie iOS 26/27 (5bcd0bf6, Michelle 0.2.130: bisher deckend); ohne
-            // Fassung die bisherige Kapselfarbe. 1c1dbf2f: Radius immer halbe Höhe (200 % Schrift)
-            val pillColor = if (prominent) {
-                prominentFallback()
-            } else {
-                ColorUtils.setAlphaComponent(launcher.getColor(R.color.lilaunch_dock_material), PILL_ALPHA)
-            }
-            val plate = app.lawnchair.wallpaper.MaterialPlateDrawable(
+            // Kleines Liquid Glass wie iOS 26/27 (5bcd0bf6), Werte und Ersatzfarbe in GlasVariante.KNOPF(_GETOENT)
+            // (7c528076). 1c1dbf2f: Radius immer halbe Höhe (200 % Schrift)
+            val plate = app.lawnchair.wallpaper.LiGlasFlaeche(
                 this,
-                li.material.LiMaterial.ULTRA_THIN,
-                0f,
-                glas = if (prominent) li.material.LiGlas.GETOENT else li.material.LiGlas.KLEIN,
-                capsule = true,
-                fallback = pillColor,
-                // Kit Prominent: kein Spread-0,5-Rand, aber Seitenkanten außen und Schatten wie Active
-                rimOutside = prominent,
-                shadow = prominent,
+                if (prominent) app.lawnchair.wallpaper.GlasVariante.KNOPF_GETOENT else app.lawnchair.wallpaper.GlasVariante.KNOPF,
+                app.lawnchair.wallpaper.GlasForm.kapsel(),
             )
             // Prüfliste 15: Glas leuchtet unter dem Finger und federt beim Drücken (GlassPress)
             app.lawnchair.ui.GlassPress.install(this) { x, y, s -> plate.setFinger(x, y, s) }
@@ -692,16 +681,6 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         }
     }
 
-    /**
-     * Deckende Fläche von „Fertig“ ohne Fassung/Unschärfe: der Akzent (#0088FF / #0091FF, Weiß 3,5 : 1
-     * bzw. 3,2 : 1 wie bei Apple). Bei „Kontrast erhöhen“ das dunklere Blau #0040DD (iOS „Accessible“
-     * systemBlue, Weiß 7,6 : 1; für Kit 27 nicht belegt – Annahme).
-     */
-    private fun prominentFallback(): Int = when {
-        li.material.LiMaterialRegel.kontrastErhoeht(launcher) -> PROMINENT_CONTRAST
-        li.material.LiMaterial.istDunkel(launcher) -> PROMINENT_DARK
-        else -> PROMINENT_LIGHT
-    }
 
     /** „Bearbeiten“: dasselbe iOS-Menü wie beim langen Drücken (Michelle 0.2.57, S2). */
     private fun showEditMenu(anchor: View) {
@@ -756,9 +735,6 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         private const val MIN_TOUCH_DP = 44f
         private const val PILL_HEIGHT_DP = 27f
         private const val PILL_PADDING_DP = 20f
-        private const val PROMINENT_LIGHT = 0xFF0088FF.toInt()
-        private const val PROMINENT_DARK = 0xFF0091FF.toInt()
-        private const val PROMINENT_CONTRAST = 0xFF0040DD.toInt()
 
         private const val BAR_TOP_DP = 16f
         private const val BAR_GAP_DP = 2f

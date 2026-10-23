@@ -717,6 +717,8 @@ class LawnchairLauncher : QuickstepLauncher() {
 
     /** LiLaunch: Dock und Ordnerplatten zeigen einen Ausschnitt der Fassung – neu zeichnen. */
     fun invalidateWallpaperSurfaces() {
+        // Alle Flächen aus dem Glas-Baustein (7c528076), auch Menüs, Blätter, Mediathek und Kapseln
+        app.lawnchair.wallpaper.LiGlasFlaeche.alleNeuZeichnen()
         hotseat?.invalidate()
         workspace?.mapOverItems { _, view ->
             // Widget-Platten zeigen ebenfalls Glas (c6535e4a: Messschalter wirkten am Uhr-Widget nicht)

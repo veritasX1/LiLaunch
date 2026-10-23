@@ -40,7 +40,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.drawToBitmap
-import app.lawnchair.wallpaper.MaterialPlateDrawable
+import app.lawnchair.wallpaper.GlasForm
+import app.lawnchair.wallpaper.GlasVariante
+import app.lawnchair.wallpaper.LiGlasFlaeche
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
@@ -48,7 +50,6 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.util.Executors
 import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.views.OptionsPopupView
-import li.material.LiMaterial
 
 /**
  * LiLaunch: Langdruck-Menü wie die Home-Bildschirm-Schnellaktionen im Kit 27 (2607:26472, Karte
@@ -92,10 +93,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         // iPhone (iOS 26.5, Michelle 21.10.; Olaf: „mach wie am iphone“): fast deckend hell, die Streifen
         // darunter nur als weicher Verlauf – σ-50-Fassung (ohne Glas: Frost 16 ließ die 38-pt-Streifen als
         // Bänder durch, Michelle 0.2.170) mit ≈ 85 % Tönung statt der schwachen Füllung
-        background = MaterialPlateDrawable(
-            this, LiMaterial.REGULAR, dp(CORNER_DP),
-            glassTint = if (LiMaterial.istDunkel(context)) MENU_TINT_DARK else MENU_TINT_LIGHT,
-        )
+        background = LiGlasFlaeche(this, GlasVariante.MENUE, GlasForm.ecke(dp(CORNER_DP)))
         clipToOutline = true
         setPadding(0, dp(CARD_TOP_DP).toInt(), 0, dp(CARD_BOTTOM_DP).toInt())
         // Kit-Schatten (y 8, Blur 48, #000 25 % / 45 %) zeichnet seit glas-schatten die Menü-View selbst
@@ -453,8 +451,6 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         // iPhone: ≈ 22 % dunkler (Gold 221 → 171)
         private const val SCRIM_ALPHA = 0x38
         // Michelle 0.2.172: 85 % #F2F2F7 ergab (225,224,233), iPhone 230–240
-        private const val MENU_TINT_LIGHT = 0xE6F7F7FA.toInt()
-        private const val MENU_TINT_DARK = 0xD92C2C2E.toInt()
         private const val SHADOW_SCALE = 0.2f
         private const val START_SCALE = 0.85f
         private const val OPEN_MS = 200L

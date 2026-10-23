@@ -50,7 +50,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.LawnchairLauncher
-import app.lawnchair.wallpaper.MaterialPlateDrawable
+import app.lawnchair.wallpaper.GlasForm
+import app.lawnchair.wallpaper.GlasVariante
+import app.lawnchair.wallpaper.LiGlasFlaeche
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.CellLayout
 import com.android.launcher3.InvariantDeviceProfile
@@ -60,7 +62,6 @@ import com.android.launcher3.views.BaseDragLayer
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
 import com.android.launcher3.widget.PendingAddWidgetInfo
 import java.text.Collator
-import li.material.LiMaterial
 import li.material.LiMaterialRegel
 
 /**
@@ -95,7 +96,7 @@ class WidgetGallery(
         sheet.orientation = LinearLayout.VERTICAL
         sheet.isClickable = true
         // LiMaterial THICK wie iOS-Blätter (4f88a970)
-        sheet.background = MaterialPlateDrawable(sheet, LiMaterial.THICK, dp(SHEET_RADIUS_DP), onlyTop = true, glas = li.material.LiGlas.GROSS)
+        sheet.background = LiGlasFlaeche(sheet, GlasVariante.BLATT, GlasForm.nurOben(dp(SHEET_RADIUS_DP)))
         // Griff oben
         sheet.addView(View(launcher).apply {
             background = GradientDrawable().apply {

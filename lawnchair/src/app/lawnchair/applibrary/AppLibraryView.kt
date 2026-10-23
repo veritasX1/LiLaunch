@@ -64,7 +64,11 @@ import li.material.LiMaterialRegel
  * 23er-Symbolen (Lücke 7); Suchfeld 46,7 hoch, so breit wie die Kachelreihe. pt = dp, die übrige
  * Breite geht im Verhältnis an Rand und Abstand. Die aufgeklappte Kategorie ist noch ohne Apple-Beleg.
  */
-class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloatingView(launcher, null) {
+class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloatingView(launcher, null), app.lawnchair.wallpaper.GlasGrund {
+
+    // Die Mediathek liegt auf der Glas-Fassung Frost 16 – Glas darf nicht schärfer werden als sie (7c528076)
+    override val glasGrundUnscharf: Boolean get() = true
+
 
     /** Inhalt, der beim Hereinwischen von rechts kommt; der Hintergrund bleibt stehen und blendet ein. */
     private val content = FrameLayout(launcher)
@@ -315,17 +319,12 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
 
     // LiLaunch (f5290c23): Suchfeld, Kategorie-Kacheln und aufgeklappte Kategorie als Liquid Glass
     // (LiGlas.REGULAR wie das Ordnerfenster); ohne Glas oder Unschärfe die bisherige Tönung
+    // Werte in GlasVariante.MEDIATHEK; dass der Grund schon unscharf ist, meldet die Mediathek als GlasGrund
     private fun glassPlate(host: View, radius: Float, capsule: Boolean = false, seitlich: Boolean = false) =
-        app.lawnchair.wallpaper.MaterialPlateDrawable(
-            host, li.material.LiMaterial.REGULAR, radius,
-            glas = li.material.LiGlas.REGULAR,
-            capsule = capsule,
-            fallback = launcher.getColor(R.color.lilaunch_folder_plate_tint),
-            // Glas am iPhone ≈ +27 je Kanal heller als der Grund (Michelle 21.10.) ≈ Weiß 14 %
-            glassTint = 0x24FFFFFF,
-            lichtSeitlich = seitlich,
-            // Die Mediathek liegt auf der Glas-Fassung Frost 16 – Glas darf nicht schärfer werden als sie
-            aufUnscharfemGrund = true,
+        app.lawnchair.wallpaper.LiGlasFlaeche(
+            host,
+            if (seitlich) app.lawnchair.wallpaper.GlasVariante.MEDIATHEK_KACHEL else app.lawnchair.wallpaper.GlasVariante.MEDIATHEK,
+            if (capsule) app.lawnchair.wallpaper.GlasForm.kapsel() else app.lawnchair.wallpaper.GlasForm.ecke(radius),
         )
 
     private fun tile(category: Category, apps: List<AppInfo>, u: Float): View {

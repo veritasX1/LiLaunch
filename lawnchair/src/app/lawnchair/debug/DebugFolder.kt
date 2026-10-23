@@ -183,6 +183,12 @@ class DebugFolder(private val launcher: Launcher) {
                 (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces()
                 Log.d(TAG, "Linse ${li.material.LiGlas.debugLinseDp} dp, Stärke ${li.material.LiGlas.debugStaerkeDp} dp (0 = Stufe), innen ${li.material.LiGlas.debugInnen}, Wölbung ${li.material.LiGlas.debugWoelbung} (< 0 = Stufe)")
             }
+            if (intent.hasExtra(EXTRA_MUSTERSEITE)) {
+                // Alle Glas-Varianten nebeneinander (7c528076); Tippen schließt
+                val an = intent.getBooleanExtra(EXTRA_MUSTERSEITE, true)
+                launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.let { GlasMusterseite.zeigen(it, an) } }
+                Log.d(TAG, "Glas-Musterseite: $an")
+            }
             if (intent.hasExtra(EXTRA_SCHATTEN)) {
                 // Nur zum Prüfen (b3a754d4, helle Kapsel am Popover 0.2.136): Glasschatten aus/an
                 app.lawnchair.ui.glassShadowOff = !intent.getBooleanExtra(EXTRA_SCHATTEN, true)
@@ -208,19 +214,19 @@ class DebugFolder(private val launcher: Launcher) {
                 Log.d(TAG, "Offener Ordner mit eigener Tapeten-Linse: ${com.android.launcher3.folder.Folder.sGlassOwnBackdrop}")
             }
             if (intent.hasExtra(EXTRA_WIDGET_TOENUNG) || intent.hasExtra(EXTRA_WIDGET_KONTRAST) || intent.hasExtra(EXTRA_WIDGET_DECKEL)) {
-                app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint =
-                    intent.getFloatExtra(EXTRA_WIDGET_TOENUNG, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint)
-                app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast =
-                    intent.getFloatExtra(EXTRA_WIDGET_KONTRAST, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast)
-                app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetDeckel =
-                    intent.getFloatExtra(EXTRA_WIDGET_DECKEL, app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetDeckel)
+                app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetTint =
+                    intent.getFloatExtra(EXTRA_WIDGET_TOENUNG, app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetTint)
+                app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetKontrast =
+                    intent.getFloatExtra(EXTRA_WIDGET_KONTRAST, app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetKontrast)
+                app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetDeckel =
+                    intent.getFloatExtra(EXTRA_WIDGET_DECKEL, app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetDeckel)
                 launcher.workspace.mapOverItems { _, view ->
                     view.background?.invalidateSelf()
                     view.invalidate()
                     false
                 }
-                Log.d(TAG, "Widget: Tönung ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetTint}, " +
-                    "Kontrast ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetKontrast}, Deckel ${app.lawnchair.wallpaper.MaterialPlateDrawable.debugWidgetDeckel} (< 0 = Standard)")
+                Log.d(TAG, "Widget: Tönung ${app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetTint}, " +
+                    "Kontrast ${app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetKontrast}, Deckel ${app.lawnchair.wallpaper.LiGlasFlaeche.debugWidgetDeckel} (< 0 = Standard)")
             }
             if (intent.hasExtra(EXTRA_ORDNER_STUFEN)) {
                 com.android.quickstep.util.BaseDepthController.sDebugFolderBlurSteps = intent.getIntExtra(EXTRA_ORDNER_STUFEN, 0)
@@ -398,6 +404,7 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_SNELLIUS = "snellius"
         const val EXTRA_GLAS_SAT = "glassat"
         const val EXTRA_INNENGLANZ = "innenglanz"
+        const val EXTRA_MUSTERSEITE = "musterseite"
         const val EXTRA_STAERKE_ZU_FASE = "staerkezufase"
         const val EXTRA_KANTE = "kante"
         const val EXTRA_RANDLINIE = "randlinie"

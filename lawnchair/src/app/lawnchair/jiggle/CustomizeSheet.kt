@@ -50,10 +50,11 @@ import app.lawnchair.icons.LiIconStyle
 import app.lawnchair.icons.LiTintMemory
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.wallpaper.LiWallpaper
-import app.lawnchair.wallpaper.MaterialPlateDrawable
+import app.lawnchair.wallpaper.GlasForm
+import app.lawnchair.wallpaper.GlasVariante
+import app.lawnchair.wallpaper.LiGlasFlaeche
 import app.lawnchair.wallpaper.WallpaperDimView
 import com.android.launcher3.R
-import li.material.LiMaterial
 
 /**
  * LiLaunch: Bearbeiten › Anpassen wie iOS 18 (Karte 85e17801). Wortlaut nach dem iPhone-Handbuch
@@ -88,7 +89,7 @@ class CustomizeSheet(private val launcher: LawnchairLauncher) {
             gravity = Gravity.CENTER_HORIZONTAL
             // Am unteren Rand anliegend, nur oben gerundet; LiMaterial THICK wie iOS-Blätter, nimmt
             // die Farbe des Hintergrunds an (4f88a970, Ars-Video)
-            background = MaterialPlateDrawable(this, LiMaterial.THICK, dp(CORNER_DP), onlyTop = true, glas = li.material.LiGlas.GROSS)
+            background = LiGlasFlaeche(this, GlasVariante.BLATT, GlasForm.nurOben(dp(CORNER_DP)))
         }
 
         // Größe: Segmente „Klein | Groß“ – klein mit Namen, groß ohne
