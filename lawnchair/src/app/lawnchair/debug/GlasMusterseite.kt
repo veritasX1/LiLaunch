@@ -57,12 +57,14 @@ object GlasMusterseite {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
-            val platte = beschriftet(launcher, variante.name)
+            // Menü ist fast deckend hell: dunkle Schrift wie im echten Menü
+            val dunkel = variante == GlasVariante.MENUE && !li.material.LiMaterial.istDunkel(launcher)
+            val platte = beschriftet(launcher, variante.name, dunkel)
             platte.background = LiGlasFlaeche(platte, variante, GlasForm.ecke(dp(20f)))
             zeile.addView(platte, LinearLayout.LayoutParams(dp(170f).toInt(), dp(64f).toInt()).apply {
                 rightMargin = dp(16f).toInt()
             })
-            val kapsel = beschriftet(launcher, "Kapsel")
+            val kapsel = beschriftet(launcher, "Kapsel", dunkel)
             kapsel.background = LiGlasFlaeche(kapsel, variante, GlasForm.kapsel())
             zeile.addView(kapsel, LinearLayout.LayoutParams(dp(120f).toInt(), dp(36f).toInt()))
             liste.addView(zeile, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
@@ -73,11 +75,11 @@ object GlasMusterseite {
         ebene.addView(seite, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
 
-    private fun beschriftet(launcher: LawnchairLauncher, text: String) = TextView(launcher).apply {
+    private fun beschriftet(launcher: LawnchairLauncher, text: String, dunkel: Boolean) = TextView(launcher).apply {
         this.text = text
-        setTextColor(Color.WHITE)
+        setTextColor(if (dunkel) Color.BLACK else Color.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-        setShadowLayer(4f, 0f, 1f, 0x80000000.toInt())
+        if (!dunkel) setShadowLayer(4f, 0f, 1f, 0x80000000.toInt())
         gravity = Gravity.CENTER
     }
 }
