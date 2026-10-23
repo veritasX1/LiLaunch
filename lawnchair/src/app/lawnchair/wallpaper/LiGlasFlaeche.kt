@@ -33,6 +33,7 @@ import androidx.core.graphics.ColorUtils
 import com.android.launcher3.R
 import java.util.Collections
 import java.util.WeakHashMap
+import kotlin.math.min
 import li.material.LiEcke
 import li.material.LiGlas
 import li.material.LiMaterial
@@ -289,7 +290,11 @@ class LiGlasFlaeche(
         corner = if (form.kapsel) rect.height() / 2f else form.eckePx
         val c = corner
         val bottom = if (form.nurOben) 0f else c
-        if (form.nurOben || form.kapsel) {
+        val n = LiGlas.eckform(c, min(rect.width(), rect.height()) / 2f)
+        if (n > 2f && !form.kapsel) {
+            // Messschalter --ef eckform: Superellipse wie FORM_AGSL, damit Umriss und Brechung passen
+            LiEcke.superellipse(path, rect, c, n, untenGerade = form.nurOben)
+        } else if (form.nurOben || form.kapsel) {
             path.addRoundRect(rect, floatArrayOf(c, c, c, c, bottom, bottom, bottom, bottom), Path.Direction.CW)
         } else {
             // Figma-Eckenglättung 60 % wie im Kit 27 (5bcd0bf6); Umriss/Beschnitt bleibt der Kreisbogen,
@@ -307,6 +312,8 @@ class LiGlasFlaeche(
 
     /** Neu zeichnen – als Hintergrund über den Callback, selbst gezeichnet ([setFlaeche]) über den Host. */
     fun neuZeichnen() {
+        // Eckform kann per Messschalter wechseln
+        umriss()
         if (exakt) host.invalidate() else invalidateSelf()
     }
 
