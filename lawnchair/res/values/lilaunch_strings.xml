@@ -163,4 +163,6 @@
     <string name="lilaunch_wallpaper_style_duotone">Duotone</string>
     <string name="lilaunch_wallpaper_style_wash">Color Wash</string>
     <string name="lilaunch_wallpaper_style_a11y">Photo style: %1$s. Swipe left or right to change it.</string>
+    <string name="lilaunch_neigung_glanz_label">Light Follows Tilt</string>
+    <string name="lilaunch_neigung_glanz_description">The light on glass moves gently when you tilt the device.</string>
 </resources>

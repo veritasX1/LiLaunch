@@ -190,6 +190,8 @@ class PreferenceManager @Inject constructor(
     // LiLaunch (e19a33be): Kapsel „Suchen“ über dem Dock, ab Werk aus (Olaf 20.10.)
     // iOS 26/27: „Suchen“ über dem Dock ist ab Werk an (Michelle 0.2.159 fand die Kapsel nicht)
     val lilaunchSearchPill = BoolPref("lilaunch_search_pill", true)
+    // LiLaunch (64408216, Olaf 23.10.): Glanz folgt dem Lagesensor, in den Einstellungen abschaltbar
+    val lilaunchNeigungGlanz = BoolPref("lilaunch_neigung_glanz", true)
     val lilaunchShuffleMode = StringPref("lilaunch_shuffle_mode", "off")
     val lilaunchShuffleIndex = IntPref("lilaunch_shuffle_index", -1)
     val lilaunchShuffleLast = StringPref("lilaunch_shuffle_last", "0")

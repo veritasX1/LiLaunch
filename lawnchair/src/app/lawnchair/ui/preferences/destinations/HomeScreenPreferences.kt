@@ -152,6 +152,12 @@ fun HomeScreenPreferences(
                 label = stringResource(id = R.string.lilaunch_wallpaper_scrolling_label),
                 description = stringResource(id = R.string.lilaunch_wallpaper_scrolling_description),
             )
+            // LiLaunch (64408216, Olaf 23.10.): Glanz nach dem Lagesensor abschaltbar
+            SwitchPreference(
+                prefs.lilaunchNeigungGlanz.getAdapter(),
+                label = stringResource(id = R.string.lilaunch_neigung_glanz_label),
+                description = stringResource(id = R.string.lilaunch_neigung_glanz_description),
+            )
             ExpandAndShrink(visible = Utilities.ATLEAST_R) {
                 SwitchPreference(
                     prefs2.wallpaperDepthEffect.getAdapter(),

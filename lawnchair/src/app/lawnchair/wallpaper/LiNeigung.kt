@@ -71,7 +71,7 @@ class LiNeigung(
     private var parallaxY = 0f
 
     fun start() {
-        if (running || !enabled || !ValueAnimator.areAnimatorsEnabled()) return
+        if (running || !enabled || (!glanz && parallaxDp <= 0f) || !ValueAnimator.areAnimatorsEnabled()) return
         val sensor = sensors?.getDefaultSensor(Sensor.TYPE_GRAVITY)
             ?: sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
         // Mit Parallaxe flüssiger abtasten (Symbole bewegen sich sichtbar), sonst sparsam
@@ -122,7 +122,7 @@ class LiNeigung(
         val k = if (dt == 0L) 1f else (1f - exp(-dt / TAU_MS)).toFloat()
         gefiltert += (roh - gefiltert) * k
         if (parallaxDp > 0f) parallax(roh, (event.values[1] / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f), dt)
-        val drehung = -gefiltert * maxDrehung
+        val drehung = if (glanz) -gefiltert * maxDrehung else 0f
         if (abs(drehung - gemeldet) < MIN_AENDERUNG || jetzt - letzteMeldung < MIN_ABSTAND_MS) return
         gemeldet = drehung
         letzteMeldung = jetzt
@@ -165,6 +165,14 @@ class LiNeigung(
         @JvmStatic
         @Volatile
         var enabled = true
+
+        /**
+         * Glanz folgt der Neigung (Einstellungen › Startbildschirm › Hintergrund, Olaf 23.10.: „glanz mit lagesensor
+         * übernehmen wir aber in den einstellungen abschaltbar“); Parallaxe bleibt davon unberührt.
+         */
+        @JvmStatic
+        @Volatile
+        var glanz = true
 
         /** Größte Drehung der Lichtachse in Bogenmaß bei voller Seitenneigung (≈ 20°), Erstwert. */
         @JvmStatic

@@ -165,4 +165,6 @@
     <string name="lilaunch_wallpaper_style_duotone">Duoton</string>
     <string name="lilaunch_wallpaper_style_wash">Farbwaschung</string>
     <string name="lilaunch_wallpaper_style_a11y">Fotostil: %1$s. Zum Ändern nach links oder rechts streichen.</string>
+    <string name="lilaunch_neigung_glanz_label">Licht folgt der Neigung</string>
+    <string name="lilaunch_neigung_glanz_description">Das Licht auf dem Glas wandert sanft mit, wenn du das Gerät neigst.</string>
 </resources>

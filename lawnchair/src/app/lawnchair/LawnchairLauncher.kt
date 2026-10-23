@@ -560,7 +560,7 @@ class LawnchairLauncher : QuickstepLauncher() {
     override fun onResume() {
         super.onResume()
         restartIfPending()
-        neigung.start()
+        neigungGlanzAnwenden(prefs.lilaunchNeigungGlanz.get())
         applySearchPill()
         // Foto-Shuffle: stündlich/täglich beim Zurückkehren prüfen
         val shuffleContext = applicationContext
@@ -618,6 +618,18 @@ class LawnchairLauncher : QuickstepLauncher() {
     }
 
     override fun getDefaultOverlay(): LauncherOverlayManager = defaultOverlay
+
+    /** Schalter „Glanz folgt der Neigung“ (64408216): ohne ihn steht die Lichtachse, die Parallaxe läuft weiter. */
+    fun neigungGlanzAnwenden(an: Boolean) {
+        val vorher = app.lawnchair.wallpaper.LiNeigung.glanz
+        app.lawnchair.wallpaper.LiNeigung.glanz = an
+        if (vorher != an) neigung.stop()
+        if (!an && li.material.LiGlas.lichtDrehung != 0f) {
+            li.material.LiGlas.lichtDrehung = 0f
+            invalidateWallpaperSurfaces()
+        }
+        neigung.start()
+    }
 
     /** LiLaunch (9030f59b): Glanz folgt der Neigung des Geräts, nur solange der Startbildschirm sichtbar ist. */
     val neigung by lazy {
