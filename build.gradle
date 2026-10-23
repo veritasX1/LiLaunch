@@ -164,7 +164,7 @@ final def version = "16"
 final def releaseName = "Beta 1"
 final def versionDisplayName = "${version}.${isReleaseBuild ? releaseName : devReleaseName}"
 // LiLaunch: eigene Version; versionCode = Lawnchair-Schema, die letzten zwei Stellen zählen LiLaunch-Fassungen
-final def liLaunchVersionName = "0.2.243"
+final def liLaunchVersionName = "0.2.244"
 final def majorVersion = versionDisplayName.split("\\.")[0]
 
 final def quickstepMinSdk = "35"
