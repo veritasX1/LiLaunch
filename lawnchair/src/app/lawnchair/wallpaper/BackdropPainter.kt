@@ -132,7 +132,10 @@ class BackdropPainter {
                 return null
             }
         } else if (kyant != null) {
-            LiWallpaper.glassBitmap(li.material.LiGlasKyant.frostSchluessel(kyant)) ?: run {
+            // Auf einem schon unscharfen Grund (Mediathek) dessen Fassung: Glas nie schärfer als die Umgebung
+            // (Olaf 0.2.248: „die app mediathek hat wieder mehr schärfe in den kacheln als im hintergrund“)
+            val frost = if (radialErlaubt) li.material.LiGlasKyant.frostSchluessel(kyant) else LiWallpaper.GRUND_FROST
+            LiWallpaper.glassBitmap(frost) ?: run {
                 drawnValid = false
                 return null
             }
