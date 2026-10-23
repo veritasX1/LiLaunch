@@ -119,6 +119,8 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private val liftedRect = RectF()
     private val liftedClip = RectF()
     private var liftedScale = 1f
+    /** Inhalt eines angehobenen Widgets ohne Hintergrund (5358a2d7): Der Hintergrund kommt live mit Glas dazu. */
+    private var liftedContent: Bitmap? = null
 
     /**
      * Legt das Menü unter (oder, ohne Platz, über) [anchor] in DragLayer-Koordinaten. [lifted] wird
@@ -138,6 +140,21 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             val onScreen = Rect()
             val scale = dragLayer.getDescendantRectRelativeToSelf(lifted, onScreen)
             liftedScale = scale
+            if (lifted is android.appwidget.AppWidgetHostView) {
+                // Die Kinder eines (für das Ziehen) versteckten Widgets zeichnen live nichts – Ring und Zeiger der Uhr
+                // fehlten (Michelle 0.2.240). In Software gezeichnet sind sie da, nur das Glas nicht: also beides getrennt
+                liftedContent = Bitmap.createBitmap(lifted.width, lifted.height, Bitmap.Config.ARGB_8888).also { bmp ->
+                    val c = Canvas(bmp)
+                    for (i in 0 until lifted.childCount) {
+                        val child = lifted.getChildAt(i)
+                        if (child.visibility != View.VISIBLE) continue
+                        c.save()
+                        c.translate(child.left.toFloat(), child.top.toFloat())
+                        child.draw(c)
+                        c.restore()
+                    }
+                }
+            }
             liftedRect.set(
                 onScreen.left.toFloat(),
                 onScreen.top.toFloat(),
@@ -234,7 +251,13 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
                 // das Glas (RuntimeShader), angehobene Ordner und Widgets wurden flach grau
                 canvas.translate(liftedRect.left, liftedRect.top)
                 canvas.scale(liftedScale, liftedScale)
-                view.draw(canvas)
+                val content = liftedContent
+                if (content != null) {
+                    view.background?.draw(canvas)
+                    canvas.drawBitmap(content, 0f, 0f, null)
+                } else {
+                    view.draw(canvas)
+                }
             } else {
                 canvas.drawBitmap(it, null, liftedRect, null)
             }
