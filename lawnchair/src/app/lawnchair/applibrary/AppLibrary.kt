@@ -56,6 +56,12 @@ class AppLibrary(private val launcher: LawnchairLauncher) : LauncherOverlayTouch
     }
 
     override fun onOverlayMotionEvent(ev: MotionEvent, scrollProgress: Float) {
+        if (app.lawnchair.wallpaper.LiWallpaper.debugBackdropLog) {
+            android.util.Log.d(
+                "LiLaunchLage",
+                "ereignis ${ev.actionMasked} x ${ev.x} verlauf ${ev.historySize} zug $scrollProgress um ${ev.eventTime}",
+            )
+        }
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 velocity = 0f

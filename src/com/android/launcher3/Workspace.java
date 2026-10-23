@@ -1674,8 +1674,41 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public static volatile float sDebugVerschubPx = 0f;
     private final ViewTreeObserver.OnPreDrawListener mRubberBandListener = () -> {
         updateRubberBand();
+        if (app.lawnchair.wallpaper.LiWallpaper.getDebugBackdropLog()) logLage();
         return true;
     };
+
+    // LiLaunch (Zittern beim Aufziehen der Mediathek, Olaf 23.10.): Lage der Startseite je Bild, damit sich
+    // zwei abwechselnde Fassungen (Michelle: jedes zweite Bild 15–25 px zurück) einem Schreiber zuordnen
+    // lassen. Nur mit DEBUG_FOLDER --ez backdroplog true.
+    private void logLage() {
+        View page = getChildCount() > 0 ? getChildAt(getChildCount() - 1) : null;
+        View icons = page instanceof CellLayout ? ((CellLayout) page).getShortcutsAndWidgets() : null;
+        int floating = 0;
+        ViewGroup dragLayer = mLauncher.getDragLayer();
+        for (int i = 0; i < dragLayer.getChildCount(); i++) {
+            if (dragLayer.getChildAt(i) instanceof app.lawnchair.applibrary.AppLibraryView) floating++;
+        }
+        Log.d("LiLaunchLage", "bild " + android.view.Choreographer.getInstance().getFrameTimeNanos() / 1_000_000L
+                + " scroll " + getScrollX() + " tx " + getTranslationX()
+                + " seite " + (page == null ? 0f : page.getTranslationX())
+                + " symbole " + (icons == null ? 0f : icons.getTranslationX())
+                + " mediatheken " + floating);
+    }
+
+    @Override
+    public void setTranslationX(float translationX) {
+        if (app.lawnchair.wallpaper.LiWallpaper.getDebugBackdropLog() && translationX != getTranslationX()) {
+            StackTraceElement[] st = new Throwable().getStackTrace();
+            StringBuilder von = new StringBuilder();
+            for (int i = 1; i < Math.min(st.length, 5); i++) {
+                von.append(' ').append(st[i].getFileName()).append(':').append(st[i].getLineNumber());
+            }
+            Log.d("LiLaunchLage", "setze tx " + translationX + " um "
+                    + android.os.SystemClock.uptimeMillis() + " von" + von);
+        }
+        super.setTranslationX(translationX);
+    }
 
     private long mRubberBandTime = 0L;
     // Rückfedern nach dem Loslassen: Abklingzeit wie die iOS-Federung (~0,3 s bis fast in Ruhe)
