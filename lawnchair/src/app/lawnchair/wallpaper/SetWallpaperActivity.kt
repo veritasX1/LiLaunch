@@ -88,6 +88,11 @@ class SetWallpaperActivity : Activity() {
     private lateinit var soften: TextView
     private val choices = HashMap<LiWallpaper.HomeStyle, View>()
     private var editing = false
+
+    // Glas-Quelle der Knöpfe (867bf1a7): die Bühne so, wie sie auf dem Bildschirm liegt, in halber
+    // Auflösung mit σ 1 dp wie die Glas-Fassung der Tapete; neu nur, wenn sich Bild, Ausschnitt oder Bühne ändern
+    private var glasQuelle: Bitmap? = null
+    private var glasQuelleSchluessel: List<Any?>? = null
     private val crop = Ausschnitt()
 
     /** Zoom und Verschiebung des Bilds; [anpassbar] nur, solange das Sperrbild (bzw. das Paar) zu sehen ist. */
@@ -238,6 +243,10 @@ class SetWallpaperActivity : Activity() {
         val side = dp(16f)
         root.addView(cancel, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply { leftMargin = side })
         root.addView(add, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply { rightMargin = side })
+        root.viewTreeObserver.addOnPreDrawListener {
+            glasQuelleAktualisieren(root)
+            true
+        }
         editor = buildEditor()
         root.addView(editor, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
         root.setOnApplyWindowInsetsListener { _, insets ->
@@ -577,6 +586,37 @@ class SetWallpaperActivity : Activity() {
         worker.shutdown()
     }
 
+    /** Zeichnet die Bühne neu in [glasQuelle], wenn sich etwas geändert hat, und lässt die Knöpfe neu zeichnen. */
+    private fun glasQuelleAktualisieren(root: View) {
+        val w = root.width
+        val h = root.height
+        if (w <= 0 || h <= 0 || !::stage.isInitialized) return
+        val schluessel = listOf(
+            w, h, image.drawable, homeIcons.drawable, homeIcons.visibility, crop.userScale, crop.panX, crop.panY,
+            editing, stage.scaleX, stage.scaleY, stage.translationX, stage.translationY,
+        )
+        if (schluessel == glasQuelleSchluessel) return
+        glasQuelleSchluessel = schluessel
+        val klein = Bitmap.createBitmap(maxOf(1, w / GLAS_QUELLE_SCALE), maxOf(1, h / GLAS_QUELLE_SCALE), Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(klein)
+            canvas.drawColor(Color.BLACK)
+            canvas.scale(1f / GLAS_QUELLE_SCALE, 1f / GLAS_QUELLE_SCALE)
+            canvas.translate(stage.left.toFloat(), stage.top.toFloat())
+            canvas.concat(stage.matrix)
+            stage.draw(canvas)
+        } catch (e: IllegalArgumentException) {
+            // Hardware-Bitmap in der Bühne: dann ohne eigene Quelle (wie bisher die Tapete)
+            Log.w(TAG, "Glas-Quelle der Vorschau nicht zeichenbar", e)
+            klein.recycle()
+            glasQuelle = null
+            return
+        }
+        glasQuelle = LiWallpaper.blurSmall(klein, resources.displayMetrics.density, GLAS_QUELLE_SIGMA_DP, GLAS_QUELLE_SCALE)
+        cancel.background?.invalidateSelf()
+        add.background?.invalidateSelf()
+    }
+
     private fun pill(label: Int, bold: Boolean, onClick: (View) -> Unit) = TextView(this).apply {
         setText(label)
         setTextColor(Color.WHITE)
@@ -592,7 +632,7 @@ class SetWallpaperActivity : Activity() {
             glas = li.material.LiGlas.KLEIN,
             capsule = true,
             fallback = ColorUtils.setAlphaComponent(Color.WHITE, 0x3D),
-        )
+        ).also { it.quelle = { glasQuelle } }
         setOnClickListener(onClick)
     }
 
@@ -608,6 +648,9 @@ class SetWallpaperActivity : Activity() {
             Intent(ACTION_PICK).setClass(context, SetWallpaperActivity::class.java)
 
         private const val TAG = "LiLaunchSetWallpaper"
+        // Wie die Glas-Fassungen der Tapete (LiWallpaper.glassFrom): halbe Auflösung, σ 1 dp
+        private const val GLAS_QUELLE_SCALE = 2
+        private const val GLAS_QUELLE_SIGMA_DP = 1f
         private const val DATE_SP = 20f
         private const val TIME_SP = 92f
         private const val CLOCK_GAP_DP = 16f

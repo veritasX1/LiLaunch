@@ -17,6 +17,7 @@
 
 package app.lawnchair.wallpaper
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Outline
@@ -68,6 +69,12 @@ class MaterialPlateDrawable @JvmOverloads constructor(
 ) : Drawable() {
 
     private val backdrop = BackdropPainter().also { it.watch(host) }
+
+    /**
+     * Eigene Glas-Quelle in Bildschirmgröße statt der Tapeten-Fassung (867bf1a7: Knöpfe der
+     * Tapeten-Vorschau zeigten die alte Systemtapete statt des Vorschaubilds), null = Tapete.
+     */
+    var quelle: (() -> Bitmap?)? = null
     private val path = Path()
     private val rect = RectF()
     private val layers = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -108,7 +115,7 @@ class MaterialPlateDrawable @JvmOverloads constructor(
         val paint = if (LiMaterialRegel.unschaerfeMoeglich(context)) {
             backdrop.paint(
                 host, -host.scrollX.toFloat(), -host.scrollY.toFloat(), 1f, rezept.saettigung, rezept.helligkeit,
-                glas, rect, corner, canvas, radialErlaubt = !aufUnscharfemGrund,
+                glas, rect, corner, canvas, radialErlaubt = !aufUnscharfemGrund, quelle = quelle?.invoke(),
             )
         } else {
             null
