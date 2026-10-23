@@ -75,7 +75,8 @@ import com.android.launcher3.views.BaseDragLayer;
 import app.lawnchair.icons.CustomAdaptiveIconDrawable;
 
 /** A custom view for rendering an icon, folder, shortcut or widget during drag-n-drop. */
-public abstract class DragView<T extends Context & ActivityContext> extends FrameLayout {
+public abstract class DragView<T extends Context & ActivityContext> extends FrameLayout
+        implements app.lawnchair.wallpaper.GlasGrund {
 
     public static final int VIEW_ZOOM_DURATION = 150;
 
@@ -445,6 +446,46 @@ public abstract class DragView<T extends Context & ActivityContext> extends Fram
         move(touchX, touchY);
         // Post the animation to skip other expensive work happening on the first frame
         post(mScaleAnim::start);
+        liLaunchCaptureGlassGround();
+    }
+
+    // LiLaunch (5d5f5876): Glas eines gezogenen Widgets oder Ordners bricht Startseite und Dock darunter, nicht nur die
+    // Tapete – Grund vom Ziehbeginn aus app.lawnchair.wallpaper.ZiehGlas
+    private void liLaunchCaptureGlassGround() {
+        boolean glass = mItemType == com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER
+                || mItemType == com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+                || mItemType == com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET;
+        if (!glass || !(getContext() instanceof android.app.Activity activity)) return;
+        int[] at = new int[2];
+        mDragLayer.getLocationInWindow(at);
+        android.graphics.RectF frei = new android.graphics.RectF(at[0] + getTranslationX(), at[1] + getTranslationY(),
+                at[0] + getTranslationX() + mWidth, at[1] + getTranslationY() + mHeight);
+        app.lawnchair.wallpaper.ZiehGlas.aufnehmen(activity.getWindow(), this, frei, this::liLaunchRedrawGlass);
+    }
+
+    private void liLaunchRedrawGlass() {
+        invalidate();
+        if (mContent != null) {
+            mContent.invalidate();
+            android.graphics.drawable.Drawable bg = mContent.getBackground();
+            if (bg != null) bg.invalidateSelf();
+        }
+    }
+
+    @Override
+    public android.graphics.Bitmap glasQuelle() {
+        return app.lawnchair.wallpaper.ZiehGlas.quelleFuer(this);
+    }
+
+    @Override
+    public boolean getGlasGrundUnscharf() {
+        return false;
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        app.lawnchair.wallpaper.ZiehGlas.verwerfen(this);
     }
 
     public void cancelAnimation() {
