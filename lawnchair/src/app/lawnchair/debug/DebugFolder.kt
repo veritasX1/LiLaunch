@@ -156,7 +156,7 @@ class DebugFolder(private val launcher: Launcher) {
                 intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM) || intent.hasExtra(EXTRA_LINSE_ANTEIL) ||
                 intent.hasExtra(EXTRA_FLAECHEN_GLANZ) || intent.hasExtra(EXTRA_RAND_GLANZ) ||
                 intent.hasExtra(EXTRA_FUELLUNG) || intent.hasExtra(EXTRA_RADIAL) || intent.hasExtra(EXTRA_LUPE) ||
-                intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE) ||
+                intent.hasExtra(EXTRA_FUNKELN) || intent.hasExtra(EXTRA_GLANZLICHT) || intent.hasExtra(EXTRA_GLANZ_BUENDEL) || intent.hasExtra(EXTRA_STAERKE_ZU_FASE) ||
                 intent.hasExtra(EXTRA_KANTE) || intent.hasExtra(EXTRA_RANDLINIE)
             ) {
                 // Nur zum Eichen gegen das iPhone (Michelle 21.10.): Linsenbreite/-stärke in dp, 0 = Stufe
@@ -172,6 +172,8 @@ class DebugFolder(private val launcher: Launcher) {
                 if (intent.hasExtra(EXTRA_RADIAL)) li.material.LiGlas.debugRadial = intent.getFloatExtra(EXTRA_RADIAL, -1f)
                 if (intent.hasExtra(EXTRA_LUPE)) li.material.LiGlas.debugLupe = intent.getFloatExtra(EXTRA_LUPE, -1f)
                 if (intent.hasExtra(EXTRA_FUNKELN)) li.material.LiGlas.debugFunkeln = intent.getFloatExtra(EXTRA_FUNKELN, -1f)
+                if (intent.hasExtra(EXTRA_GLANZLICHT)) li.material.LiGlas.debugGlanzlicht = intent.getFloatExtra(EXTRA_GLANZLICHT, -1f)
+                if (intent.hasExtra(EXTRA_GLANZ_BUENDEL)) li.material.LiGlas.debugGlanzBuendel = intent.getFloatExtra(EXTRA_GLANZ_BUENDEL, -1f)
                 if (intent.hasExtra(EXTRA_STAERKE_ZU_FASE)) li.material.LiGlas.debugStaerkeZuFase = intent.getFloatExtra(EXTRA_STAERKE_ZU_FASE, -1f)
                 if (intent.hasExtra(EXTRA_KANTE)) li.material.LiGlas.debugKante = intent.getFloatExtra(EXTRA_KANTE, -1f)
                 if (intent.hasExtra(EXTRA_RANDLINIE)) li.material.LiGlas.debugRandlinie = intent.getFloatExtra(EXTRA_RANDLINIE, -1f)
@@ -386,6 +388,8 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_RADIAL = "radial"
         const val EXTRA_LUPE = "lupe"
         const val EXTRA_FUNKELN = "funkeln"
+        const val EXTRA_GLANZLICHT = "glanzlicht"
+        const val EXTRA_GLANZ_BUENDEL = "glanzbuendel"
         const val EXTRA_STAERKE_ZU_FASE = "staerkezufase"
         const val EXTRA_KANTE = "kante"
         const val EXTRA_RANDLINIE = "randlinie"
