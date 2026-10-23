@@ -23,6 +23,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
 import android.os.SystemClock
 import kotlin.math.abs
 import kotlin.math.exp
@@ -36,7 +39,10 @@ import li.material.LiGlas
  * umgekehrte Richtung, 0 = aus). Parallaxe nur der Symbol-Ebene; Tapete und Dock stehen wie bei iOS.
  *
  * [onChange] wird höchstens alle [MIN_ABSTAND_MS] und nur bei spürbarer Änderung gerufen, damit die
- * Glasflächen nicht dauernd neu zeichnen (Akku).
+ * Glasflächen nicht dauernd neu zeichnen (Akku). Die Sensorwerte kommen auf einem eigenen Faden an, nur
+ * die Meldungen laufen auf dem Hauptfaden: Im Spieltakt (Parallaxe) lagen sonst bis zu 200 Sensor-
+ * Nachrichten je Sekunde zwischen den Berührungen, und beim Aufziehen der Mediathek sprang jedes zweite
+ * Bild 15–25 px zurück (Michelle 23.10.: mit --ef parallax 0 kein Pendeln, auch bei ruhig liegendem Handy).
  */
 class LiNeigung(
     private val context: Context,
@@ -46,6 +52,10 @@ class LiNeigung(
 ) : SensorEventListener {
 
     private val sensors = context.getSystemService(SensorManager::class.java)
+    private val haupt = Handler(Looper.getMainLooper())
+    private var faden: HandlerThread? = null
+    private var fadenHandler: Handler? = null
+    @Volatile
     private var running = false
     private var gefiltert = 0f
     private var letzteZeit = 0L
@@ -67,26 +77,40 @@ class LiNeigung(
             ?: sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
         // Mit Parallaxe flüssiger abtasten (Symbole bewegen sich sichtbar), sonst sparsam
         val rate = if (parallaxDp > 0f) SensorManager.SENSOR_DELAY_GAME else SensorManager.SENSOR_DELAY_UI
-        running = sensors.registerListener(this, sensor, rate)
-        letzteZeit = 0L
-        grundX = Float.NaN
-        grundY = Float.NaN
+        val handler = fadenHandler ?: HandlerThread("LiNeigung").let { t ->
+            t.start()
+            faden = t
+            Handler(t.looper).also { fadenHandler = it }
+        }
+        // Zustand gehört dem Sensorfaden; vor dem ersten Wert dort zurücksetzen
+        handler.post {
+            letzteZeit = 0L
+            grundX = Float.NaN
+            grundY = Float.NaN
+        }
+        running = sensors.registerListener(this, sensor, rate, handler)
     }
 
     fun stop() {
         if (!running) return
         sensors?.unregisterListener(this)
         running = false
-        if (LiGlas.lichtDrehung != 0f) {
-            LiGlas.lichtDrehung = 0f
+        // Nach dem Abmelden kommt kein Wert mehr; Zurücksetzen auf dem Sensorfaden hinter allen offenen
+        fadenHandler?.post {
+            val licht = gemeldet != 0f
+            val parallax = parallaxX != 0f || parallaxY != 0f
             gefiltert = 0f
             gemeldet = 0f
-            onChange()
-        }
-        if (parallaxX != 0f || parallaxY != 0f) {
             parallaxX = 0f
             parallaxY = 0f
-            onParallax(0f, 0f)
+            haupt.post {
+                if (running) return@post
+                if (licht && LiGlas.lichtDrehung != 0f) {
+                    LiGlas.lichtDrehung = 0f
+                    onChange()
+                }
+                if (parallax) onParallax(0f, 0f)
+            }
         }
     }
 
@@ -103,8 +127,11 @@ class LiNeigung(
         if (abs(drehung - gemeldet) < MIN_AENDERUNG || jetzt - letzteMeldung < MIN_ABSTAND_MS) return
         gemeldet = drehung
         letzteMeldung = jetzt
-        LiGlas.lichtDrehung = drehung
-        onChange()
+        haupt.post {
+            if (!running) return@post
+            LiGlas.lichtDrehung = drehung
+            onChange()
+        }
     }
 
     private fun parallax(x: Float, y: Float, dt: Long) {
@@ -127,7 +154,9 @@ class LiNeigung(
         if (abs(px - parallaxX) < 0.5f && abs(py - parallaxY) < 0.5f) return
         parallaxX = px
         parallaxY = py
-        onParallax(px * parallaxRichtung, py * parallaxRichtung)
+        val x = px * parallaxRichtung
+        val y = py * parallaxRichtung
+        haupt.post { if (running) onParallax(x, y) }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
