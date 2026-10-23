@@ -87,6 +87,15 @@ object LiWallpaper {
     private const val GLASS_SIGMA_DP = 1f
     private const val GLASS_SIGMA_GROSS_DP = 6f
 
+    /**
+     * Grund der Mediathek und des offenen Ordners (σ [GLASS_SIGMA_GROSS_DP]), kein Frost des Kits: eigene
+     * Fassung, damit die Glasstufen nach Größe geeicht werden können, ohne den Grund zu ändern (Michelle 23.10.)
+     */
+    const val GRUND_FROST = 32f
+
+    // Messschalter (DEBUG_FOLDER --ef sigmadock / sigmaklein / sigmagross <dp>): σ je Glasstufe, ≤ 0 = Werk
+    private val stufenSigmaDp = java.util.concurrent.ConcurrentHashMap<Float, Float>()
+
     // Messschalter (DEBUG_FOLDER --ef glassigma <dp>): ein σ für alle Stufen, 0 = Kit
     @Volatile
     private var glassSigmaOverrideDp = 0f
@@ -364,9 +373,11 @@ object LiWallpaper {
             small != null -> small to SCALE
             else -> return null
         }
-        return GLASS_FROSTS.associateWith { frost ->
+        return (GLASS_FROSTS + GRUND_FROST).associateWith { frost ->
             val sigma = when {
                 glassSigmaOverrideDp > 0f -> glassSigmaOverrideDp
+                frost == GRUND_FROST -> GLASS_SIGMA_GROSS_DP
+                (stufenSigmaDp[frost] ?: 0f) > 0f -> stufenSigmaDp[frost]!!
                 // Glas sehr dezent unscharf (be035c82, Michelle 22.10.: σ 1); Frost 16 bleibt beim Kit, weil
                 // diese Fassung auch Grund der Mediathek und des offenen Ordners ist (dort σ ≈ 8 gemessen)
                 frost < GLASS_FROSTS.last() -> min(GLASS_SIGMA_DP, frost / 2f)
@@ -561,6 +572,13 @@ object LiWallpaper {
     @WorkerThread
     fun debugSetGlassSigma(context: Context, sigmaDp: Float): Boolean {
         glassSigmaOverrideDp = sigmaDp.coerceAtLeast(0f)
+        return debugRecompute(context)
+    }
+
+    /** σ der Glasstufe [frost] (einer aus [GLASS_FROSTS]) neu, ≤ 0 = Werk; der Grund bleibt. */
+    @WorkerThread
+    fun debugSetStufenSigma(context: Context, frost: Float, sigmaDp: Float): Boolean {
+        if (sigmaDp > 0f) stufenSigmaDp[frost] = sigmaDp else stufenSigmaDp.remove(frost)
         return debugRecompute(context)
     }
 

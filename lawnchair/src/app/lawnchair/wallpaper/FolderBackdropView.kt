@@ -82,7 +82,7 @@ class FolderBackdropView(context: Context, attrs: AttributeSet?) : View(context,
             // Ordner: Glas-Fassung (Frost 16) statt σ 50 – am iPhone bleiben Farben und Streifen weich
             // erkennbar, σ 50 mischte Gold/Blau zu Grau-Violett (Michelle 21.10., iOS 26.5); die
             // Ordnerplatte liegt auf derselben Fassung und setzt sie nahtlos fort
-            else -> LiWallpaper.glassBitmap(li.material.LiGlas.REGULAR.frostDp) ?: LiWallpaper.currentBlurred()
+            else -> LiWallpaper.glassBitmap(LiWallpaper.GRUND_FROST) ?: LiWallpaper.currentBlurred()
         }
         rezept = if (menu && next != null) LiMaterial.Hintergrund.schnellaktionen(context) else null
         bitmap = next

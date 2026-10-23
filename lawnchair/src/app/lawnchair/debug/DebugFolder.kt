@@ -152,6 +152,17 @@ class DebugFolder(private val launcher: Launcher) {
                     Log.d(TAG, "Glas-Fassung Sigma ${if (sigma > 0f) sigma else 20f} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
                 }
             }
+            // σ je Glasstufe (Michelle 23.10.: Ordner/Small 1, Medium/Large ≈ 2,7, Dock ≈ 0,5), Grund bleibt
+            for ((extra, frost) in listOf(EXTRA_SIGMA_DOCK to 3f, EXTRA_SIGMA_KLEIN to 6f, EXTRA_SIGMA_GROSS to 16f)) {
+                if (!intent.hasExtra(extra)) continue
+                val sigma = intent.getFloatExtra(extra, -1f)
+                val appContext = context.applicationContext
+                com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR.execute {
+                    val done = LiWallpaper.debugSetStufenSigma(appContext, frost, sigma)
+                    launcher.runOnUiThread { (launcher as? LawnchairLauncher)?.invalidateWallpaperSurfaces() }
+                    Log.d(TAG, "Glasstufe Frost $frost: σ ${if (sigma > 0f) sigma else "Werk"} dp: ${if (done) "neu gerechnet" else "keine Quelle"}")
+                }
+            }
             if (intent.hasExtra(EXTRA_LINSE) || intent.hasExtra(EXTRA_STAERKE) || intent.hasExtra(EXTRA_INNEN) ||
                 intent.hasExtra(EXTRA_WOELBUNG) || intent.hasExtra(EXTRA_FARBSAUM) || intent.hasExtra(EXTRA_LINSE_ANTEIL) ||
                 intent.hasExtra(EXTRA_FLAECHEN_GLANZ) || intent.hasExtra(EXTRA_RAND_GLANZ) ||
@@ -398,6 +409,9 @@ class DebugFolder(private val launcher: Launcher) {
         const val EXTRA_GLAS = "glas"
         const val EXTRA_SCHATTEN = "schatten"
         const val EXTRA_GLAS_SIGMA = "glassigma"
+        const val EXTRA_SIGMA_DOCK = "sigmadock"
+        const val EXTRA_SIGMA_KLEIN = "sigmaklein"
+        const val EXTRA_SIGMA_GROSS = "sigmagross"
         const val EXTRA_LINSE = "linse"
         const val EXTRA_STAERKE = "staerke"
         const val EXTRA_INNEN = "innen"

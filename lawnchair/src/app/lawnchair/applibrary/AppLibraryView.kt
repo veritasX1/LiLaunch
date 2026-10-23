@@ -121,7 +121,7 @@ class AppLibraryView(private val launcher: LawnchairLauncher) : AbstractFloating
         // Ohne Unschärfe (Energiesparen, Kontrast erhöht – ad026645) die deckende Ersatzfläche
         // Mittlere Unschärfe wie am iPhone (Übergang ≈ 30 pt, Streifen erkennbar): Glas-Fassung Frost 16
         // statt σ 50 (Michelle 21.10., iOS 26.5)
-        backdrop = (LiWallpaper.glassBitmap(li.material.LiGlas.REGULAR.frostDp) ?: LiWallpaper.currentBlurred())
+        backdrop = (LiWallpaper.glassBitmap(LiWallpaper.GRUND_FROST) ?: LiWallpaper.currentBlurred())
             ?.takeIf { LiMaterialRegel.unschaerfeMoeglich(launcher) }
         val dragLayer = launcher.dragLayer
         val lp = BaseDragLayer.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
