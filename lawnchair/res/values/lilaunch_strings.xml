@@ -25,7 +25,6 @@
     <string name="lilaunch_jiggle_edit_pages">Edit Pages</string>
     <string name="lilaunch_remove_title">Remove “%1$s”?</string>
     <string name="lilaunch_remove_message">Removing from Home Screen will keep the app in All Apps.</string>
-    <string name="lilaunch_remove_message_home_only">The app stays in All Apps.</string>
     <string name="lilaunch_remove_delete_app">Delete App</string>
     <string name="lilaunch_remove_from_home">Remove from Home Screen</string>
     <string name="lilaunch_remove_folder_message">The apps in this folder stay in All Apps.</string>

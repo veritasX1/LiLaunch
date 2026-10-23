@@ -118,6 +118,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
     private var liftedView: View? = null
     private val liftedRect = RectF()
     private val liftedClip = RectF()
+    private var liftedScale = 1f
 
     /**
      * Legt das Menü unter (oder, ohne Platz, über) [anchor] in DragLayer-Koordinaten. [lifted] wird
@@ -136,6 +137,7 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
             this.lifted = lifted.drawToBitmap()
             val onScreen = Rect()
             val scale = dragLayer.getDescendantRectRelativeToSelf(lifted, onScreen)
+            liftedScale = scale
             liftedRect.set(
                 onScreen.left.toFloat(),
                 onScreen.top.toFloat(),
@@ -226,7 +228,16 @@ class CupertinoMenuView(context: Context) : AbstractFloatingView(context, null) 
         lifted?.let {
             canvas.save()
             canvas.clipRect(liftedClip)
-            canvas.drawBitmap(it, null, liftedRect, null)
+            val view = liftedView
+            if (view != null && canvas.isHardwareAccelerated && view.isAttachedToWindow) {
+                // 5358a2d7: das Element selbst zeichnen statt der Kopie – drawToBitmap zeichnet in Software, dort fehlt
+                // das Glas (RuntimeShader), angehobene Ordner und Widgets wurden flach grau
+                canvas.translate(liftedRect.left, liftedRect.top)
+                canvas.scale(liftedScale, liftedScale)
+                view.draw(canvas)
+            } else {
+                canvas.drawBitmap(it, null, liftedRect, null)
+            }
             canvas.restore()
         }
         drawCardShadow(canvas)

@@ -92,6 +92,9 @@ class CupertinoAlert(private val context: Context) {
         cancelLabel: CharSequence = context.getText(android.R.string.cancel),
         onCancel: () -> Unit = {},
         textField: TextFieldSpec? = null,
+        // 5358a2d7: Entfernen-Rückfragen ohne blau gefüllten Knopf – sonst sah „Kamera“ (eine Aktion) anders aus als
+        // „Leaks“ (zwei Aktionen, alle grau)
+        noPreferred: Boolean = false,
     ): Dialog {
         // Durchscheinendes Theme: nur dann zeigt das System die Fensterunschärfe (Michelle 0.2.110, LiMenue)
         val dialog = Dialog(context, android.R.style.Theme_Translucent_NoTitleBar)
@@ -143,7 +146,7 @@ class CupertinoAlert(private val context: Context) {
         // Kit 27 Rolle „Default“: blau gefüllt mit weißer Schrift. Wann eine Aktion bevorzugt ist, steht
         // nicht im Kit – Annahme: die einzige nicht destruktive Aktion neben „Abbrechen“
         // (UIAlertController.preferredAction), weitere Aktionen grau wie Rolle „None“.
-        val preferred = actions.singleOrNull()?.takeUnless { it.destructive }
+        val preferred = if (noPreferred) null else actions.singleOrNull()?.takeUnless { it.destructive }
         val inset = dp(BUTTON_INSET_DP).toInt()
         val gap = dp(BUTTON_GAP_DP).toInt()
         val buttons = LinearLayout(context).apply {

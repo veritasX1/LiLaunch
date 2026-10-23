@@ -557,7 +557,8 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
         showRemoveDialog(
             launcher.getString(R.string.lilaunch_remove_title, info.title),
             launcher.getString(
-                if (uninstall != null) R.string.lilaunch_remove_message else R.string.lilaunch_remove_message_home_only,
+                // 5358a2d7: derselbe Text, ob die App sich löschen lässt oder nicht (wie iOS)
+                R.string.lilaunch_remove_message,
             ),
             actions,
         )
@@ -605,6 +606,7 @@ class JiggleMode(private val launcher: LawnchairLauncher) {
             title,
             message,
             actions.map { CupertinoAlert.Action(launcher.getText(it.labelRes), it.destructive, it.onClick) },
+            noPreferred = true,
         )
     }
 

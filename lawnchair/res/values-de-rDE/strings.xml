@@ -64,7 +64,7 @@
     <string name="managed_by_lawnchair">Von LiLaunch verwaltet</string>
     <!-- When mentioning settings UI -->
     <string name="smartspace_preferences">Voreinstellungen</string>
-    <string name="settings_button_text">Home-Einstellungen</string>
+    <string name="settings_button_text">Einstellungen</string>
     <string name="system_settings">Systemeinstellungen</string>
     <string name="title_change_settings">Einstellungen ändern</string>
     <!--

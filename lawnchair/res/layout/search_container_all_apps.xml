@@ -65,7 +65,7 @@
             android:ellipsize="end"
             android:focusableInTouchMode="true"
             android:gravity="start|center"
-            android:imeOptions="actionGo|flagNoExtractUi"
+            android:imeOptions="actionSearch|flagNoExtractUi"
             android:inputType="textNoSuggestions"
             android:letterSpacing="-0.01"
             android:privateImeOptions="bc_search"
